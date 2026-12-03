@@ -1,0 +1,47 @@
+# One-command Connectome: the memory server plus local models (bge-m3 for
+# embeddings, qwen3:8b for consolidation and graph extraction; ~6 GB on first run).
+#   cp .env.example .env   # set CONNECTOME_MCP_TOKEN
+#   docker compose up -d
+services:
+  ollama:
+    image: ollama/ollama:0.12.6
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ollama-pull:
+    image: ollama/ollama:0.12.6
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["sh", "-c", "ollama pull bge-m3 && ollama pull qwen3:8b"]
+    restart: "no"
+
+  connectome:
+    build: .
+    depends_on:
+      ollama-pull:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      CONNECTOME_MCP_HOST: 0.0.0.0
+      CONNECTOME_SQLITE_PATH: /data/connectome.db
+      CONNECTOME_KUZU_PATH: /data/connectome-kuzu
+      CONNECTOME_EMBEDDING_HOST: http://ollama:11434
+      CONNECTOME_LLM_HOST: http://ollama:11434
+      DATA_DIR: /data
+    ports:
+      - "127.0.0.1:8766:8766"
+    volumes:
+      - connectome:/data
+    restart: unless-stopped
+
+volumes:
+  ollama:
+  connectome:

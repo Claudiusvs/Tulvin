@@ -1,0 +1,29 @@
+{
+  "_meta": {
+    "description": "Example recall-eval query set. Replace with queries grounded in YOUR corpus: predicates are content substrings with graded gain, not engram ids.",
+    "domains": ["methods", "projects", "system"]
+  },
+  "queries": [
+    {
+      "id": "q-methods-01",
+      "domain": "methods",
+      "query": "how do we decide whether a retrieval change is actually better",
+      "expected": [{ "match": "ndcg", "mustRank": 5, "gain": 3 }, { "match": "baseline", "gain": 1 }],
+      "notes": "Evaluation methodology notes should outrank incidental mentions."
+    },
+    {
+      "id": "q-projects-01",
+      "domain": "projects",
+      "query": "what is the current status of the website redesign",
+      "expected": [{ "match": "redesign", "mustRank": 3, "gain": 3 }],
+      "notes": "Project status notes."
+    },
+    {
+      "id": "q-system-01",
+      "domain": "system",
+      "query": "why does the graph store allow only one writer",
+      "expected": [{ "match": "single-writer", "gain": 3 }, { "match": "kuzu", "gain": 2 }],
+      "notes": "Operational knowledge about the substrate itself."
+    }
+  ]
+}

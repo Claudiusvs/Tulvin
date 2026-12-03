@@ -1,0 +1,56 @@
+{
+  "name": "tulvin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tulvin: a self-hosted AI agent framework with a memory engine modelled on human memory (Connectome), served over MCP.",
+  "author": "Claudius von Schröder",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/Claudiusvs/Tulvin#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Claudiusvs/Tulvin.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Claudiusvs/Tulvin/issues"
+  },
+  "keywords": [
+    "ai-agents",
+    "memory",
+    "mcp",
+    "model-context-protocol",
+    "claude",
+    "claude-code",
+    "knowledge-graph",
+    "cognitive-science"
+  ],
+  "engines": {
+    "bun": ">=1.3"
+  },
+  "type": "module",
+  "scripts": {
+    "test": "packages/connectome/__tests__/run-all.sh",
+    "connectome:start": "bun packages/connectome/mcp/start.ts",
+    "connectome:ingest": "bun packages/connectome/ingest/cli.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.81.0",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "graphology": "^0.26.0",
+    "graphology-communities-louvain": "^2.0.2",
+    "kuzu": "^0.11.3",
+    "ollama": "^0.6.3",
+    "sqlite-vec": "^0.1.9",
+    "umap-js": "^1.4.0",
+    "usearch": "^2.25.3",
+    "zod": "^4.3.6"
+  },
+  "trustedDependencies": [
+    "kuzu",
+    "usearch"
+  ],
+  "devDependencies": {
+    "bun-types": "1",
+    "typescript": "7.0.2"
+  }
+}
