@@ -17,7 +17,7 @@ standard Node.js built-ins and the `@modelcontextprotocol/sdk` package
 | `session-to-connectome.ts` | `SessionEnd` / `PreCompact` / `PostCompact` / `Stop` | Ingest session transcript into Connectome |
 | `detect-editing-request.ts` | `UserPromptSubmit` | Detect text-editing intent; suggest or auto-invoke writing skill |
 | `detect-workflow-optimization.ts` | `UserPromptSubmit` | Detect workflow-optimization intent; suggest skill |
-| `suggest-research-skill.ts` | `UserPromptSubmit` | Detect multi-source research intent; suggest research-pipeline skill |
+| `suggest-research-skill.ts` | `UserPromptSubmit` | Detect multi-source research intent; suggest research skill |
 | `proactive-warnings.ts` | `PreToolUse` | Warn before destructive commands, sensitive-dir commits, production cloud ops |
 
 ---

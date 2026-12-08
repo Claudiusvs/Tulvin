@@ -152,7 +152,7 @@ async function main(): Promise<void> {
     console.log(`Detected Intent: ${getIntentDescription(workflow)}\n`);
     console.log(`Workflow: ${workflow}\n`);
     console.log('Action: Loading writing skill...\n');
-    console.log(`Skill: ~/.claude/skills/writing/workflows/${workflow}.md`);
+    console.log(`Workflow: skills/writing/workflows/${workflow}.md`);
     console.log('</editing-request-detected>');
   } else if (confidence >= SUGGEST_THRESHOLD) {
     const workflow = suggestWorkflow(prompt);

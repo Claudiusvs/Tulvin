@@ -2,7 +2,7 @@
 /**
  * suggest-research-skill — UserPromptSubmit hook
  *
- * Detects research intent in user queries and suggests using the research-pipeline
+ * Detects research intent in user queries and suggests using the research
  * skill for intelligent multi-source orchestration.
  *
  * No external dependencies — reads stdin, writes stdout.
@@ -89,9 +89,9 @@ Research Request Detected
 
 This appears to be a multi-source research request that would benefit from intelligent orchestration.
 
-Recommended Approach: Use Skill: research-pipeline
+Recommended Approach: Use Skill: research
 
-Why use the research-pipeline skill?
+Why use the research skill?
 - Intelligent backend selection (${suggestedPattern})
 - Automatic quality gates (stop when sufficient results found)
 - Cross-validation and deduplication
@@ -100,7 +100,7 @@ Why use the research-pipeline skill?
 
 Expected backends: ${expectedBackends}
 
-To invoke: Skill: research-pipeline
+To invoke: Skill: research
 </research-skill-suggestion>
 `);
 

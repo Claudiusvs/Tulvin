@@ -31,7 +31,7 @@ describe('suggest-research-skill: triggers suggestion', () => {
       session_id: 'sess-r-001',
     });
     expect(out).toContain('<research-skill-suggestion>');
-    expect(out).toContain('research-pipeline');
+    expect(out).toContain('Skill: research');
   });
 
   test('comprehensive review triggers suggestion', async () => {
@@ -109,7 +109,7 @@ describe('suggest-research-skill: backend pattern classification', () => {
     });
     // The hook mentions generic backend tools; verify it emits neutral content only
     if (out) {
-      expect(out).toContain('research-pipeline');
+      expect(out).toContain('Skill: research');
     }
   });
 });
@@ -185,7 +185,7 @@ describe('suggest-research-skill: output format', () => {
     });
     if (out) {
       expect(out).toContain('</research-skill-suggestion>');
-      expect(out).toContain('research-pipeline');
+      expect(out).toContain('Skill: research');
     }
   });
 
