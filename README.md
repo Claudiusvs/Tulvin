@@ -144,20 +144,68 @@ Plain markdown for Claude Code: copy them into `~/.claude/agents/` and `~/.claud
 
 **Skills** (`skills/`)
 
+*Memory and knowledge*
+
 | Skill | Use it for |
 |---|---|
 | `recall` | Answer from long-term memory, with a source for every claim |
 | `remember` | Store a fact, event, intention or habit as the right kind of memory |
 | `document-session` | Save a session's decisions and rationale before it is compacted |
 | `context-search` | Reconstruct past work from session history, project memory files and git |
+| `notes` | A Zettelkasten in a folder of markdown (`$NOTES_DIR`), optionally ingested into Connectome |
+| `flashcards` | Quality-scored study cards, exported for Anki or scheduled with Connectome's spaced review |
+| `patterns` | Find similar past implementations, extract reusable patterns, build templates |
+
+*Research and writing*
+
+| Skill | Use it for |
+|---|---|
 | `research` | End-to-end research: plan, parallel search, quality gates, cited synthesis |
 | `cite` | Format a reference list, or verify that each source exists and supports its claim |
 | `content-analysis` | Pull the ideas worth keeping out of an article, paper or transcript |
-| `notes` | A Zettelkasten in a folder of markdown (`$NOTES_DIR`), optionally ingested into Connectome |
-| `flashcards` | Quality-scored study cards, exported for Anki or scheduled with Connectome's spaced review |
+| `academic` | Complete academic research workflows: systematic reviews, meta-analyses, empirical studies |
+| `writing` | Full writing workflow — draft, edit, and optionally peer-review a manuscript |
+| `revise` | Prose-improvement pass: clarity, concision, flow, scholarly voice, strip AI-isms |
+| `fabric` | Smart pattern selection for the Fabric CLI — 242+ prompts for analysis and extraction |
+
+*Empirical research lifecycle (ideate → defend)*
+
+| Skill | Use it for |
+|---|---|
+| `ideate` | Turn a research interest into a testable gap question (`question.md`) |
+| `design` | Design a study: operationalize variables, power analysis, pre-specified analysis plan |
+| `prereg` | Freeze the analysis plan into a registry-ready pre-registration document |
+| `analyze` | QC the data and run pre-registered (confirmatory) + exploratory analyses |
+| `diagnose` | Triage a research artifact: what does it need and which phase-skill to run next |
+| `harden` | Defense-proof a manuscript: citation integrity, stat traps, peer-review objections |
+| `manuscript-pipeline` | Orchestrate the full authoring arc: draft → revise → harden → submit → defend |
+| `study-pipeline` | Orchestrate the full empirical arc: ideate → design → prereg → analyze → … → defend |
+| `submit` | Package a hardened manuscript for a specific journal or registry |
+
+*Analysis and thinking*
+
+| Skill | Use it for |
+|---|---|
 | `thinking` | Structured modes: multiple lenses, council debate, divergent ideation, hypothesis loop |
 | `first-principles` | Separate hard constraints from soft ones and assumptions, then rebuild |
 | `red-team` | Steelman, counter-case and the weakness most likely to sink a plan |
+| `global-economics` | Live economic indicators (US: 68 live indicators via FRED; EU/UK stubs) |
+
+*Engineering and security*
+
+| Skill | Use it for |
+|---|---|
+| `development` | Autonomous development pipeline: parallel worktrees, 6-stage quality loop, convergence gates |
+| `workflow-optimizer` | Analyze workflow patterns and suggest optimizations based on usage data |
+| `security` | Security assessment: recon, web app testing, prompt injection, threat intel |
+| `scraping` | Web scraping via Firecrawl + Bright Data proxy + Apify social-media actors |
+| `investigation` | OSINT and people-finding: company intel, due diligence, public records |
+| `ffuf` | Expert guidance for ffuf web fuzzing during penetration testing (contributed by @rez0) |
+
+*Meta*
+
+| Skill | Use it for |
+|---|---|
 | `create-skill` | Write a new skill that triggers reliably and degrades gracefully |
 
 ## Make it yours
