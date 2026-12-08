@@ -5,7 +5,7 @@
 <div align="center">
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Claudiusvs/Tulvin/ci.yml?branch=main&style=flat&labelColor=0b1626&color=55d5ec&label=CI)](https://github.com/Claudiusvs/Tulvin/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-1259_passing-55d5ec?style=flat&labelColor=0b1626)](#engineering)
+[![Tests](https://img.shields.io/badge/tests-1413_passing-55d5ec?style=flat&labelColor=0b1626)](#engineering)
 [![MCP tools](https://img.shields.io/badge/MCP_tools-66_core_%C2%B7_96_with_plugins-55d5ec?style=flat&labelColor=0b1626)](#connectome)
 [![License](https://img.shields.io/badge/license-Apache_2.0-99ebff?style=flat&labelColor=0b1626)](./LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-0b1626?style=flat&logo=typescript&logoColor=55d5ec)](https://www.typescriptlang.org/)
@@ -21,7 +21,7 @@
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/intro.png"><img src="docs/assets/intro.png" alt="Tulvin is a self-hosted operating system for personal AI agents: a team of Claude agents that works for you around the clock, one you talk to, one that works overnight, and specialists for research, engineering, communications and writing. They share a long-term memory, Connectome, and a written model of who you are and what you are working toward, Soma. Status: released piece by piece. The memory engine, identity layer, agent roles and skills are here and runnable today; the always-on harnesses follow." width="100%"></picture></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/stats.png"><img src="docs/assets/stats.png" alt="1,259 tests passing. 0 failures on every push. 66 MCP memory tools. 10 agent roles. 5 memory systems." width="100%"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/stats.png"><img src="docs/assets/stats.png" alt="1,413 tests passing. 0 failures on every push. 66 MCP memory tools. 10 agent roles. 5 memory systems." width="100%"></picture></p>
 
 ## What it does
 
@@ -31,7 +31,7 @@
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/architecture.png"><img src="docs/assets/architecture.png" alt="Architecture. You talk to the interactive harness. An autonomous harness runs scheduled stations overnight. Both harnesses are coming to this repository next. Both recall and store through the Connectome MCP server (66 tools, bearer auth), which routes to retrieval (hybrid, graph, decay, rerank) and storage (SQLite with sqlite-vec for engrams, full-text search and vectors; Kùzu for the knowledge graph). Transitions consolidate, automatize and surface memories; local Ollama embeddings feed storage. Soma, the identity layer, is loaded into both harnesses at session start." width="100%"></picture></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/repo.png"><img src="docs/assets/repo.png" alt="In this repository, and what is next. Here now: Connectome, the memory engine (packages/connectome); folder ingest, to import a folder of markdown notes once or keep it in sync (connectome/ingest); plugin seams, five extension points (connectome/plugin); Soma, the identity layer: blank templates loaded by a session-start hook (packages/soma); ten agent roles and thirteen skills, including recall, research, notes and flashcards (agents/, skills/); Cortex, a Zotero library as memory (packages/cortex); Myelin for Anki spaced repetition and a code graph of your repositories (packages/myelin, packages/connectome-code). Next: the always-on interactive and autonomous harnesses. Designed: a Claude Code plugin marketplace for one-command install. Planned: a reproducible head-to-head on LongMemEval against other memory systems." width="100%"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/repo.png"><img src="docs/assets/repo.png" alt="In this repository, and what is next. Here now: Connectome, the memory engine (packages/connectome); folder ingest, to import a folder of markdown notes once or keep it in sync (connectome/ingest); plugin seams, five extension points (connectome/plugin); Soma, the identity layer: blank templates loaded by a session-start hook (packages/soma); ten agent roles and thirty-three skills, including recall, research, writing, study design and notes (agents/, skills/); Cortex, a Zotero library as memory (packages/cortex); Myelin for Anki spaced repetition and a code graph of your repositories (packages/myelin, packages/connectome-code); the harness engine, an autonomous scheduler for daily, weekly and interval stations (packages/harness); six Claude Code hooks (packages/hooks). Next: the always-on interactive harness. Designed: a Claude Code plugin marketplace for one-command install. Planned: a reproducible head-to-head on LongMemEval against other memory systems." width="100%"></picture></p>
 
 ## Connectome
 
@@ -53,7 +53,7 @@ docker compose up -d      # first run pulls bge-m3 and qwen3:8b (~6 GB)
 
 ```bash
 git clone https://github.com/Claudiusvs/Tulvin.git && cd Tulvin
-bun install && bun run test       # 1259 tests, about 40 s, no Ollama needed
+bun install && bun run test       # 1413 tests, about 40 s, no Ollama needed
 ollama pull bge-m3 && ollama pull qwen3:8b
 cp .env.example .env              # set CONNECTOME_MCP_TOKEN
 bun run connectome:start          # serves http://127.0.0.1:8766/mcp
@@ -122,6 +122,12 @@ Indexes source repositories into the same knowledge graph as your memories: file
 - `code_crosslink_backfill_async_start` (with `_status` and `_results`) links each symbol to the notes and facts related to it, so `code_explain` can show why the code looks the way it does.
 
 The tools only read repositories listed in `CONNECTOME_CODE_REPOS`.
+
+## Harness engine and hooks
+
+**Harness engine** (`packages/harness`). The scheduler behind an always-on agent: register interval, daily and weekly stations; on start it catches up on any daily or weekly run missed while the process was down, records each run in a state file, and isolates failures so one throwing station never stops the rest. It also has retry with backoff and a circuit breaker, a findings store (staged, then filed or quarantined), and an env loader. `bun packages/harness/examples/runner.ts` runs a memory-health station and a daily digest end to end. See [packages/harness/README.md](packages/harness/README.md).
+
+**Hooks** (`packages/hooks`). Six Claude Code hooks: capture each session into Connectome as an episodic engram, cap oversized tool output and spill the rest to a file, warn about known pitfalls, and suggest the research, writing or workflow skills when a prompt calls for them. Paths and prefixes are set by environment variables. Registration examples: [packages/hooks/docs/hooks.md](packages/hooks/docs/hooks.md).
 
 ## Agents and skills
 
@@ -213,7 +219,7 @@ Plain markdown for Claude Code: copy them into `~/.claude/agents/` and `~/.claud
 
 ## Engineering
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/engineering.png"><img src="docs/assets/engineering.png" alt="Engineering: built to run unattended. Measured: 1,259 tests, each file in its own process, about 40 seconds; every push runs the tests and builds the Docker image; recall evaluation with Recall@K, nDCG and MRR, so a retrieval change is measured, not assumed. Hardened: a plugin that throws is skipped and a per-file circuit breaker caps ingest retries; the server refuses to start without a real token and listens on localhost only; Bun is pinned to 1.3.13 with a frozen lockfile, in CI and in the Docker image." width="100%"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/engineering.png"><img src="docs/assets/engineering.png" alt="Engineering: built to run unattended. Measured: 1,413 tests, each file in its own process, about 40 seconds; every push runs the tests and builds the Docker image; recall evaluation with Recall@K, nDCG and MRR, so a retrieval change is measured, not assumed. Hardened: a plugin that throws is skipped and a per-file circuit breaker caps ingest retries; the server refuses to start without a real token and listens on localhost only; Bun is pinned to 1.3.13 with a frozen lockfile, in CI and in the Docker image." width="100%"></picture></p>
 
 ## FAQ
 

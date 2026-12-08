@@ -23,8 +23,9 @@ FAILED_FILES=()
 START=$SECONDS
 
 # The optional plugins (cortex, myelin, connectome-code) open Connectome
-# instances too, so their tests run the same way.
-for f in packages/connectome/__tests__/*.test.ts packages/cortex/__tests__/*.test.ts packages/myelin/__tests__/*.test.ts packages/connectome-code/__tests__/*.test.ts; do
+# instances too, so their tests run the same way. The harness and hooks
+# packages run alongside them so one command covers the whole repository.
+for f in packages/connectome/__tests__/*.test.ts packages/cortex/__tests__/*.test.ts packages/myelin/__tests__/*.test.ts packages/connectome-code/__tests__/*.test.ts packages/harness/__tests__/*.test.ts packages/hooks/__tests__/*.test.ts; do
   output=$(bun test "$f" 2>&1)
   status=$?
   pass=$(echo "$output" | sed -nE 's/^[[:space:]]+([0-9]+) pass$/\1/p' | tail -1)
