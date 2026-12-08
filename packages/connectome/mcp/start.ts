@@ -18,6 +18,8 @@
  *   CONNECTOME_EMBEDDING_HOST      Ollama URL, default http://localhost:11434
  *   CONNECTOME_VAULT_WATCH         "true" to keep CONNECTOME_VAULT_PATH (a markdown folder) ingested live
  *   CONNECTOME_EXTRACT_SCHEDULE    "on" to register the example extraction schema
+ *   MYELIN_ENABLED                 "on" to add the myelin_* Anki spaced-repetition tools
+ *   CONNECTOME_CODE_ENABLED        "on" to add the code graph and its code_* tools
  */
 
 import { mkdirSync } from 'node:fs';
@@ -26,6 +28,7 @@ import { Connectome } from '../engram';
 import { createConnectomeMcpServer } from './server';
 import { VaultWatcher, vaultWatchEnabled } from '../ingest/vault_watcher';
 import { registerResearchSchema, RESEARCH_SCHEMA_DDL } from '../extraction/research-schema';
+import type { ToolProvider } from '../plugin';
 
 const log = (msg: string, extra: Record<string, unknown> = {}) =>
   console.log(JSON.stringify({ ts: Date.now(), level: 'info', msg, ...extra }));
@@ -66,8 +69,51 @@ async function main(): Promise<void> {
     log('connectome.extraction_schema_ready', { schema: 'research-schema' });
   }
 
+  // Optional plugins. Each is off unless its flag is exactly "on", and each is
+  // imported only when enabled, so a disabled plugin's dependencies (native
+  // parsers for the code graph) are never loaded.
+  const toolProviders: ToolProvider[] = [];
+
+  if (process.env.MYELIN_ENABLED === 'on') {
+    const { createMyelinToolProvider, DEFAULT_ANKICONNECT_URL } = await import('../../myelin');
+    const ankiUrl = process.env.MYELIN_ANKICONNECT_URL || DEFAULT_ANKICONNECT_URL;
+    toolProviders.push(
+      createMyelinToolProvider({ ankiUrl, deckParent: process.env.MYELIN_DECK_PARENT || undefined }),
+    );
+    log('connectome.plugin_ready', { plugin: 'myelin', ankiUrl });
+  }
+
+  if (process.env.CONNECTOME_CODE_ENABLED === 'on') {
+    const { CODE_GRAPH_SCHEMA, codeGraphConfigFromEnv, createCodeToolProvider, ingestRepo, isRepoIndexed } =
+      await import('../../connectome-code');
+    const codeConfig = codeGraphConfigFromEnv();
+    connectome.storage.kuzu.applySchema(CODE_GRAPH_SCHEMA);
+    // Index each configured repo once, on the first start that sees it, before
+    // the server takes connections (Kuzu allows one writer). Later changes
+    // arrive through code_ingest_changed.
+    for (const repo of codeConfig.repos) {
+      if (isRepoIndexed(connectome.storage.kuzu.conn, repo.id)) continue;
+      const result = await ingestRepo({
+        kuzu: { conn: connectome.storage.kuzu.conn },
+        repoRoot: repo.root,
+        repoId: repo.id,
+        langs: codeConfig.langs,
+      });
+      log('connectome.code_repo_indexed', {
+        repo: repo.id,
+        files: result.files,
+        symbols: result.symbols,
+        errors: result.errors.length,
+        elapsedMs: result.elapsedMs,
+      });
+    }
+    toolProviders.push(createCodeToolProvider(codeConfig));
+    log('connectome.plugin_ready', { plugin: 'connectome-code', repos: codeConfig.repos.map((r) => r.id) });
+  }
+
   const mcp = await createConnectomeMcpServer(connectome, {
     auth: { token, disabled: authDisabled },
+    toolProviders,
   });
 
   const server = Bun.serve({ port, hostname, fetch: mcp.handler, idleTimeout: 255 });

@@ -22,7 +22,9 @@ EXPECT_TOTAL=0
 FAILED_FILES=()
 START=$SECONDS
 
-for f in packages/connectome/__tests__/*.test.ts; do
+# The optional plugins (myelin, connectome-code) open Connectome instances
+# too, so their tests run the same way.
+for f in packages/connectome/__tests__/*.test.ts packages/myelin/__tests__/*.test.ts packages/connectome-code/__tests__/*.test.ts; do
   output=$(bun test "$f" 2>&1)
   status=$?
   pass=$(echo "$output" | sed -nE 's/^[[:space:]]+([0-9]+) pass$/\1/p' | tail -1)
@@ -34,9 +36,11 @@ for f in packages/connectome/__tests__/*.test.ts; do
   PASS_TOTAL=$((PASS_TOTAL + pass))
   FAIL_TOTAL=$((FAIL_TOTAL + fail))
   EXPECT_TOTAL=$((EXPECT_TOTAL + expects))
-  printf "  %-32s  %3d pass  %3d fail  (%4d expects)\n" "$(basename "$f")" "$pass" "$fail" "$expects"
+  label=$(basename "$f")
+  case "$f" in packages/connectome/*) ;; *) label="$(echo "$f" | cut -d/ -f2)/$label" ;; esac
+  printf "  %-48s  %3d pass  %3d fail  (%4d expects)\n" "$label" "$pass" "$fail" "$expects"
   if [ "$status" -ne 0 ] || [ "$fail" -gt 0 ]; then
-    FAILED_FILES+=("$(basename "$f")")
+    FAILED_FILES+=("$label")
     echo "$output" | tail -20
   fi
 done
