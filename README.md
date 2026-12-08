@@ -15,7 +15,7 @@
 
 *Your memory, architected. Recalled in full, and yours alone.*
 
-**[What it does](#what-it-does)** · **[How it fits together](#how-it-fits-together)** · **[Connectome](#connectome)** · **[Quickstart](#quickstart)** · **[Make it yours](#make-it-yours)** · **[Engineering](#engineering)** · **[FAQ](#faq)**
+**[What it does](#what-it-does)** · **[How it fits together](#how-it-fits-together)** · **[Connectome](#connectome)** · **[Quickstart](#quickstart)** · **[Agents and skills](#agents-and-skills)** · **[Make it yours](#make-it-yours)** · **[Engineering](#engineering)** · **[FAQ](#faq)**
 
 </div>
 
@@ -94,6 +94,43 @@ Prefer to let Claude do the setup? Paste this into Claude Code:
 ```text
 Clone https://github.com/Claudiusvs/Tulvin, follow its README Quickstart with Docker, and connect it to Claude Code.
 ```
+
+## Agents and skills
+
+Plain markdown for Claude Code: copy them into `~/.claude/agents/` and `~/.claude/skills/` (see Quickstart). Each works on its own; the memory-aware ones use the Connectome tools when the server is connected.
+
+**Agent roles** (`agents/`)
+
+| Role | Use it for |
+|---|---|
+| `orchestrator` | The main session agent: holds context, delegates to the specialists, reviews what comes back |
+| `researcher` | Sourced, citation-grounded answers; checks memory first, records durable findings |
+| `engineer` | Operational fixes, substantive builds designed first, and the system's self-improvement loop |
+| `architect` | Specifications, system design and implementation checklists before building |
+| `analyst` | Statistics and data analysis, with effect sizes, uncertainty and reproducible code |
+| `communications` | Drafts of messages to other people, scheduling and relationship context; never sends |
+| `writer` | Long-form and voice-sensitive writing |
+| `editor` | Line-level copy editing that keeps the author's voice |
+| `reviewer` | Independent critical review of a paper, report, proposal or design before it goes out |
+| `autonomous` | Unattended scheduled stations and a short daily brief |
+
+**Skills** (`skills/`)
+
+| Skill | Use it for |
+|---|---|
+| `recall` | Answer from long-term memory, with a source for every claim |
+| `remember` | Store a fact, event, intention or habit as the right kind of memory |
+| `document-session` | Save a session's decisions and rationale before it is compacted |
+| `context-search` | Reconstruct past work from session history, project memory files and git |
+| `research` | End-to-end research: plan, parallel search, quality gates, cited synthesis |
+| `cite` | Format a reference list, or verify that each source exists and supports its claim |
+| `content-analysis` | Pull the ideas worth keeping out of an article, paper or transcript |
+| `notes` | A Zettelkasten in a folder of markdown (`$NOTES_DIR`), optionally ingested into Connectome |
+| `flashcards` | Quality-scored study cards, exported for Anki or scheduled with Connectome's spaced review |
+| `thinking` | Structured modes: multiple lenses, council debate, divergent ideation, hypothesis loop |
+| `first-principles` | Separate hard constraints from soft ones and assumptions, then rebuild |
+| `red-team` | Steelman, counter-case and the weakness most likely to sink a plan |
+| `create-skill` | Write a new skill that triggers reliably and degrades gracefully |
 
 ## Make it yours
 
