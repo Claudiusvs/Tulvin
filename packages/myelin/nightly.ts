@@ -2,7 +2,7 @@
 /**
  * Myelin nightly — fires `myelin_suggest` + `myelin_sync` against the
  * live Connectome MCP. Intended for use as a scheduled station in the
- * Batcave harness or as a standalone CLI script (launchd / cron).
+ * harness scheduler (packages/harness) or as a standalone CLI script (launchd / cron).
  *
  * No MCP-stopped window needed — Myelin doesn't write engrams (only
  * metadata annotations) and the suggestion / sync paths use the MCP
@@ -84,7 +84,7 @@ async function mcpCall(toolName: string, args: Record<string, unknown> = {}): Pr
 
 /**
  * Run the Myelin nightly pass — `myelin_suggest` + `myelin_sync` against the
- * live Connectome MCP. Exported so callers (the Batcave harness or unit tests)
+ * live Connectome MCP. Exported so callers (a scheduler or unit tests)
  * can invoke it directly.
  */
 export async function runMyelinNightly(): Promise<void> {
