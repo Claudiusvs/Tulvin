@@ -127,7 +127,7 @@ The tools only read repositories listed in `CONNECTOME_CODE_REPOS`.
 
 **Harness engine** (`packages/harness`). The scheduler behind an always-on agent: register interval, daily and weekly stations; on start it catches up on any daily or weekly run missed while the process was down, records each run in a state file, and isolates failures so one throwing station never stops the rest. It also has retry with backoff and a circuit breaker, a findings store (staged, then filed or quarantined), and an env loader. `bun packages/harness/examples/runner.ts` runs a memory-health station and a daily digest end to end. See [packages/harness/README.md](packages/harness/README.md).
 
-**Hooks** (`packages/hooks`). Six Claude Code hooks: capture each session into Connectome as an episodic engram, cap oversized tool output and spill the rest to a file, warn about known pitfalls, and suggest the research, writing or workflow skills when a prompt calls for them. Paths and prefixes are set by environment variables. Registration examples: [packages/hooks/docs/hooks.md](packages/hooks/docs/hooks.md).
+**Hooks** (`packages/hooks`). Six Claude Code hooks: capture each session into Connectome as an episodic engram, cap oversized tool output and spill the rest to a file, warn before risky operations such as destructive or production commands, and suggest the research, writing or workflow skills when a prompt calls for them. Paths and prefixes are set by environment variables. Registration examples: [packages/hooks/docs/hooks.md](packages/hooks/docs/hooks.md).
 
 ## Agents and skills
 
