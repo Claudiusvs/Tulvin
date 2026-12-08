@@ -12,7 +12,9 @@
       "@cortex": ["./packages/cortex/index.ts"],
       "@cortex/*": ["./packages/cortex/*"],
       "@soma": ["./packages/soma/index.ts"],
-      "@soma/*": ["./packages/soma/*"]
+      "@soma/*": ["./packages/soma/*"],
+      "@harness": ["./packages/harness/index.ts"],
+      "@harness/*": ["./packages/harness/*"]
     }
   }
 }
