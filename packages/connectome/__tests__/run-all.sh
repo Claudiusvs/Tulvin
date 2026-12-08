@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run every Connectome test file in its own bun process.
+# Run every Connectome and Cortex test file in its own bun process.
 #
 # Why this script exists: the kuzu npm 0.11.3 native binding accumulates
 # state inside the host bun process and segfaults when more than ~5
@@ -22,7 +22,7 @@ EXPECT_TOTAL=0
 FAILED_FILES=()
 START=$SECONDS
 
-for f in packages/connectome/__tests__/*.test.ts; do
+for f in packages/connectome/__tests__/*.test.ts packages/cortex/__tests__/*.test.ts; do
   output=$(bun test "$f" 2>&1)
   status=$?
   pass=$(echo "$output" | sed -nE 's/^[[:space:]]+([0-9]+) pass$/\1/p' | tail -1)
@@ -43,7 +43,7 @@ done
 
 ELAPSED=$((SECONDS - START))
 echo ""
-echo "═══ Connectome test sweep result: $PASS_TOTAL pass / $FAIL_TOTAL fail / $EXPECT_TOTAL expects in ${ELAPSED}s ═══"
+echo "═══ Test sweep result: $PASS_TOTAL pass / $FAIL_TOTAL fail / $EXPECT_TOTAL expects in ${ELAPSED}s ═══"
 
 if [ "${#FAILED_FILES[@]}" -gt 0 ]; then
   echo "Failed files: ${FAILED_FILES[*]}"

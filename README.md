@@ -39,6 +39,10 @@
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/mechanisms.png"><img src="docs/assets/mechanisms.png" alt="Mechanisms, implemented. Forgetting curves (retrieval/decay.ts). Spaced review with SM-2, FSRS or Leitner (retrieval/spacing.ts). Retrieval-induced forgetting (retrieval/forgetting.ts). Pattern separation: a near-duplicate write is linked to the existing memory as a new version (storage/index.ts). Consolidation of related events into lasting facts (transitions/consolidation.ts). Reconsolidation: revisions become new linked versions (retrieval/reconsolidation.ts). Facts with a timeline (connectome_semantic_valid_at). Hybrid recall: keyword and vector search fused, widened through the graph, optionally reranked (retrieval/engine.ts). Hubs and a memory map (integration/, cognitive_map/)." width="100%"></picture></p>
 
+## Cortex
+
+An optional plugin that brings a Zotero library into Connectome (`packages/cortex`). It parses each paper's PDF with Docling, stores the chunks as engrams under a `papers` source, and adds 17 `cortex_*` tools: search (optionally within one Zotero collection), summarize, related papers over the graph, export to Markdown or BibTeX, and Zotero collection, tag and note management. It reads either a local `zotero.sqlite` or the Zotero Web API. Off by default: set `CORTEX_ENABLED=on`, and `CORTEX_INGEST=on` to run the ingest daemon. Parsing needs an optional Python environment; see [packages/cortex/README.md](./packages/cortex/README.md).
+
 ## Quickstart
 
 **With Docker** (memory server plus local models):

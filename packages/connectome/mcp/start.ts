@@ -18,12 +18,16 @@
  *   CONNECTOME_EMBEDDING_HOST      Ollama URL, default http://localhost:11434
  *   CONNECTOME_VAULT_WATCH         "true" to keep CONNECTOME_VAULT_PATH (a markdown folder) ingested live
  *   CONNECTOME_EXTRACT_SCHEDULE    "on" to register the example extraction schema
+ *   CORTEX_ENABLED                 "on" to add the Cortex academic-library tools (packages/cortex)
+ *   CORTEX_INGEST                  "on" to also run the Cortex Zotero ingest daemon in this process
  */
 
 import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { Connectome } from '../engram';
 import { createConnectomeMcpServer } from './server';
+import { SourceRegistry, loadPlugins, type ToolProvider } from '../plugin';
+import { createCortexPlugin, buildCortexDaemon, readCortexConfig, type DaemonManager } from '../../cortex';
 import { VaultWatcher, vaultWatchEnabled } from '../ingest/vault_watcher';
 import { registerResearchSchema, RESEARCH_SCHEMA_DDL } from '../extraction/research-schema';
 
@@ -51,9 +55,26 @@ async function main(): Promise<void> {
     );
   }
 
+  // Optional: the Cortex academic-library plugin (CORTEX_ENABLED=on). It adds
+  // the `papers` source and the cortex_* tools. A source registry is built only
+  // when a plugin is loaded, so the default path is unchanged.
+  const cortex = readCortexConfig();
+  let sourceRegistry: SourceRegistry | undefined;
+  let toolProviders: ToolProvider[] = [];
+  if (cortex.enabled) {
+    mkdirSync(cortex.cacheDir, { recursive: true });
+    sourceRegistry = new SourceRegistry();
+    toolProviders = loadPlugins(
+      [createCortexPlugin({ taskDbPath: join(cortex.cacheDir, 'async_tasks.db') })],
+      sourceRegistry,
+    );
+    log('connectome.plugin_loaded', { plugin: 'cortex' });
+  }
+
   const connectome = new Connectome({
     sqlite: { path: sqlitePath },
     kuzu: { path: kuzuPath },
+    sourceRegistry,
   });
   connectome.init();
   log('connectome.substrate_ready', { sqlitePath, kuzuPath });
@@ -68,6 +89,7 @@ async function main(): Promise<void> {
 
   const mcp = await createConnectomeMcpServer(connectome, {
     auth: { token, disabled: authDisabled },
+    toolProviders,
   });
 
   const server = Bun.serve({ port, hostname, fetch: mcp.handler, idleTimeout: 255 });
@@ -78,9 +100,19 @@ async function main(): Promise<void> {
   const watcher = vaultWatchEnabled() && vaultPath ? new VaultWatcher({ vaultPath, connectome }) : null;
   watcher?.start();
 
+  // Optional: run the Cortex ingest daemon in this process (CORTEX_INGEST=on),
+  // sharing this Storage so there is a single database writer.
+  let cortexDaemon: DaemonManager | null = null;
+  if (cortex.ingest) {
+    cortexDaemon = buildCortexDaemon({ writer: connectome.storage, config: cortex });
+    await cortexDaemon.start();
+    log('connectome.cortex_ingest_started', { mode: cortexDaemon.mode });
+  }
+
   const shutdown = async () => {
     log('connectome.shutdown');
     watcher?.stop();
+    await cortexDaemon?.stop();
     server.stop();
     await mcp.close();
     await connectome.close();

@@ -9,6 +9,8 @@
     "paths": {
       "@connectome": ["./packages/connectome/index.ts"],
       "@connectome/*": ["./packages/connectome/*"],
+      "@cortex": ["./packages/cortex/index.ts"],
+      "@cortex/*": ["./packages/cortex/*"],
       "@soma": ["./packages/soma/index.ts"],
       "@soma/*": ["./packages/soma/*"]
     }

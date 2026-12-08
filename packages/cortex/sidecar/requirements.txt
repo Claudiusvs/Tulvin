@@ -1,0 +1,5 @@
+# Optional Python dependencies for Cortex's sidecars. Only needed when the
+# ingest daemon (CORTEX_INGEST=on) parses PDFs, or for cross-encoder reranking
+# in cortex_search. Both pull in PyTorch; expect a multi-gigabyte install.
+docling>=2.0
+sentence-transformers>=3.0

@@ -4,3 +4,6 @@ node_modules/
 *.kuzu
 .DS_Store
 data/
+# Optional Python environment for the Cortex sidecars
+packages/cortex/sidecar/.venv/
+__pycache__/
