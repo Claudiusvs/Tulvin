@@ -15,7 +15,7 @@
 
 *Your memory, architected. Recalled in full, and yours alone.*
 
-**[What it does](#what-it-does)** · **[How it fits together](#how-it-fits-together)** · **[Connectome](#connectome)** · **[Quickstart](#quickstart)** · **[Make it yours](#make-it-yours)** · **[Engineering](#engineering)** · **[FAQ](#faq)**
+**[What it does](#what-it-does)** · **[How it fits together](#how-it-fits-together)** · **[Connectome](#connectome)** · **[Quickstart](#quickstart)** · **[Agents and skills](#agents-and-skills)** · **[Make it yours](#make-it-yours)** · **[Engineering](#engineering)** · **[FAQ](#faq)**
 
 </div>
 
@@ -38,10 +38,6 @@
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/memory.png"><img src="docs/assets/memory.png" alt="Five memory systems, not one vector store. Episodic: what happened, and when (Tulving, 1972). Semantic: what is true, as subject, predicate and object, versioned in time. Working: what matters now (Baddeley). Implicit: how you like it done. Prospective: what to do later, surfaced when its cue appears." width="100%"></picture></p>
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/mechanisms.png"><img src="docs/assets/mechanisms.png" alt="Mechanisms, implemented. Forgetting curves (retrieval/decay.ts). Spaced review with SM-2, FSRS or Leitner (retrieval/spacing.ts). Retrieval-induced forgetting (retrieval/forgetting.ts). Pattern separation: a near-duplicate write is linked to the existing memory as a new version (storage/index.ts). Consolidation of related events into lasting facts (transitions/consolidation.ts). Reconsolidation: revisions become new linked versions (retrieval/reconsolidation.ts). Facts with a timeline (connectome_semantic_valid_at). Hybrid recall: keyword and vector search fused, widened through the graph, optionally reranked (retrieval/engine.ts). Hubs and a memory map (integration/, cognitive_map/)." width="100%"></picture></p>
-
-## Cortex
-
-An optional plugin that brings a Zotero library into Connectome (`packages/cortex`). It parses each paper's PDF with Docling, stores the chunks as engrams under a `papers` source, and adds 17 `cortex_*` tools: search (optionally within one Zotero collection), summarize, related papers over the graph, export to Markdown or BibTeX, and Zotero collection, tag and note management. It reads either a local `zotero.sqlite` or the Zotero Web API. Off by default: set `CORTEX_ENABLED=on`, and `CORTEX_INGEST=on` to run the ingest daemon. Parsing needs an optional Python environment; see [packages/cortex/README.md](./packages/cortex/README.md).
 
 ## Quickstart
 
@@ -101,7 +97,11 @@ Clone https://github.com/Claudiusvs/Tulvin, follow its README Quickstart with Do
 
 ## Optional plugins
 
-Two plugins ship with the server. Each is off until its flag in `.env` is set to `on`; see `.env.example` for every setting.
+Three plugins ship with the server. Each is off until its flag in `.env` is set to `on`; see `.env.example` for every setting.
+
+### Cortex: a Zotero library as memory (`packages/cortex`)
+
+Brings a Zotero library into Connectome. It parses each paper's PDF with Docling, stores the chunks as engrams under a `papers` source, and adds 17 `cortex_*` tools: search (optionally within one Zotero collection), summarize, related papers over the graph, export to Markdown or BibTeX, and Zotero collection, tag and note management. It reads either a local `zotero.sqlite` or the Zotero Web API. Off by default: set `CORTEX_ENABLED=on`, and `CORTEX_INGEST=on` to run the ingest daemon. Parsing needs an optional Python environment; see [packages/cortex/README.md](./packages/cortex/README.md).
 
 ### Myelin: spaced repetition through Anki (`packages/myelin`)
 
@@ -122,6 +122,43 @@ Indexes source repositories into the same knowledge graph as your memories: file
 - `code_crosslink_backfill_async_start` (with `_status` and `_results`) links each symbol to the notes and facts related to it, so `code_explain` can show why the code looks the way it does.
 
 The tools only read repositories listed in `CONNECTOME_CODE_REPOS`.
+
+## Agents and skills
+
+Plain markdown for Claude Code: copy them into `~/.claude/agents/` and `~/.claude/skills/` (see Quickstart). Each works on its own; the memory-aware ones use the Connectome tools when the server is connected.
+
+**Agent roles** (`agents/`)
+
+| Role | Use it for |
+|---|---|
+| `orchestrator` | The main session agent: holds context, delegates to the specialists, reviews what comes back |
+| `researcher` | Sourced, citation-grounded answers; checks memory first, records durable findings |
+| `engineer` | Operational fixes, substantive builds designed first, and the system's self-improvement loop |
+| `architect` | Specifications, system design and implementation checklists before building |
+| `analyst` | Statistics and data analysis, with effect sizes, uncertainty and reproducible code |
+| `communications` | Drafts of messages to other people, scheduling and relationship context; never sends |
+| `writer` | Long-form and voice-sensitive writing |
+| `editor` | Line-level copy editing that keeps the author's voice |
+| `reviewer` | Independent critical review of a paper, report, proposal or design before it goes out |
+| `autonomous` | Unattended scheduled stations and a short daily brief |
+
+**Skills** (`skills/`)
+
+| Skill | Use it for |
+|---|---|
+| `recall` | Answer from long-term memory, with a source for every claim |
+| `remember` | Store a fact, event, intention or habit as the right kind of memory |
+| `document-session` | Save a session's decisions and rationale before it is compacted |
+| `context-search` | Reconstruct past work from session history, project memory files and git |
+| `research` | End-to-end research: plan, parallel search, quality gates, cited synthesis |
+| `cite` | Format a reference list, or verify that each source exists and supports its claim |
+| `content-analysis` | Pull the ideas worth keeping out of an article, paper or transcript |
+| `notes` | A Zettelkasten in a folder of markdown (`$NOTES_DIR`), optionally ingested into Connectome |
+| `flashcards` | Quality-scored study cards, exported for Anki or scheduled with Connectome's spaced review |
+| `thinking` | Structured modes: multiple lenses, council debate, divergent ideation, hypothesis loop |
+| `first-principles` | Separate hard constraints from soft ones and assumptions, then rebuild |
+| `red-team` | Steelman, counter-case and the weakness most likely to sink a plan |
+| `create-skill` | Write a new skill that triggers reliably and degrades gracefully |
 
 ## Make it yours
 
