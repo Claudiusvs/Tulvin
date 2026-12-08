@@ -95,6 +95,30 @@ Prefer to let Claude do the setup? Paste this into Claude Code:
 Clone https://github.com/Claudiusvs/Tulvin, follow its README Quickstart with Docker, and connect it to Claude Code.
 ```
 
+## Optional plugins
+
+Two plugins ship with the server. Each is off until its flag in `.env` is set to `on`; see `.env.example` for every setting.
+
+### Myelin: spaced repetition through Anki (`packages/myelin`)
+
+Turns engrams into Anki cards and keeps their review history in Connectome. Needs Anki desktop with the [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on. Set `MYELIN_ENABLED=on` (and `MYELIN_ANKICONNECT_URL` if Anki is not on `http://localhost:8765`) to add five tools:
+
+- `myelin_enrol` makes a card for one engram (a fact becomes *subject — predicate?* / *object*, or pass your own wording).
+- `myelin_suggest` proposes cards on its own, ranked by salience and how often a memory is recalled, into a `Suggested` deck; `myelin_promote` moves the ones you keep into the main decks, so nothing floods your reviews.
+- `myelin_sync` copies Anki's review outcomes back into each engram's review state; `myelin_status` reports deck counts and whether Anki is reachable.
+
+Cards go to `Connectome::Notes`, `Connectome::Papers` (engrams whose source is `papers`) and `Connectome::Suggested`; `MYELIN_DECK_PARENT` renames the parent deck. Run `myelin_suggest` and `myelin_sync` from your scheduler to keep it current.
+
+### Code graph (`packages/connectome-code`)
+
+Indexes source repositories into the same knowledge graph as your memories: files, symbols, imports and calls for TypeScript and JavaScript (calls resolved across files with ts-morph), Python, R (using R's own parser when `Rscript` is installed) and Quarto / R Markdown. Set `CONNECTOME_CODE_ENABLED=on` and list the repositories in `CONNECTOME_CODE_REPOS`; each is indexed on the first start that sees it. Eight tools:
+
+- `code_search`, `code_neighbors` (callers and callees), `code_path` (shortest call chain) and `code_explain` read the graph.
+- `code_ingest_changed` re-indexes the files you changed, for example from a git hook or at the end of an agent session.
+- `code_crosslink_backfill_async_start` (with `_status` and `_results`) links each symbol to the notes and facts related to it, so `code_explain` can show why the code looks the way it does.
+
+The tools only read repositories listed in `CONNECTOME_CODE_REPOS`.
+
 ## Make it yours
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/make-it-yours.png"><img src="docs/assets/make-it-yours.png" alt="Make it yours. Tulvin ships with no names and no personal data. Identity: copy templates/soma/ somewhere private and write your mission, goals and working style; it never goes in the repository. Team: the six roles in agents/ are defined by function; rename them, give them a voice, change their models. Knowledge graph: register your own node and edge kinds; extraction/research-schema.ts is a worked example." width="100%"></picture></p>
