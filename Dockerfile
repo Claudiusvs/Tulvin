@@ -8,7 +8,8 @@ ENV CONNECTOME_MCP_HOST=0.0.0.0 \
     CONNECTOME_MCP_PORT=8766 \
     CONNECTOME_SQLITE_PATH=/data/connectome.db \
     CONNECTOME_KUZU_PATH=/data/connectome-kuzu \
-    CONNECTOME_EMBEDDING_HOST=http://ollama:11434
+    CONNECTOME_EMBEDDING_HOST=http://ollama:11434 \
+    CORTEX_CACHE_DIR=/data/cortex
 VOLUME ["/data"]
 EXPOSE 8766
 CMD ["bun", "packages/connectome/mcp/start.ts"]
