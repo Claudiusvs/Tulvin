@@ -11,7 +11,8 @@
  */
 
 import type { Connectome } from '@connectome';
-import { PAPERS_SOURCE_ID, chunkEngramId } from '../engram-ids';
+import { PAPERS_SOURCE_ID, makeChunkEngramId } from '../engram-ids';
+import type { CortexNamingOpts } from './search';
 
 export interface ExploreGraphParams {
   itemKey: string;
@@ -38,10 +39,16 @@ export interface CortexGraphResult {
   neighbors: GraphNeighbor[];
 }
 
-export function exploreGraphCore(connectome: Connectome, params: ExploreGraphParams): CortexGraphResult {
+export function exploreGraphCore(
+  connectome: Connectome,
+  params: ExploreGraphParams,
+  opts: CortexNamingOpts = {},
+): CortexGraphResult {
+  const sourceName = opts.sourceName ?? PAPERS_SOURCE_ID;
+  const idPrefix = opts.idPrefix ?? PAPERS_SOURCE_ID;
   const hops = Math.min(Math.max(Math.trunc(params.hops ?? 2), 1), 3);
   const limit = Math.min(Math.max(params.limit ?? 20, 1), 100);
-  const seedId = chunkEngramId(params.itemKey, 0);
+  const seedId = makeChunkEngramId(idPrefix, params.itemKey, 0);
 
   if (!connectome.storage.sqlite.get(seedId)) {
     return { itemKey: params.itemKey, seedFound: false, count: 0, neighbors: [] };
@@ -51,7 +58,7 @@ export function exploreGraphCore(connectome: Connectome, params: ExploreGraphPar
   const neighbors: GraphNeighbor[] = [];
   for (const node of activated) {
     const md = connectome.storage.sqlite.get(node.id)?.metadata;
-    if (!md || md.source !== PAPERS_SOURCE_ID) continue; // papers only
+    if (!md || md.source !== sourceName) continue; // papers source only
     neighbors.push({
       itemKey: typeof md.item_key === 'string' ? md.item_key : '',
       title: typeof md.title === 'string' ? md.title : '',

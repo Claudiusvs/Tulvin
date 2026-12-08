@@ -18,7 +18,7 @@ import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { Connectome, ToolProvider } from '@connectome';
 import { AsyncTaskManager, type AsyncTaskType } from './async-tasks';
-import { searchCore, CollectionResolver } from './search';
+import { searchCore, CollectionResolver, type CortexNamingOpts } from './search';
 import { summarizeCore } from './summarize';
 import { exploreGraphCore } from './explore-graph';
 import { exportCore } from './export';
@@ -137,6 +137,7 @@ function registerSearchTools(
   tasks: AsyncTaskManager,
   reranker: Reranker,
   resolver: CollectionResolver,
+  naming: CortexNamingOpts = {},
 ): void {
   server.registerTool(
     'cortex_search',
@@ -147,7 +148,7 @@ function registerSearchTools(
       inputSchema: searchSchema,
     },
     async (args: { query: string; limit?: number; collection?: string }) =>
-      ok(await searchCore(connectome, args, reranker, resolver)),
+      ok(await searchCore(connectome, args, reranker, resolver, undefined, naming)),
   );
   registerAsyncTriplet(server, tasks, 'cortex_search', 'search', searchSchema, (args, onProgress) =>
     searchCore(
@@ -156,6 +157,7 @@ function registerSearchTools(
       reranker,
       resolver,
       onProgress,
+      naming,
     ),
   );
 }
@@ -166,7 +168,12 @@ const summarizeSchema = {
 };
 
 /** Register `cortex_summarize` (sync) + its async triplet — all over one `summarizeCore`. */
-function registerSummarizeTools(server: McpServer, connectome: Connectome, tasks: AsyncTaskManager): void {
+function registerSummarizeTools(
+  server: McpServer,
+  connectome: Connectome,
+  tasks: AsyncTaskManager,
+  naming: CortexNamingOpts = {},
+): void {
   server.registerTool(
     'cortex_summarize',
     {
@@ -174,10 +181,10 @@ function registerSummarizeTools(server: McpServer, connectome: Connectome, tasks
       inputSchema: summarizeSchema,
     },
     async (args: { itemKey: string; depth?: 'brief' | 'standard' | 'full' }) =>
-      ok(await summarizeCore(connectome, args)),
+      ok(await summarizeCore(connectome, args, naming)),
   );
   registerAsyncTriplet(server, tasks, 'cortex_summarize', 'summarize', summarizeSchema, (args) =>
-    summarizeCore(connectome, args as { itemKey: string; depth?: 'brief' | 'standard' | 'full' }),
+    summarizeCore(connectome, args as { itemKey: string; depth?: 'brief' | 'standard' | 'full' }, naming),
   );
 }
 
@@ -188,7 +195,12 @@ const exploreGraphSchema = {
 };
 
 /** Register `cortex_explore_graph` (sync) + its async triplet — all over one `exploreGraphCore`. */
-function registerExploreGraphTools(server: McpServer, connectome: Connectome, tasks: AsyncTaskManager): void {
+function registerExploreGraphTools(
+  server: McpServer,
+  connectome: Connectome,
+  tasks: AsyncTaskManager,
+  naming: CortexNamingOpts = {},
+): void {
   server.registerTool(
     'cortex_explore_graph',
     {
@@ -196,10 +208,10 @@ function registerExploreGraphTools(server: McpServer, connectome: Connectome, ta
         "Explore the academic knowledge graph — papers related to a seed paper, via Connectome's graph (spreading activation).",
       inputSchema: exploreGraphSchema,
     },
-    async (args: { itemKey: string; hops?: number; limit?: number }) => ok(exploreGraphCore(connectome, args)),
+    async (args: { itemKey: string; hops?: number; limit?: number }) => ok(exploreGraphCore(connectome, args, naming)),
   );
   registerAsyncTriplet(server, tasks, 'cortex_explore_graph', 'explore_graph', exploreGraphSchema, async (args) =>
-    exploreGraphCore(connectome, args as { itemKey: string; hops?: number; limit?: number }),
+    exploreGraphCore(connectome, args as { itemKey: string; hops?: number; limit?: number }, naming),
   );
 }
 
@@ -209,14 +221,18 @@ const exportSchema = {
 };
 
 /** Register `cortex_export` — sync only (export is a fast local operation). */
-function registerExportTools(server: McpServer, connectome: Connectome): void {
+function registerExportTools(
+  server: McpServer,
+  connectome: Connectome,
+  naming: CortexNamingOpts = {},
+): void {
   server.registerTool(
     'cortex_export',
     {
       description: 'Export an academic paper as Markdown (reconstructed full text) or BibTeX (a citation entry).',
       inputSchema: exportSchema,
     },
-    async (args: { itemKey: string; format?: 'markdown' | 'bibtex' }) => ok(exportCore(connectome, args)),
+    async (args: { itemKey: string; format?: 'markdown' | 'bibtex' }) => ok(exportCore(connectome, args, naming)),
   );
 }
 
@@ -298,6 +314,18 @@ export interface CortexToolProviderConfig {
    * tests can supply a mock membership source without hitting api.zotero.org.
    */
   collectionResolver?: CollectionResolver;
+  /**
+   * The `source` name used to scope search results to Cortex paper engrams.
+   * Defaults to `"papers"`. Override to match `CORTEX_SOURCE_NAME` when that
+   * env var is set (e.g. `"cortex"` for a legacy store).
+   */
+  sourceName?: string;
+  /**
+   * The id prefix used to look up paper chunks by deterministic id (`<prefix>-<itemKey>-<n>`).
+   * Defaults to `"papers"`. Override to match `CORTEX_ID_PREFIX` when that
+   * env var is set (e.g. `"cortex"` for a legacy store).
+   */
+  idPrefix?: string;
 }
 
 /**
@@ -327,11 +355,16 @@ export function createCortexToolProvider(config: CortexToolProviderConfig = {}):
     new CollectionResolver({
       listCollectionItemKeys: (key) => getZotero().listCollectionItemKeys(key),
     });
+  // Naming opts derived from config — empty object when both are absent, so
+  // each core function falls back to its own PAPERS_SOURCE_ID defaults.
+  const naming: CortexNamingOpts = {};
+  if (config.sourceName !== undefined) naming.sourceName = config.sourceName;
+  if (config.idPrefix !== undefined) naming.idPrefix = config.idPrefix;
   return (server, connectome) => {
-    registerSearchTools(server, connectome, tasks, reranker, resolver);
-    registerSummarizeTools(server, connectome, tasks);
-    registerExploreGraphTools(server, connectome, tasks);
-    registerExportTools(server, connectome);
+    registerSearchTools(server, connectome, tasks, reranker, resolver, naming);
+    registerSummarizeTools(server, connectome, tasks, naming);
+    registerExploreGraphTools(server, connectome, tasks, naming);
+    registerExportTools(server, connectome, naming);
     registerManageDatabaseTools(server, connectome);
     registerManageTools(server, getZotero);
   };

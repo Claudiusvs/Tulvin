@@ -5,7 +5,8 @@
  */
 
 import type { Connectome } from '@connectome';
-import { chunkEngramId } from '../engram-ids';
+import { PAPERS_SOURCE_ID, makeChunkEngramId } from '../engram-ids';
+import type { CortexNamingOpts } from './search';
 
 export type ExportFormat = 'markdown' | 'bibtex';
 
@@ -22,14 +23,19 @@ export interface CortexExport {
 
 const MAX_CHUNKS = 50_000;
 
-export function exportCore(connectome: Connectome, params: ExportParams): CortexExport {
+export function exportCore(
+  connectome: Connectome,
+  params: ExportParams,
+  opts: CortexNamingOpts = {},
+): CortexExport {
+  const idPrefix = opts.idPrefix ?? PAPERS_SOURCE_ID;
   const format: ExportFormat = params.format ?? 'markdown';
   const chunks: string[] = [];
   let title = '';
   let authors: string[] = [];
 
   for (let i = 0; i < MAX_CHUNKS; i++) {
-    const engram = connectome.storage.sqlite.get(chunkEngramId(params.itemKey, i));
+    const engram = connectome.storage.sqlite.get(makeChunkEngramId(idPrefix, params.itemKey, i));
     if (!engram) break;
     const md = engram.metadata ?? {};
     if (typeof md.chunk_content === 'string') chunks.push(md.chunk_content);

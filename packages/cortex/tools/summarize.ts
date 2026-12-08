@@ -8,7 +8,8 @@
  */
 
 import type { Connectome } from '@connectome';
-import { chunkEngramId } from '../engram-ids';
+import { PAPERS_SOURCE_ID, makeChunkEngramId } from '../engram-ids';
+import type { CortexNamingOpts } from './search';
 
 export type SummaryDepth = 'brief' | 'standard' | 'full';
 
@@ -32,11 +33,16 @@ const MAX_CHUNKS = 50_000;
  * Summarize the academic paper identified by `itemKey`. Returns an empty
  * summary (not an error) when the item has no ingested chunks.
  */
-export async function summarizeCore(connectome: Connectome, params: SummarizeParams): Promise<CortexSummary> {
+export async function summarizeCore(
+  connectome: Connectome,
+  params: SummarizeParams,
+  opts: CortexNamingOpts = {},
+): Promise<CortexSummary> {
+  const idPrefix = opts.idPrefix ?? PAPERS_SOURCE_ID;
   const chunks: string[] = [];
   let title = '';
   for (let i = 0; i < MAX_CHUNKS; i++) {
-    const engram = connectome.storage.sqlite.get(chunkEngramId(params.itemKey, i));
+    const engram = connectome.storage.sqlite.get(makeChunkEngramId(idPrefix, params.itemKey, i));
     if (!engram) break; // chunk ids are 0-based + contiguous
     const md = engram.metadata ?? {};
     if (typeof md.chunk_content === 'string') chunks.push(md.chunk_content);

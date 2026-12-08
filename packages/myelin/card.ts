@@ -46,14 +46,25 @@ export interface CardFields {
   Back: string;
 }
 
+/** Default source name that routes engrams to the Papers deck. */
+export const DEFAULT_PAPERS_SOURCE = 'papers';
+
 /**
  * Pick the deck for an engram's card from its `metadata.source`. Paper-derived
  * engrams get their own deck so literature review can be studied apart from
  * everyday notes; everything else goes to the notes deck.
+ *
+ * `papersSource` controls which source name is treated as the papers source.
+ * Defaults to `DEFAULT_PAPERS_SOURCE` (`"papers"`). Override with
+ * `MYELIN_PAPERS_SOURCE` to match a legacy store (e.g. `"cortex"`).
  */
-export function deckForEngram(engram: Engram, decks: MyelinDecks = decksUnder()): string {
+export function deckForEngram(
+  engram: Engram,
+  decks: MyelinDecks = decksUnder(),
+  papersSource: string = DEFAULT_PAPERS_SOURCE,
+): string {
   const source = engram.metadata?.source as string | undefined;
-  return source === 'papers' ? decks.papers : decks.notes;
+  return source === papersSource ? decks.papers : decks.notes;
 }
 
 /**

@@ -8,6 +8,7 @@
  */
 
 import { join } from 'node:path';
+import { PAPERS_SOURCE_ID } from './engram-ids';
 
 export type ZoteroLibraryType = 'users' | 'groups';
 
@@ -28,6 +29,19 @@ export interface CortexEnvConfig {
   zoteroLibraryId?: string;
   /** `users` for a personal library, `groups` for a group library. */
   zoteroLibraryType: ZoteroLibraryType;
+  /**
+   * The `source` name written on every paper engram and registered in the
+   * Connectome source registry. Defaults to `"papers"`. Override with
+   * `CORTEX_SOURCE_NAME` to stay compatible with an existing store that used a
+   * different name (e.g. `"cortex"`).
+   */
+  sourceName: string;
+  /**
+   * The id-prefix prepended to every paper chunk engram: `<prefix>-<itemKey>-<n>`.
+   * Defaults to `"papers"`. Override with `CORTEX_ID_PREFIX` to stay compatible
+   * with an existing store that used a different prefix (e.g. `"cortex"`).
+   */
+  idPrefix: string;
 }
 
 const isOn = (v: string | undefined): boolean => v === 'on';
@@ -47,5 +61,7 @@ export function readCortexConfig(env: Record<string, string | undefined> = proce
     zoteroApiKey: env.CORTEX_ZOTERO_API_KEY || undefined,
     zoteroLibraryId: env.CORTEX_ZOTERO_LIBRARY_ID || undefined,
     zoteroLibraryType: (type || 'users') as ZoteroLibraryType,
+    sourceName: env.CORTEX_SOURCE_NAME || PAPERS_SOURCE_ID,
+    idPrefix: env.CORTEX_ID_PREFIX || PAPERS_SOURCE_ID,
   };
 }

@@ -15,8 +15,9 @@
 import type { ConnectomePlugin, SourceDescriptor } from '@connectome';
 import { createCortexToolProvider, type CortexToolProviderConfig } from './tools/provider';
 import { PAPERS_SOURCE_ID } from './engram-ids';
+import { readCortexConfig } from './config';
 
-export { PAPERS_SOURCE_ID, chunkEngramId } from './engram-ids';
+export { PAPERS_SOURCE_ID, chunkEngramId, makeChunkEngramId } from './engram-ids';
 export { readCortexConfig } from './config';
 export type { CortexEnvConfig, ZoteroLibraryType } from './config';
 
@@ -37,7 +38,7 @@ export type { ZoteroWebClientConfig } from './clients/zotero-web-client';
 export { createCortexToolProvider } from './tools/provider';
 export type { CortexToolProviderConfig } from './tools/provider';
 
-/** The `source` Cortex registers in the Connectome source registry. */
+/** The default `source` Cortex registers in the Connectome source registry. */
 export const PAPERS_SOURCE: SourceDescriptor = {
   id: PAPERS_SOURCE_ID,
   label: 'Academic papers (Zotero)',
@@ -45,13 +46,35 @@ export const PAPERS_SOURCE: SourceDescriptor = {
 };
 
 /**
- * Build the Cortex plugin: the `papers` source plus the `cortex_*` tool
+ * Build the Cortex plugin: the configured source plus the `cortex_*` tool
  * provider. Pass it to `loadPlugins` at startup.
+ *
+ * When `config.sourceName` is set, the source registered in the Connectome
+ * source registry uses that name instead of the default `"papers"` — this
+ * is required when pointing at a legacy store that used a different name
+ * (e.g. `"cortex"`).
  */
 export function createCortexPlugin(config: CortexToolProviderConfig = {}): ConnectomePlugin {
+  const sourceId = config.sourceName ?? PAPERS_SOURCE_ID;
+  const source: SourceDescriptor =
+    sourceId === PAPERS_SOURCE_ID
+      ? PAPERS_SOURCE
+      : { id: sourceId, label: 'Academic papers (Zotero)', facets: ['primary', 'annotations'] };
   return {
     name: 'cortex',
-    sources: [PAPERS_SOURCE],
+    sources: [source],
     toolProvider: createCortexToolProvider(config),
   };
 }
+
+/**
+ * Pre-built singleton that reads `CORTEX_SOURCE_NAME` / `CORTEX_ID_PREFIX`
+ * from the environment at module-load time. Provided for backward
+ * compatibility with consumers (e.g. the private thalamus) that import
+ * `cortexPlugin` directly rather than calling `createCortexPlugin`.
+ */
+const _envCfg = readCortexConfig();
+export const cortexPlugin: ConnectomePlugin = createCortexPlugin({
+  sourceName: _envCfg.sourceName,
+  idPrefix: _envCfg.idPrefix,
+});

@@ -16,7 +16,7 @@
 import { z } from 'zod';
 import type { Connectome, ToolProvider } from '@connectome';
 import { AnkiClient, DEFAULT_ANKICONNECT_URL } from './anki-client';
-import { cardFieldsFromEngram, deckForEngram, decksUnder, allDecks, type MyelinDecks } from './card';
+import { cardFieldsFromEngram, deckForEngram, decksUnder, allDecks, DEFAULT_PAPERS_SOURCE, type MyelinDecks } from './card';
 import { runSuggestPass } from './suggest';
 import { runSyncPass } from './sync';
 
@@ -32,12 +32,19 @@ export interface MyelinToolProviderConfig {
   anki?: AnkiClient;
   /** Parent deck for the Notes / Papers / Suggested decks. Default `Connectome`. */
   deckParent?: string;
+  /**
+   * The `source` name that routes engrams to the Papers deck instead of Notes.
+   * Defaults to `DEFAULT_PAPERS_SOURCE` (`"papers"`). Override with
+   * `MYELIN_PAPERS_SOURCE` to match a legacy store (e.g. `"cortex"`).
+   */
+  papersSource?: string;
 }
 
 export function createMyelinToolProvider(config: MyelinToolProviderConfig = {}): ToolProvider {
   const ankiUrl = config.ankiUrl ?? DEFAULT_ANKICONNECT_URL;
   const anki = config.anki ?? new AnkiClient({ url: ankiUrl });
   const decks: MyelinDecks = decksUnder(config.deckParent);
+  const papersSource = config.papersSource ?? DEFAULT_PAPERS_SOURCE;
 
   return (server, connectome) => {
     server.registerTool(
@@ -98,7 +105,7 @@ export function createMyelinToolProvider(config: MyelinToolProviderConfig = {}):
           });
         }
 
-        const deck = deckForEngram(engram, decks);
+        const deck = deckForEngram(engram, decks, papersSource);
         const fields = cardFieldsFromEngram(engram, args.front, args.back);
 
         try {
@@ -190,7 +197,7 @@ export function createMyelinToolProvider(config: MyelinToolProviderConfig = {}):
           });
         }
 
-        const targetDeck = deckForEngram(engram, decks);
+        const targetDeck = deckForEngram(engram, decks, papersSource);
         const noteId = Number(card.anki_note_id);
 
         // AnkiConnect changeDeck operates on cards (not notes) — look up the note's cards.

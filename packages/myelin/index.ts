@@ -23,6 +23,7 @@ export {
   decksUnder,
   allDecks,
   DEFAULT_DECK_PARENT,
+  DEFAULT_PAPERS_SOURCE,
   type CardFields,
   type MyelinDecks,
 } from './card';

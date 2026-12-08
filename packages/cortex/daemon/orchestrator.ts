@@ -21,7 +21,7 @@ import { PdfCache } from '../pdf-cache';
 import { ZoteroWebClient } from '../clients/zotero-web-client';
 import type { UpdateJob } from './queue';
 import { FILE_WATCHER_SCAN } from './watcher';
-import { PAPERS_SOURCE_ID, chunkEngramId } from '../engram-ids';
+import { PAPERS_SOURCE_ID, makeChunkEngramId } from '../engram-ids';
 
 /** A Zotero item resolved to its PDF + bibliographic metadata. */
 export interface ResolvedItem {
@@ -75,6 +75,18 @@ export interface OrchestratorConfig {
    * API item is actually ingested rather than at daemon startup.
    */
   webClient?: ZoteroWebClient;
+  /**
+   * The `source` name stamped on every paper engram. Defaults to
+   * `PAPERS_SOURCE_ID` (`"papers"`). Override with `CORTEX_SOURCE_NAME` to
+   * stay compatible with an existing store (e.g. `"cortex"`).
+   */
+  sourceName?: string;
+  /**
+   * The prefix used to build deterministic engram ids (`<prefix>-<itemKey>-<n>`).
+   * Defaults to `PAPERS_SOURCE_ID` (`"papers"`). Override with `CORTEX_ID_PREFIX`
+   * to stay compatible with an existing store (e.g. `"cortex"`).
+   */
+  idPrefix?: string;
 }
 
 /** Per-job ingest outcome. */
@@ -102,10 +114,21 @@ export interface OrchestratorStats {
  * Map a parsed PDF chunk to a Semantic engram. The heading path becomes the
  * predicate, `object` is a short preview, the full chunk text is kept in
  * `metadata.chunk_content`, and a deterministic id keys the upsert. The
- * engram declares `source: 'papers'` (validated by the source registry) and
- * facet `primary`. Embedding is left to `Storage.writeEngram`.
+ * engram declares the configured `sourceName` (validated by the source
+ * registry) and facet `primary`. Embedding is left to `Storage.writeEngram`.
+ *
+ * `sourceName` and `idPrefix` both default to `PAPERS_SOURCE_ID` (`"papers"`);
+ * pass alternatives when maintaining backward compatibility with an existing
+ * store that used different names.
  */
-export function chunkToEngram(item: ResolvedItem, chunk: ParsedChunk, index: number): Engram {
+export function chunkToEngram(
+  item: ResolvedItem,
+  chunk: ParsedChunk,
+  index: number,
+  opts: { sourceName?: string; idPrefix?: string } = {},
+): Engram {
+  const sourceName = opts.sourceName ?? PAPERS_SOURCE_ID;
+  const idPrefix = opts.idPrefix ?? PAPERS_SOURCE_ID;
   const now = Date.now();
   const headingPath = chunk.meta.headings ?? [];
   const provenance: SourceProvenance = {
@@ -125,10 +148,10 @@ export function chunkToEngram(item: ResolvedItem, chunk: ParsedChunk, index: num
   };
   return {
     ...createBaseEngram('semantic', provenance, {
-      id: chunkEngramId(item.itemKey, index),
-      namespace: PAPERS_SOURCE_ID,
+      id: makeChunkEngramId(idPrefix, item.itemKey, index),
+      namespace: sourceName,
       metadata: {
-        source: PAPERS_SOURCE_ID,
+        source: sourceName,
         facet: 'primary',
         item_key: item.itemKey,
         chunk_index: index,
@@ -150,6 +173,8 @@ export class IngestOrchestrator {
   private readonly writer: EngramWriter;
   private readonly discoverChangedItems?: () => Promise<string[]>;
   private readonly pdfCache: PdfCache;
+  private readonly sourceName: string;
+  private readonly idPrefix: string;
   /**
    * Built on first use, so the orchestrator can be constructed without Web
    * API credentials (local-database ingest and tests never need them).
@@ -175,6 +200,8 @@ export class IngestOrchestrator {
     this.writer = config.writer;
     this.discoverChangedItems = config.discoverChangedItems;
     this.pdfCache = config.pdfCache ?? new PdfCache();
+    this.sourceName = config.sourceName ?? PAPERS_SOURCE_ID;
+    this.idPrefix = config.idPrefix ?? PAPERS_SOURCE_ID;
     if (config.webClient) {
       this._webClientCached = config.webClient;
       this._webClientFactory = () => config.webClient!;
@@ -293,9 +320,10 @@ export class IngestOrchestrator {
       });
     }
 
+    const engramOpts = { sourceName: this.sourceName, idPrefix: this.idPrefix };
     let written = 0;
     for (let i = 0; i < chunks.length; i++) {
-      await this.writer.writeEngram(chunkToEngram(item, chunks[i], i));
+      await this.writer.writeEngram(chunkToEngram(item, chunks[i], i, engramOpts));
       written++;
     }
     return { chunksWritten: written, fromCache };

@@ -57,6 +57,8 @@ export function buildCortexDaemon(options: CortexDaemonConfig): DaemonManager {
   const parser = options.parser ?? new DoclingBridge();
   const poller = { pollIntervalSeconds: options.pollIntervalSeconds };
 
+  const engramNaming = { sourceName: cfg.sourceName, idPrefix: cfg.idPrefix };
+
   if (options.reader) {
     const reader = options.reader;
     const orchestrator = new IngestOrchestrator({
@@ -65,6 +67,7 @@ export function buildCortexDaemon(options: CortexDaemonConfig): DaemonManager {
       parseCache,
       writer: options.writer,
       discoverChangedItems: reader.discoverChangedItems?.bind(reader),
+      ...engramNaming,
     });
     return new DaemonManager({ mode: 'polling', orchestrator, poller: { ...poller, client: reader } });
   }
@@ -77,6 +80,7 @@ export function buildCortexDaemon(options: CortexDaemonConfig): DaemonManager {
       parseCache,
       writer: options.writer,
       discoverChangedItems: () => reader.discoverChangedItems(),
+      ...engramNaming,
     });
     return new DaemonManager({
       mode: 'hybrid',
@@ -101,6 +105,7 @@ export function buildCortexDaemon(options: CortexDaemonConfig): DaemonManager {
       pdfCache: new PdfCache({ cacheDir: join(cfg.cacheDir, 'pdfs') }),
       webClient,
       discoverChangedItems: () => reader.discoverChangedItems(),
+      ...engramNaming,
     });
     return new DaemonManager({ mode: 'polling', orchestrator, poller: { ...poller, client: reader } });
   }

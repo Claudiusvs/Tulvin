@@ -20,6 +20,20 @@ import type { Connectome } from '@connectome';
 import type { Reranker } from './reranker-bridge';
 import { PAPERS_SOURCE_ID } from '../engram-ids';
 
+/** Naming options shared across the core search/summarize/export/explore functions. */
+export interface CortexNamingOpts {
+  /**
+   * The `source` name used to scope retrieval and graph-filter to Cortex
+   * paper engrams. Defaults to `PAPERS_SOURCE_ID` (`"papers"`).
+   */
+  sourceName?: string;
+  /**
+   * The id prefix used to look up paper chunks by deterministic id
+   * (`<prefix>-<itemKey>-<n>`). Defaults to `PAPERS_SOURCE_ID` (`"papers"`).
+   */
+  idPrefix?: string;
+}
+
 export interface SearchParams {
   query: string;
   limit?: number;
@@ -119,7 +133,9 @@ export async function searchCore(
   reranker?: Reranker,
   resolver?: CollectionResolver,
   onProgress?: (pct: number, message: string) => void,
+  opts: CortexNamingOpts = {},
 ): Promise<CortexSearchResult> {
+  const sourceName = opts.sourceName ?? PAPERS_SOURCE_ID;
   const report = onProgress ?? (() => {});
   const limit = Math.min(Math.max(params.limit ?? 10, 1), 50);
   report(10, 'Resolving scope…');
@@ -152,7 +168,7 @@ export async function searchCore(
   const raw = await connectome.retrieve({
     text: params.query,
     types: ['semantic'],
-    source: PAPERS_SOURCE_ID,
+    source: sourceName,
     limit: fetchLimit,
   });
 
@@ -186,7 +202,7 @@ export async function searchCore(
       const rawWider = await connectome.retrieve({
         text: params.query,
         types: ['semantic'],
-        source: PAPERS_SOURCE_ID,
+        source: sourceName,
         limit: widerLimit,
       });
       const seenIds = new Set(hits.map((h) => h.itemKey + ':' + h.chunkIndex));

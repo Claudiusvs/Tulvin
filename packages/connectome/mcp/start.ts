@@ -68,7 +68,11 @@ async function main(): Promise<void> {
     sourceRegistry = new SourceRegistry();
     toolProviders.push(
       ...loadPlugins(
-        [createCortexPlugin({ taskDbPath: join(cortex.cacheDir, 'async_tasks.db') })],
+        [createCortexPlugin({
+          taskDbPath: join(cortex.cacheDir, 'async_tasks.db'),
+          sourceName: cortex.sourceName,
+          idPrefix: cortex.idPrefix,
+        })],
         sourceRegistry,
       ),
     );
@@ -100,7 +104,11 @@ async function main(): Promise<void> {
     const { createMyelinToolProvider, DEFAULT_ANKICONNECT_URL } = await import('../../myelin');
     const ankiUrl = process.env.MYELIN_ANKICONNECT_URL || DEFAULT_ANKICONNECT_URL;
     toolProviders.push(
-      createMyelinToolProvider({ ankiUrl, deckParent: process.env.MYELIN_DECK_PARENT || undefined }),
+      createMyelinToolProvider({
+        ankiUrl,
+        deckParent: process.env.MYELIN_DECK_PARENT || undefined,
+        papersSource: process.env.MYELIN_PAPERS_SOURCE || undefined,
+      }),
     );
     log('connectome.plugin_ready', { plugin: 'myelin', ankiUrl });
   }
