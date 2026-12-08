@@ -53,7 +53,7 @@ phase exists to hold it.
 
 ## Position in the lifecycle
 
-`analyze` is a phase in the #062 `-pipeline` family — a set of
+`analyze` is a phase in the `-pipeline` family — a set of
 **artifact-coupled standalone phases**. Each phase reads the artifacts the prior
 phase produced, does its work, and writes the next artifact; each is also
 independently invocable on its own.

@@ -3,7 +3,7 @@ name: manuscript-pipeline
 description: Orchestrates the authoring→publication arc of a research output — takes work from draft to published paper. Sequences the lifecycle phase-skills (optionally ideate/research for a lit-grounded or non-empirical paper) → draft → revise → harden → submit → defend, passing artifacts between them so you can start at ANY phase whose inputs already exist. USE WHEN write up a paper, take my draft to publication, publish this, manuscript pipeline, turn my results into a paper, write a review/theoretical paper, run the whole paper through to submission, prep a manuscript end-to-end. For a full empirical study from a research question (with design/pre-registration/data/analysis), use study-pipeline instead. NOT for a single isolated edit (use revise) or a single check (use harden/cite).
 ---
 
-# manuscript-pipeline (v0.1.0 — #062)
+# manuscript-pipeline (v0.1.0)
 
 The **authoring→publication** spine: turn existing work — empirical results you've
 already produced, OR a non-empirical paper (review / theoretical / commentary) — into
@@ -15,7 +15,7 @@ re-implement any phase; it sequences the standalone phase-skills and passes
 > prereg → [collect] → analyze → draft → revise → harden → submit → defend).
 > `manuscript-pipeline` is roughly its **back half** — same phase-skills, a shorter
 > sequence. They are NOT redundant: both are named sequences over one shared phase
-> library; the overlap is reuse, not duplication. (#062, `-pipeline` family.)
+> library; the overlap is reuse, not duplication. (`-pipeline` family.)
 
 ## The sequence
 
@@ -77,14 +77,14 @@ draft" just runs `harden` on an existing `manuscript.md`/`manuscript-revised.md`
 
 ## Position in the lifecycle
 
-Part of the #062 `-pipeline` family (canonical suffix `-pipeline`). Phases are
+Part of the `-pipeline` family (canonical suffix `-pipeline`). Phases are
 artifact-coupled standalone skills; this orchestrator is thin. Future siblings:
 `review-pipeline`, `grant-pipeline`, `thesis-pipeline` — each another sequence over the
 same phase library (build when needed).
 
 ## Status
 
-v0.1.0 (#062 Phase 1). Phase-skills: `writing` (draft), `revise`, `harden`, `submit`,
+v0.1.0 (Phase 1). Phase-skills: `writing` (draft), `revise`, `harden`, `submit`,
 `defend`. Deterministic-Workflow backbone (the Workflow tool, for guaranteed-parallel +
 resumable runs) is a later step; v0.1.0 runs the phases via the Agent tool + artifact
 checkpoints.

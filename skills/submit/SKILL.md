@@ -1,6 +1,6 @@
 ---
 name: submit
-description: Package a hardened manuscript for a specific publication venue — the one-time, venue-specific PUBLICATION-PACKAGING phase of the research lifecycle (OpenSpec #062). Reformats the manuscript and references to the target journal/registry style, drafts a tailored cover letter, preps figures and supplementary materials with a manifest, builds the author/ethics forms checklist and the venue submission checklist, and scaffolds point-by-point responses-to-reviewers on revision rounds. DISTINCT from `harden` (which improves and verifies the work); `submit` SHIPS it. USE WHEN the user says "submit", "prepare for submission", "format for journal", "format for the registry", "cover letter", "ready for publication", "package the manuscript", "build the submission package", "respond to reviewers", "rebuttal", "point-by-point response", "submission checklist", "conflict-of-interest form", "data availability statement", or names a target venue and asks to get a finished manuscript ready to send.
+description: Package a hardened manuscript for a specific publication venue — the one-time, venue-specific PUBLICATION-PACKAGING phase of the research lifecycle (the research lifecycle proposal). Reformats the manuscript and references to the target journal/registry style, drafts a tailored cover letter, preps figures and supplementary materials with a manifest, builds the author/ethics forms checklist and the venue submission checklist, and scaffolds point-by-point responses-to-reviewers on revision rounds. DISTINCT from `harden` (which improves and verifies the work); `submit` SHIPS it. USE WHEN the user says "submit", "prepare for submission", "format for journal", "format for the registry", "cover letter", "ready for publication", "package the manuscript", "build the submission package", "respond to reviewers", "rebuttal", "point-by-point response", "submission checklist", "conflict-of-interest form", "data availability statement", or names a target venue and asks to get a finished manuscript ready to send.
 ---
 
 # submit — Publication Packaging
@@ -12,7 +12,7 @@ is `harden`'s job. `submit` ships what `harden` finished.
 
 ## Position in the lifecycle
 
-`submit` is the **publication-packaging** phase of the OpenSpec #062
+`submit` is the **publication-packaging** phase of the the research lifecycle proposal
 `-pipeline` family:
 
 ```
@@ -33,8 +33,8 @@ is `harden`'s job. `submit` ships what `harden` finished.
 a venue) and is also the phase invoked between `harden` and `defend` inside
 `manuscript-pipeline` and `study-pipeline`.
 
-> **Note — `harden`, `defend`, and the `*-pipeline` skills are the other #062
-> phases.** If they are not yet on disk in this stack, `submit` still runs
+> **Note — `harden`, `defend`, and the `*-pipeline` skills are the other
+> lifecycle phases.** If they are not yet on disk in this stack, `submit` still runs
 > standalone: it only requires a finished manuscript and a venue. The lifecycle
 > references above describe the intended composition, not a hard dependency.
 

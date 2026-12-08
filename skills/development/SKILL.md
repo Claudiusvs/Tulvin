@@ -22,7 +22,7 @@ Autonomous development pipeline with parallel execution, intelligent decompositi
 
 ## Vibe-Check Quality Gates (Phase 4)
 
-**IMPORTANT:** This skill implements 2 additional vibe-check checkpoints for planning and execution. See `development-pipeline-vibe-check.md` for complete implementation details.
+**IMPORTANT:** This skill implements 2 additional vibe-check checkpoints for planning and execution.
 
 **Checkpoint 1: Planning Complexity Validation**
 - Triggered after task decomposition
@@ -96,7 +96,7 @@ Autonomous development pipeline with parallel execution, intelligent decompositi
 **9. Comprehensive Testing**
 - Integration test suite with 12 tests covering all core functionality
 - 100% test coverage of state persistence, vibe-check integration, convergence, and merge
-- Automated test runner (`__tests__/run-all-tests.sh`) with colored output
+- Automated test runner with colored output
 - Tests validate end-to-end workflow from task decomposition to cleanup
 
 **10. Proposal Auto-Initialization**
@@ -1045,10 +1045,6 @@ The development-pipeline skill uses a single Claude instance that executes all w
 
 **Key Files**:
 - Hook: `.claude/hooks/detect-implementation-mode.ts`
-- Workflows: `.claude/skills/development-pipeline/workflows/` (16 total)
-- Integration Tests: `__tests__/run-all-tests.sh` (12 tests, 100% passing)
-- State Persistence: `.worktree-context/` (all workflows)
-- Vibe-Check Log: `.worktree-context/vibe-checks.log`
 
 **Integration Test Coverage** (Phase 3):
 1. State Persistence Initialization ✅
@@ -1449,18 +1445,9 @@ ts-node parse-quality-rules.ts .claude/quality-rules.md --verbose
 cat .worktree-context/parse-errors.json
 ```
 
-### Documentation
-
-- **Complete Guide**: `skills/development/workflows/quality-hooks/README.md`
-- **Rule2Hook Syntax**: `skills/development/workflows/quality-hooks/RULE2HOOK-GUIDE.md`
-- **Hook Chaining**: `skills/development/workflows/quality-hooks/chain-hooks.md`
-- **Example Template**: `skills/development/workflows/quality-hooks/templates/quality-rules.md`
 
 ### Component Locations
 
-- **WT1 Hook Templates**: `scripts/hooks/templates/` (6 language templates)
-- **WT2 Rule2Hook**: `scripts/hooks/parse-quality-rules.ts`, `generate-hook-config.ts`
-- **WT3 Language Detection**: `scripts/detect-language.sh`
 - **WT4 Hook Chaining**: `scripts/resolve-dependencies.ts`, `execute-chain.ts`, `parallel-hooks.ts`
 - **WT5 Performance Monitoring**: `scripts/hooks/monitor-performance.ts`
 - **WT6 Dispatcher**: `scripts/hooks/dispatcher.ts`

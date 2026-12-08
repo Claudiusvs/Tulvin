@@ -3,7 +3,7 @@ name: diagnose
 description: Content-state-aware triage for research/academic work — reads what you ASK plus what the artifact ACTUALLY needs, and recommends the MINIMAL set of skills/phases to run (and which to skip). It changes nothing; it assesses + recommends a plan. Reconciles stated intent vs actual need so the system doesn't over-process (running a whole pipeline on a near-final draft) or under-process (skipping a citation check the content needs). USE WHEN unsure which skill/pipeline applies, "what does this need", "what should I run on this", "just look at this and tell me what to do", "triage this draft", "is this ready", "route this", or as the optional phase-0 of manuscript-pipeline / study-pipeline. NOT FOR doing the actual work (it only recommends — then you run the recommended skills) — and NOT a research phase that produces a lifecycle artifact.
 ---
 
-# diagnose (v0.1.0 — #062)
+# diagnose (v0.1.0)
 
 The **content-state-aware router** for the research lifecycle. The pipelines already
 route by (a) what you *say* and (b) which *artifacts exist*; `diagnose` adds the
@@ -90,18 +90,12 @@ nothing. Its output is a recommendation you (or a pipeline) then execute.
 
 ## Status
 
-v0.1.0 (#062). Runs the assessors via the Agent tool; the deterministic-Workflow
+v0.1.0. Runs the assessors via the Agent tool; the deterministic-Workflow
 backbone (guaranteed-parallel fan-out of assessors) is the planned upgrade — `diagnose`
 is the canonical first candidate for it.
 
-First validation run (2026-06-15, #069): exercised end-to-end on a known-answer fixture —
-`fixtures/2026-06-15-cite-smoke/` (synthetic excerpt with seeded citation defects + its
-cite-VERIFY artifacts + a `diagnosis.md`). Routing matched ground truth (citations→cite,
-integrity→harden, upstream/empirical→skip). The fixture is a STRUCTURAL/routing fixture for
-the Workflow port; numeric-threshold calibration still needs a real manuscript.
 
-Workflow-backbone STRUCTURE built (2026-06-15, #070, proposal-stage):
+Workflow-backbone STRUCTURE built (2026-06-15, proposal-stage):
 `workflow/diagnose-triage.workflow.js` — guaranteed-parallel assessor fan-out + deterministic
 routing, with thresholds flagged as PLACEHOLDERS. It is NOT yet the default path (diagnose
 still runs assessors via the Agent tool); cutover awaits threshold calibration against a real
-manuscript. See `synapse/changes/2026-06-15-070-diagnose-workflow-backbone/`.

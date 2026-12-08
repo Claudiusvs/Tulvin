@@ -22,7 +22,7 @@ ideate  →  DESIGN (you are here)  →  prereg  →  [collect]  →  analyze  �
 question.md   design.md + analysis-plan.md      registration    data       results
 ```
 
-Part of the #062 `-pipeline` family (artifact-coupled). Phase 2 of `study-pipeline`,
+Part of the `-pipeline` family (artifact-coupled). Phase 2 of `study-pipeline`,
 but **independently invocable** — point it at a `question.md` and it runs standalone.
 
 ## Artifact contract

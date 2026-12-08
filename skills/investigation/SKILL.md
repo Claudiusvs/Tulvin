@@ -5,23 +5,8 @@ description: OSINT and people-finding — structured investigations, company int
 
 # investigation
 
-Tulvin-native OSINT + investigation skill — ported from PAI
-Investigation Pack 2026-05-24 (#035, under #028 Phase 2).
-
-Sub-skills preserved: OSINT, PrivateInvestigator.
-
-## Provenance
-
-Sourced from `PAI-fork/Packs/Investigation/src/` (Daniel Miessler).
-Tulvin-adapted: lowercase-kebab top-level name; sub-skill dirs
-preserved in source PascalCase (per CreateSkill flat-structure
-discipline — sub-skills as Workflows-like organization).
-
-One soft cross-skill reference exists in
-`OSINT/EntityTools.md` to `~/.claude/skills/Utilities/Parser/Workflows/ExtractBrowserExtension.md`.
-That's a doc pointer (not a runtime call); leaves Utilities pack
-unchanged. Will be re-pathed when Utilities is converted to its
-per-sub-skill Tulvin form (Phase 2 Pack 1 work).
+OSINT and investigation skill covering structured entity research and ethical
+people-finding. Adapted from Daniel Miessler's PAI Investigation Pack (MIT).
 
 ## Workflow Routing
 

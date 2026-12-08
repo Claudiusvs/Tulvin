@@ -3,7 +3,7 @@ name: study-pipeline
 description: Orchestrates the FULL empirical research arc — from a research question all the way to defense. Sequences the lifecycle phase-skills ideate → design → prereg → [collect] → analyze → draft → revise → harden → submit → defend, passing artifacts between them so you can start at ANY phase whose inputs already exist. USE WHEN start a new study, run a study end-to-end, take a research question through to publication, plan and run an empirical study, full research pipeline, from idea to paper, run my whole project. For writing up EXISTING work or a non-empirical paper (no new design/data), use manuscript-pipeline instead. NOT for a single phase in isolation (invoke that phase's skill directly).
 ---
 
-# study-pipeline (v0.1.0 — #062)
+# study-pipeline (v0.1.0)
 
 The **full empirical arc**: take a research question from idea to a submitted,
 defended study. A **thin orchestrator** — it does not re-implement any phase; it
@@ -11,7 +11,7 @@ sequences the standalone phase-skills and passes **artifacts** between them.
 
 > Sister spine: **`manuscript-pipeline`** runs the *authoring→publication* arc only
 > (≈ this pipeline's back half — draft → revise → harden → submit → defend). Same
-> shared phase-skills, shorter sequence; not redundant. (#062, `-pipeline` family.)
+> shared phase-skills, shorter sequence; not redundant. (`-pipeline` family.)
 
 ## The sequence (10 phases + a real-world checkpoint)
 
@@ -75,11 +75,11 @@ a half-finished study, or jump straight to `analyze` once `data/` lands.
 
 ## Position in the lifecycle
 
-The canonical full-arc member of the #062 `-pipeline` family (suffix `-pipeline`).
+The canonical full-arc member of the `-pipeline` family (suffix `-pipeline`).
 Phases are artifact-coupled standalone skills; this orchestrator is thin. Future
 siblings: `review-pipeline`, `grant-pipeline`, `thesis-pipeline` (build when needed).
 
 ## Status
 
-v0.1.0 (#062 Phase 1). Runs phases via the Agent tool + artifact checkpoints; a
+v0.1.0 (Phase 1). Runs phases via the Agent tool + artifact checkpoints; a
 deterministic-Workflow backbone (guaranteed-parallel + resumable) is a later step.

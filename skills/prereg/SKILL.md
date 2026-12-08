@@ -3,7 +3,7 @@ name: prereg
 description: Freeze the hypotheses, study design, and analysis plan into a registry-ready PRE-REGISTRATION document (OSF / AsPredicted / Registered Report). The GATE between planning and data collection — after prereg, anything not specified is "exploratory," not confirmatory. Orchestrates methodologist (verify the design + analysis plan are complete and lockable), author (write the prereg in the target registry's structure), and analyst (confirm the analysis plan is fully pre-specified). USE WHEN prereg, pre-registration, pre-register, OSF registration, AsPredicted, registered report, lock my hypotheses, lock my analysis plan, freeze the design, register before collecting data. NOT for designing the study (use design) or running the analysis after data (use analyze).
 ---
 
-# prereg (v0.1.0 — #062)
+# prereg (v0.1.0)
 
 **Phase 3 of the empirical research lifecycle.** Take a finished study design and
 analysis plan and **freeze them** into a registry-ready pre-registration document. This
@@ -12,7 +12,7 @@ everything you do later that is *not* specified here is, by definition, **explor
 For a reproducibility-sensitive field, pre-registration is central, not optional — it is
 the contract that lets a reader trust your confirmatory claims.
 
-> Position in the `study-pipeline` arc (#062 `-pipeline` family, artifact-coupled):
+> Position in the `study-pipeline` arc (`-pipeline` family, artifact-coupled):
 >
 > ```
 > ideate → research → design → ★ prereg ★ → [collect] → analyze → draft → revise → harden → submit → defend
@@ -133,7 +133,7 @@ runs after both, on the cleaned-and-closed plan.
 
 ## Position in the lifecycle
 
-Part of the #062 `-pipeline` family. Phase-skills are artifact-coupled and standalone;
+Part of the `-pipeline` family. Phase-skills are artifact-coupled and standalone;
 `study-pipeline` is the thin orchestrator that sequences them. `prereg` sits between
 `design` (its input producer) and `analyze` (its downstream consumer), with data
 collection in between. The defining property of this phase: **it is a gate, and the gate
@@ -141,5 +141,5 @@ locks the confirmatory plan.**
 
 ## Status
 
-v0.1.0 (#062). Standalone, independently invocable, third leg of `study-pipeline`.
+v0.1.0. Standalone, independently invocable, third leg of `study-pipeline`.
 Runs the three agents via the Agent tool with artifact checkpoints to the project folder.

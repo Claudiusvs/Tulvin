@@ -200,7 +200,7 @@ ffuf --request req.txt -w /path/to/wordlist.txt -ac
 
 **Example req.txt file:**
 ```http
-POST /api/v1/users/FUZZ HTTP/1.1
+POST /api/v1/items/FUZZ HTTP/1.1
 Host: target.com
 User-Agent: Mozilla/5.0
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...

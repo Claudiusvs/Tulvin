@@ -24,12 +24,12 @@ draft / writing  →  REVISE  →  harden  →  submit
                   you are here
 ```
 
-`revise` is one phase of the **#062 `-pipeline` family** — the research
+`revise` is one phase of the `-pipeline` family — the research
 lifecycle decomposed into artifact-coupled standalone skills. Each phase
 *requires* a named input artifact and *produces* a named output artifact, so the
 phases chain by file handoff and each is independently runnable on any draft.
 
-`revise` and `harden` are the **two halves that today's `section` skill bundles**.
+`revise` and `harden` are complementary prose-improvement and integrity phases.
 `revise` owns the prose half (reads well); `harden` owns the integrity half
 (citations verified, peer-review survived, statistical traps closed). Keeping them
 separate lets you run a pure readability pass without triggering the heavier
@@ -166,9 +166,9 @@ manuscript-pipeline: draft → REVISE → harden → submit
 
 ## Related skills
 
-- **harden** — the other half of the lifecycle's old `section` bundle: integrity
+- **harden** — the other half of the integrity
   and defense-proofing (runs *after* `revise`).
 - **writing** / **draft** — first-draft production (runs *before* `revise`).
-- **section** — the legacy bundle that `revise` + `harden` decompose (#062).
+
 - **manuscript-pipeline** / **study-pipeline** — orchestrators that call `revise`
   as a phase.

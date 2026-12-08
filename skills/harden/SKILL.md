@@ -53,7 +53,7 @@ consolidating their findings into one report and one final manuscript:
 
 ## Position in the lifecycle
 
-`harden` is a phase in the #062 `-pipeline` family — a set of
+`harden` is a phase in the `-pipeline` family — a set of
 **artifact-coupled standalone phases**. Each phase reads a manuscript
 artifact, does its work, and writes the next artifact; each is also
 independently invocable on its own.

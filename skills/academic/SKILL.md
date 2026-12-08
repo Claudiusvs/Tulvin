@@ -61,10 +61,10 @@ Skill: academic
 Then select workflow when prompted.
 
 **Next steps:** See specific workflow file for step-by-step procedures:
-- `workflows/systematic-review.md` - PRISMA reviews
-- `workflows/empirical-study.md` - Original research
-- `workflows/meta-analysis.md` - Quantitative synthesis
-- `workflows/literature-synthesis.md` - Narrative reviews
+- systematic-review (PRISMA reviews)
+- empirical-study (original research)
+- meta-analysis (quantitative synthesis)
+- literature-synthesis (narrative reviews)
 
 **Comprehensive reference:** `README.md` (5,700-line complete guide)
 
@@ -226,7 +226,6 @@ claude mcp list | grep -E "connectome|obsidian"
 1. connectome missing → **DEGRADED** - Will use Semantic Scholar (slower, less relevant)
 2. Obsidian missing → **OK** - Store documents locally instead
 
-**See:** `workflows/mcp-validation.md` for complete validation code and troubleshooting guide
 
 ## When to Activate This Skill
 
@@ -443,7 +442,7 @@ User: "Help me with a literature review"
 **If auto-selection is wrong, manually specify:**
 ```
 Skill: academic
-Workflow: workflows/meta-analysis.md
+
 ```
 
 > Workflow selection above is heuristic judgement applied once the skill is
@@ -454,7 +453,7 @@ Workflow: workflows/meta-analysis.md
 
 This skill uses four specialized workflows based on research type:
 
-### 1. Systematic Review (`workflows/systematic-review.md`)
+### 1. Systematic Review (**systematic-review** workflow)
 **Use for:** PRISMA-compliant systematic literature reviews
 **Triggers:** "systematic review", "PRISMA review", "comprehensive literature review"
 **Output:** Publication-ready systematic review manuscript with PRISMA checklist
@@ -466,7 +465,7 @@ This skill uses four specialized workflows based on research type:
 
 **Integration:** Uses `research` skill for literature discovery, then `prepare-for-academic` workflow to format findings
 
-### 2. Empirical Study (`workflows/empirical-study.md`)
+### 2. Empirical Study (**empirical-study** workflow)
 **Use for:** Original research with data collection and analysis
 **Triggers:** "empirical study", "run study", "collect and analyze data"
 **Output:** Complete empirical research paper with methods, results, discussion
@@ -477,7 +476,7 @@ This skill uses four specialized workflows based on research type:
 3. **analyst** → Statistical analysis
 4. **author** → Write complete manuscript
 
-### 3. Meta-Analysis (`workflows/meta-analysis.md`)
+### 3. Meta-Analysis (**meta-analysis** workflow)
 **Use for:** Quantitative synthesis of multiple studies
 **Triggers:** "meta-analysis", "quantitative synthesis", "aggregate effect sizes"
 **Output:** Meta-analysis paper with forest plots and effect size estimates
@@ -490,7 +489,7 @@ This skill uses four specialized workflows based on research type:
 
 **Integration:** Uses `research` skill for systematic search, then `prepare-for-academic` workflow to extract quantitative data
 
-### 4. Literature Synthesis (`workflows/literature-synthesis.md`)
+### 4. Literature Synthesis (**literature-synthesis** workflow)
 **Use for:** Narrative reviews and theoretical papers
 **Triggers:** "literature synthesis", "narrative review", "theoretical paper"
 **Output:** Comprehensive narrative review or theoretical framework paper
@@ -514,7 +513,6 @@ This skill uses four specialized workflows based on research type:
 **Example 1: Systematic Review**
 ```
 User: "Conduct a systematic review on cognitive interventions for aging"
-→ Loads: workflows/systematic-review.md
 → Phase 1: research skill (cortex + semantic-scholar researchers)
 → Phase 2: prepare-for-academic workflow
 → Phase 3: methodologist → author
@@ -524,7 +522,6 @@ User: "Conduct a systematic review on cognitive interventions for aging"
 **Example 2: Empirical Study**
 ```
 User: "Run an empirical study analyzing fMRI data for working memory"
-→ Loads: workflows/empirical-study.md
 → Agents: methodologist → validator
           → analyst → author
 → Returns: Complete empirical research paper
@@ -533,7 +530,6 @@ User: "Run an empirical study analyzing fMRI data for working memory"
 **Example 3: Meta-Analysis**
 ```
 User: "Perform a meta-analysis of CBT effectiveness for depression"
-→ Loads: workflows/meta-analysis.md
 → Phase 1: research skill (cortex + semantic-scholar researchers)
 → Phase 2: prepare-for-academic workflow (extract effect sizes)
 → Phase 3: methodologist → analyst
@@ -578,10 +574,10 @@ The academic skill **integrates with the research skill** for literature discove
 ## Supplementary Resources
 
 **Workflows** (step-by-step procedures):
-- Systematic Review: `workflows/systematic-review.md`
-- Empirical Study: `workflows/empirical-study.md`
-- Meta-Analysis: `workflows/meta-analysis.md`
-- Literature Synthesis: `workflows/literature-synthesis.md`
+- Systematic Review: **systematic-review** workflow
+- Empirical Study: **empirical-study** workflow
+- Meta-Analysis: **meta-analysis** workflow
+- Literature Synthesis: **literature-synthesis** workflow
 
 **Templates** (publication-ready formats):
 → `assets/templates/` - 8 manuscript templates covering all research types
