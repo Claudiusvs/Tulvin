@@ -5,8 +5,8 @@
 <div align="center">
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Claudiusvs/Tulvin/ci.yml?branch=main&style=flat&labelColor=0b1626&color=55d5ec&label=CI)](https://github.com/Claudiusvs/Tulvin/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-935_passing-55d5ec?style=flat&labelColor=0b1626)](#engineering)
-[![MCP tools](https://img.shields.io/badge/MCP_tools-66-55d5ec?style=flat&labelColor=0b1626)](#connectome)
+[![Tests](https://img.shields.io/badge/tests-1259_passing-55d5ec?style=flat&labelColor=0b1626)](#engineering)
+[![MCP tools](https://img.shields.io/badge/MCP_tools-66_core_%C2%B7_96_with_plugins-55d5ec?style=flat&labelColor=0b1626)](#connectome)
 [![License](https://img.shields.io/badge/license-Apache_2.0-99ebff?style=flat&labelColor=0b1626)](./LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-0b1626?style=flat&logo=typescript&logoColor=55d5ec)](https://www.typescriptlang.org/)
 [![Bun](https://img.shields.io/badge/Bun-0b1626?style=flat&logo=bun&logoColor=55d5ec)](https://bun.sh)
@@ -53,7 +53,7 @@ docker compose up -d      # first run pulls bge-m3 and qwen3:8b (~6 GB)
 
 ```bash
 git clone https://github.com/Claudiusvs/Tulvin.git && cd Tulvin
-bun install && bun run test       # 935 tests, about 20 s, no Ollama needed
+bun install && bun run test       # 1259 tests, about 40 s, no Ollama needed
 ollama pull bge-m3 && ollama pull qwen3:8b
 cp .env.example .env              # set CONNECTOME_MCP_TOKEN
 bun run connectome:start          # serves http://127.0.0.1:8766/mcp

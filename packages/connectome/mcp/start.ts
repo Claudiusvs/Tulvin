@@ -32,7 +32,6 @@ import { SourceRegistry, loadPlugins, type ToolProvider } from '../plugin';
 import { createCortexPlugin, buildCortexDaemon, readCortexConfig, type DaemonManager } from '../../cortex';
 import { VaultWatcher, vaultWatchEnabled } from '../ingest/vault_watcher';
 import { registerResearchSchema, RESEARCH_SCHEMA_DDL } from '../extraction/research-schema';
-import type { ToolProvider } from '../plugin';
 
 const log = (msg: string, extra: Record<string, unknown> = {}) =>
   console.log(JSON.stringify({ ts: Date.now(), level: 'info', msg, ...extra }));
@@ -63,13 +62,15 @@ async function main(): Promise<void> {
   // when a plugin is loaded, so the default path is unchanged.
   const cortex = readCortexConfig();
   let sourceRegistry: SourceRegistry | undefined;
-  let toolProviders: ToolProvider[] = [];
+  const toolProviders: ToolProvider[] = [];
   if (cortex.enabled) {
     mkdirSync(cortex.cacheDir, { recursive: true });
     sourceRegistry = new SourceRegistry();
-    toolProviders = loadPlugins(
-      [createCortexPlugin({ taskDbPath: join(cortex.cacheDir, 'async_tasks.db') })],
-      sourceRegistry,
+    toolProviders.push(
+      ...loadPlugins(
+        [createCortexPlugin({ taskDbPath: join(cortex.cacheDir, 'async_tasks.db') })],
+        sourceRegistry,
+      ),
     );
     log('connectome.plugin_loaded', { plugin: 'cortex' });
   }
@@ -90,10 +91,10 @@ async function main(): Promise<void> {
     log('connectome.extraction_schema_ready', { schema: 'research-schema' });
   }
 
-  // Optional plugins. Each is off unless its flag is exactly "on", and each is
-  // imported only when enabled, so a disabled plugin's dependencies (native
-  // parsers for the code graph) are never loaded.
-  const toolProviders: ToolProvider[] = [];
+  // Further optional plugins. Each is off unless its flag is exactly "on", and
+  // each is imported only when enabled, so a disabled plugin's dependencies
+  // (native parsers for the code graph) are never loaded. They add to the tool
+  // providers Cortex may already have contributed.
 
   if (process.env.MYELIN_ENABLED === 'on') {
     const { createMyelinToolProvider, DEFAULT_ANKICONNECT_URL } = await import('../../myelin');
