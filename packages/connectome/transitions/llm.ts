@@ -216,8 +216,31 @@ export class ClaudeSummarizer implements LlmSummarizer {
  *   CONNECTOME_EXTRACT_LLM_MODEL (default for claude: 'claude-sonnet-5-5').
  * Pass useExtractModel=true to pick up that override.
  */
+/** Builds a summarizer for a provider registered by the host application. */
+export type LlmProviderFactory = (opts: { useExtractModel?: boolean }) => LlmSummarizer;
+
+const registeredProviders = new Map<string, LlmProviderFactory>();
+
+/**
+ * Register an extra LLM provider under a name, then select it with
+ * CONNECTOME_LLM_PROVIDER=<name>. This lets an application route enrichment to
+ * a model or account of its own without changing this package. Registered
+ * names take precedence over the built-in 'claude' and 'ollama'.
+ */
+export function registerLlmProvider(name: string, factory: LlmProviderFactory): void {
+  registeredProviders.set(name.toLowerCase(), factory);
+}
+
+/** Remove a registered provider (used by tests). */
+export function unregisterLlmProvider(name: string): void {
+  registeredProviders.delete(name.toLowerCase());
+}
+
 export function createLlmSummarizer(opts: { useExtractModel?: boolean } = {}): LlmSummarizer {
   const provider = (process.env['CONNECTOME_LLM_PROVIDER'] ?? 'ollama').toLowerCase();
+
+  const registered = registeredProviders.get(provider);
+  if (registered) return registered(opts);
 
   if (provider === 'claude') {
     // Extraction gets sonnet (quality-critical); consolidation gets haiku (fast/cheap).

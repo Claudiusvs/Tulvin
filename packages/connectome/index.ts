@@ -65,7 +65,13 @@ export {
 
 // Storage layer
 export { Storage } from './storage';
-export type { StorageConfig, WriteResult, WriteEngramOptions, EmbeddingMode } from './storage';
+export type {
+  StorageConfig,
+  WriteResult,
+  WriteEngramOptions,
+  EmbeddingMode,
+} from './storage';
+export type { EmbeddingAdapter, EmbeddingAdapterConfig } from './storage/embedding';
 
 // Plugin API — the seam by which plugins
 // extend the substrate without editing core: EngramWriter / ToolProvider /
@@ -127,6 +133,8 @@ export {
   MockSummarizer,
   ClaudeSummarizer,
   createLlmSummarizer,
+  registerLlmProvider,
+  unregisterLlmProvider,
 } from './transitions';
 export type {
   ConsolidationOptions,
@@ -140,6 +148,7 @@ export type {
   CompleteProspectiveInput,
   CompleteProspectiveResult,
   LlmSummarizer,
+  LlmProviderFactory,
   OllamaSummarizerConfig,
   ClaudeSummarizerConfig,
 } from './transitions';

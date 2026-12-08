@@ -10,10 +10,21 @@
 import { createBaseEngram, type SourceProvenance, type SemanticEngram, type SemanticContent } from '../types';
 import type { MarkdownChunk } from './types';
 
-const CHUNK_ID_PREFIX = 'doc-chunk-';
+const DEFAULT_CHUNK_ID_PREFIX = 'doc-chunk-';
+
+/**
+ * The prefix every chunk id starts with. A store that was filled by an earlier
+ * importer can set CONNECTOME_CHUNK_ID_PREFIX to that importer's prefix, so
+ * re-ingesting the same folder updates the existing engrams instead of adding
+ * a second copy of every chunk.
+ */
+export function chunkIdPrefix(env: Record<string, string | undefined> = process.env): string {
+  const configured = env.CONNECTOME_CHUNK_ID_PREFIX?.trim();
+  return configured ? configured : DEFAULT_CHUNK_ID_PREFIX;
+}
 
 export function markdownChunkId(chunk: MarkdownChunk): string {
-  return `${CHUNK_ID_PREFIX}${chunk.source_file.replace(/[^A-Za-z0-9]/g, '_')}-${chunk.chunk_index}`;
+  return `${chunkIdPrefix()}${chunk.source_file.replace(/[^A-Za-z0-9]/g, '_')}-${chunk.chunk_index}`;
 }
 
 export function mapMarkdownChunkToSemantic(chunk: MarkdownChunk): SemanticEngram {
