@@ -32,7 +32,7 @@ This workflow orchestrates agents in sequence:
 
 **Actions:**
 - Apply Strunk & White's Elements of Style principles directly (the model knows them — no external file to load): omit needless words, use active voice, put statements in positive form, use definite/specific/concrete language, and follow the rules of usage and composition.
-- If academic: Load `~/.claude/skills/cite/SKILL.md`
+- If academic: Load `skills/cite/SKILL.md`
 - If specialized: Load relevant reporting guidelines (CONSORT, PRISMA, etc.)
 
 ### Step 1.2: Understand Requirements
@@ -47,7 +47,7 @@ This workflow orchestrates agents in sequence:
 
 ### Step 1.3: Draft Content
 
-**Launch author agent** (via the Agent tool, subagent_type: author):
+**Launch writer agent** (via the Agent tool, subagent_type: writer):
 
 ```
 Task: Draft content following requirements

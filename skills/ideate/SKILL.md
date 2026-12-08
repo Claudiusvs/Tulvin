@@ -115,12 +115,12 @@ the feasibility step. If the seed is too vague to act on at all ("study
 memory"), ask one or two sharpening questions before launching agents; do not
 launch a literature sweep against an empty target.
 
-### Step 1 — Ground + find the gap (Oracle / `research`)
+### Step 1 — Ground + find the gap (`researcher` / `research`)
 
 Launch background literature work to establish what is known and where the
-opening is. Prefer **Oracle** (`subagent_type: oracle`) for sourced,
-citation-grounded synthesis; fall back to the `research` lit-search /
-`research` skill if Oracle is unavailable.
+opening is. Prefer **`researcher`** (`subagent_type: researcher`) for sourced,
+citation-grounded synthesis; fall back to the `research` skill if the
+researcher agent is unavailable.
 
 > Brief: the seed (and any converged framing), the discipline, and the ask —
 > *what does the literature establish on this construct, what are the open
@@ -143,11 +143,10 @@ the question).
 > is it retrieval competition?") — decompose, then rebuild the question on
 > verified ground.
 
-### Step 3 — Test testability + feasibility (`red-team` / methodologist)
+### Step 3 — Test testability + feasibility (`red-team` skill / `analyst`)
 
 Pressure-test whether the sharpened question can actually become a study.
-Launch **`red-team`** (`subagent_type: red-team`) or `methodologist` / `analyst`, or call
-`methodologist` directly.
+Use the **`red-team`** skill or launch `analyst` (`subagent_type: analyst`) with a methodological brief.
 
 > Brief: the candidate question + hypotheses. Ask three things:
 > **(a) Operationalization** — can each construct be turned into a measurable
@@ -182,9 +181,9 @@ to change before the idea is worth designing around.
 
 | Step | Agent / skill | Produces |
 |------|---------------|----------|
-| Ground + find gap | **Oracle** (`oracle`) → fallback `research` / `research` | State-of-field synthesis, candidate gap, theoretical accounts (cited) |
+| Ground + find gap | **`researcher`** (`researcher`) → fallback `research` skill | State-of-field synthesis, candidate gap, theoretical accounts (cited) |
 | Frame + sharpen | **`thinking`** skill (or **`first-principles`**) | Sharpened question + falsifiable, mechanism-tied hypotheses |
-| Testability + feasibility | **`red-team`** (`red-team`) → `methodologist` / `analyst` | Operationalization + power + confound read; GO/SHARPEN/RECONSIDER |
+| Testability + feasibility | **`red-team`** skill → `analyst` (`analyst`) | Operationalization + power + confound read; GO/SHARPEN/RECONSIDER |
 | Synthesize | self | `question.md` (five sections) |
 
 ## Operating rules
@@ -219,7 +218,7 @@ to change before the idea is worth designing around.
 **Tight seed → sharp question**
 ```
 User: "Does retrieval suppression leave a measurable trace on later intrusions?"
-→ Step 1 (Oracle): think/no-think + intrusion literature, the open gap on
+→ Step 1 (researcher): think/no-think + intrusion literature, the open gap on
   trace-level effects, the inhibitory-control account
 → Step 2 (thinking): question + falsifiable hypotheses tied to mechanism
 → Step 3 (red-team): intrusion measurement operationalizable? effect powerable?
@@ -231,7 +230,7 @@ User: "Does retrieval suppression leave a measurable trace on later intrusions?"
 ```
 User: "I want to study cognitive control in dissociation. What should I study?"
 → Step 0: flag that convergence is the job; capture sample/method constraints
-→ Step 1 (Oracle): map the field, surface 2–3 candidate gaps
+→ Step 1 (researcher): map the field, surface 2–3 candidate gaps
 → Step 2 (first-principles): challenge the "dissociation = control deficit"
   framing, rebuild a precise question on the strongest gap
 → Step 3 (red-team): feasibility of the candidate → SHARPEN (sample too hard)

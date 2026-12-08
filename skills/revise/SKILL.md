@@ -1,6 +1,6 @@
 ---
 name: revise
-description: The PROSE-IMPROVEMENT phase of the research lifecycle — makes a draft READ well through clarity, concision, flow, structure, and scholarly voice. Orchestrates the editor (line-level Strunk & White) and author (structural/argumentative arc) agents, applies the canonical scholarly-writing-style voice spec, and strips AI-isms (delve, furthermore, testament, landscape). DISTINCT from `harden` (integrity/defense-proofing — citations, peer-review, stat-traps) and from `writing`/`draft` (first-draft production). USE WHEN the user says "revise", "improve the writing", "polish prose", "clarity pass", "tighten", "edit for style", "make this read better", "smooth the flow", "this reads clunky", "strip the AI-isms", or hands you a completed draft (manuscript.md) for the readability pass before defense-proofing. Full-manuscript or targeted (named-section) modes; section-by-section for long docs. Requires a draft; produces manuscript-revised.md + revise-changelog.md.
+description: The PROSE-IMPROVEMENT phase of the research lifecycle — makes a draft READ well through clarity, concision, flow, structure, and scholarly voice. Orchestrates the editor (line-level Strunk & White) and writer (structural/argumentative arc) agents, applies the canonical scholarly-writing-style voice spec, and strips AI-isms (delve, furthermore, testament, landscape). DISTINCT from `harden` (integrity/defense-proofing — citations, peer-review, stat-traps) and from `writing`/`draft` (first-draft production). USE WHEN the user says "revise", "improve the writing", "polish prose", "clarity pass", "tighten", "edit for style", "make this read better", "smooth the flow", "this reads clunky", "strip the AI-isms", or hands you a completed draft (manuscript.md) for the readability pass before defense-proofing. Full-manuscript or targeted (named-section) modes; section-by-section for long docs. Requires a draft; produces manuscript-revised.md + revise-changelog.md.
 ---
 
 # Revise Skill — The Prose-Improvement Phase (v1.0.0)
@@ -67,14 +67,14 @@ edit the input file in place; always write the two outputs.
 ## What it orchestrates
 
 Invoke these via the **Agent tool** (`subagent_type`). They are the real Tulvin
-agents at `agents/editor.md` and `agents/author.md`.
+agents at `agents/editor.md` and `agents/writer.md`.
 
 | Agent | `subagent_type` | Owns | When in the pass |
 |---|---|---|---|
-| **author** | `author` | Structure & argumentative arc — paragraph order, transitions, topic sentences, register, logical progression | First — fix the *shape* before polishing the line |
+| **writer** | `writer` | Structure & argumentative arc — paragraph order, transitions, topic sentences, register, logical progression | First — fix the *shape* before polishing the line |
 | **editor** | `editor` | Line level — clarity, concision, word choice, active voice, Strunk & White, AI-ism removal | Second — polish the line once the shape is sound |
 
-Order matters: structural fixes reshape paragraphs, so run `author`
+Order matters: structural fixes reshape paragraphs, so run `writer`
 first and `editor` second, or you will polish sentences you are about to
 move. For a pure line-polish (the draft's structure is already sound), skip
 straight to `editor`.
@@ -84,7 +84,7 @@ straight to `editor`.
 Both agents already load the canonical Tulvin voice spec, and `revise` enforces
 it at the skill level too:
 
-`read ~/.claude/context/behavioral/scholarly-writing-style.md`
+Apply the voice and style guidelines described in the `writing` skill.
 
 Key tenets: precise, elegant, intellectually rigorous, authoritative yet
 accessible; no unnecessary words; **preserve the author's voice — do not impose a
@@ -111,7 +111,7 @@ sentence only exists to perform fluency, cut it.
 2. **Pick the mode.** Full vs. targeted; for long docs, confirm section-by-section
    and ask which section first.
 3. **Load the voice spec** (`scholarly-writing-style.md`) so both passes share it.
-4. **Structural pass** — `Agent(subagent_type: "author")` with the draft
+4. **Structural pass** — `Agent(subagent_type: "writer")` with the draft
    (or section), brief: improve arc, transitions, register; preserve voice; do
    not touch citations or claims (that is `harden`).
 5. **Line pass** — `Agent(subagent_type: "editor")` on the structurally
@@ -139,7 +139,7 @@ sentence only exists to perform fluency, cut it.
 ```
 User: "Revise my manuscript — make it read better and strip the AI-isms."
 → input: manuscript.md
-→ author (structure/arc) → editor (line + AI-ism strip)
+→ writer (structure/arc) → editor (line + AI-ism strip)
 → writes manuscript-revised.md + revise-changelog.md
 ```
 
@@ -147,7 +147,7 @@ User: "Revise my manuscript — make it read better and strip the AI-isms."
 ```
 User: "Just tighten the Discussion — it reads clunky."
 → targeted mode, section = Discussion
-→ editor line pass (+ author if the arc is off)
+→ editor line pass (+ writer if the arc is off)
 → revised Discussion + scoped change-log entry
 ```
 

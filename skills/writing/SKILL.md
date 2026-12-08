@@ -1,11 +1,11 @@
 ---
 name: writing
-description: Professional academic and technical writing workflows with integrated editing and peer review. Orchestrates author, editor, and reviewer agents with Strunk & White's Elements of Style principles. USE WHEN user requests complete writing workflows, manuscript drafting with editing, or polishing existing text. Four workflows with optional/mandatory peer review - draft-and-edit (full workflow with optional peer-review), polish-existing (edit only), edit-research-manuscript (academic manuscript with IMRAD + APA + peer-review), manuscript-editing (full academic manuscript with compliance checking + peer-review).
+description: Professional academic and technical writing workflows with integrated editing and peer review. Orchestrates writer, editor, and reviewer agents with Strunk & White's Elements of Style principles. USE WHEN user requests complete writing workflows, manuscript drafting with editing, or polishing existing text. Four workflows with optional/mandatory peer review - draft-and-edit (full workflow with optional peer-review), polish-existing (edit only), edit-research-manuscript (academic manuscript with IMRAD + APA + peer-review), manuscript-editing (full academic manuscript with compliance checking + peer-review).
 ---
 
 # Writing Pipeline Skill (v1.1.0)
 
-Orchestrate professional academic and technical writing workflows by integrating content creation (author) with line-level editing (editor), all grounded in Strunk & White's Elements of Style principles and the author's distinctive scholarly writing style.
+Orchestrate professional academic and technical writing workflows by integrating content creation (writer) with line-level editing (editor), all grounded in Strunk & White's Elements of Style principles and the author's distinctive scholarly writing style.
 
 ## Common Triggers (Auto-Detection Active)
 
@@ -72,7 +72,7 @@ Activate when detecting:
 **All writing workflows apply the author's distinctive scholarly writing style automatically.**
 
 **Load scholarly style guide:**
-`read ${PAI_DIR}/context/behavioral/scholarly-writing-style.md`
+Apply the voice and style guidelines described in the `writing` skill.
 
 **Author's style characteristics maintained throughout all workflows:**
 - Precise, elegant language with systematic communication
@@ -83,7 +83,7 @@ Activate when detecting:
 - Nuanced explanations honoring complexity
 
 **How scholarly style is applied:**
-1. **author**: Composes with style as default voice
+1. **writer**: Composes with style as default voice
 2. **editor**: Validates style adherence alongside grammar/clarity
 3. **All outputs**: Consistent authorial voice across papers, notes, and documentation
 
@@ -98,10 +98,10 @@ Activate when detecting:
 **All writing workflows process one section/chapter at a time.**
 
 **Load complete protocol:**
-`read ${PAI_DIR}/context/behavioral/working-guidelines.md` (Section-by-Section Processing Protocol)
+Process one section at a time; wait for user approval between sections.
 
 **Load writing-specific implementation:**
-`read ${PAI_DIR}/context/behavioral/scholarly-writing-style.md` (Section VII)
+Apply the voice and style guidelines described in the `writing` skill. (Section VII)
 
 **Hard requirement**: This is NON-NEGOTIABLE for all writing skill workflows.
 
@@ -155,18 +155,18 @@ Activate when detecting:
 - **polish-existing.md**: Edits one section at a time, maintains voice across sections
 - **edit-research-manuscript.md**: Academic editing per section, preserves IMRAD structure
 
-**See:** `~/.claude/context/behavioral/working-guidelines.md` (Section-by-Section Processing Protocol) for complete behavioral guidance
+**See:** Process one section at a time, waiting for user approval between sections.
 
-**See:** `~/.claude/context/behavioral/scholarly-writing-style.md` (Section VII) for voice consistency procedures
+**See:** Apply the voice and style guidelines from the `writing` skill for voice consistency.
 
 ## Available Workflows
 
 This skill uses four specialized workflows based on writing needs. All four exist on disk under `workflows/`:
 
-- **`draft-and-edit.md`** — Complete writing workflow from blank page to polished text (author → editor → optional reviewer → final review).
+- **`draft-and-edit.md`** — Complete writing workflow from blank page to polished text (writer → editor → optional reviewer → final review).
 - **`polish-existing.md`** — Edit-only refinement of already-drafted text (editor → before/after review).
 - **`edit-research-manuscript.md`** — Academic manuscript editing with IMRAD preservation, APA enforcement, and peer review (the handoff target from the academic skill).
-- **`manuscript-editing.md`** — Full academic manuscript with reporting-guideline compliance checking and peer-reviewed quality assurance (author → editor → reviewer → final compliance checks).
+- **`manuscript-editing.md`** — Full academic manuscript with reporting-guideline compliance checking and peer-reviewed quality assurance (writer → editor → reviewer → final compliance checks).
 
 ### 1. Draft-and-Edit (`workflows/draft-and-edit.md`)
 **Use for:** Complete writing workflow from blank page to polished text
@@ -174,10 +174,10 @@ This skill uses four specialized workflows based on writing needs. All four exis
 **Output:** Fully drafted and professionally edited manuscript
 
 **Agent Sequence:**
-1. **author** → Draft content with APA citations + Elements of Style + Scholarly Style
+1. **writer** → Draft content with APA citations + Elements of Style + Scholarly Style
 2. **editor** → Line-level editing with Strunk & White principles + Scholarly Style validation
 3. **reviewer** (optional) → Pre-submission quality assurance for academic papers
-4. **Final review** → Quality check and author approval
+4. **Final review** → Quality check and final approval
 
 ### 2. Polish Existing (`workflows/polish-existing.md`)
 **Use for:** Editing and refining already-drafted text
@@ -204,7 +204,7 @@ This skill uses four specialized workflows based on writing needs. All four exis
 **Output:** Publication-ready manuscript with peer-reviewed quality assurance
 
 **Agent Sequence:**
-1. **author** → Draft with APA citations + Elements of Style
+1. **writer** → Draft with APA citations + Elements of Style
 2. **editor** → Line-level editing and style enforcement
 3. **reviewer** → Pre-submission quality assessment and compliance validation
 4. **Final checks** → APA validation, style compliance, formatting check
@@ -268,7 +268,7 @@ Ambiguous queries require clarification:
 ```
 User: "I need to write a research paper on machine learning ethics and have it edited"
 → Loads: workflows/draft-and-edit.md
-→ Phase 1: author (draft with APA + Elements of Style)
+→ Phase 1: writer (draft with APA + Elements of Style)
 → Phase 2: editor (line-level editing)
 → Returns: Drafted and professionally edited manuscript
 ```
@@ -285,7 +285,7 @@ User: "Can you edit this draft for clarity and style?"
 ```
 User: "Create a complete research manuscript on climate change impacts"
 → Loads: workflows/edit-research-manuscript.md
-→ Phase 1: author (draft with APA citations + style)
+→ Phase 1: writer (draft with APA citations + style)
 → Phase 2: editor (line-level refinement)
 → Phase 3: reviewer (quality assurance + compliance validation)
 → Phase 4: Final checks (APA validation, style compliance)
@@ -295,7 +295,7 @@ User: "Create a complete research manuscript on climate change impacts"
 ## Integration with PAI
 
 ### Agents Used
-- **author** - Content creation, domain expertise, APA citations, Elements of Style
+- **writer** - Content creation, domain expertise, APA citations, Elements of Style
 - **editor** - Line-level editing, grammar, Strunk & White principles
 - **reviewer** - Pre-submission quality assurance, methodological rigor, compliance checking
 
@@ -303,7 +303,7 @@ User: "Create a complete research manuscript on climate change impacts"
 - **Elements of Style** (Strunk & White) - Clarity, concision, grammar
   - Apply Strunk & White's Elements of Style principles directly (no external file to load — the model knows them): omit needless words; use active voice; put statements in positive form; use definite, specific, concrete language; and apply the rules of usage and composition throughout.
 - **APA 7th Edition** - Citations and formatting
-  - Location: `~/.claude/skills/cite/`
+  - Location: `skills/cite/`
 
 ### Hook Integration
 
@@ -349,7 +349,7 @@ APA-compliant statistical reporting
 ```
 
 **cite skill** (automatic):
-- Loaded automatically by author and editor
+- Loaded automatically by writer and editor
 - Enforces APA 7th edition standards
 - No manual invocation needed
 
@@ -446,7 +446,7 @@ Publication Submission
 
 **What happens:**
 1. Hook detects "write" + "edited" → Auto-loads `draft-and-edit.md`
-2. author drafts with APA citations + Elements of Style
+2. writer drafts with APA citations + Elements of Style
 3. editor does line-level polish
 4. Returns fully drafted and edited manuscript
 
@@ -542,4 +542,4 @@ For detailed workflow instructions:
 
 For style guides:
 - Elements of Style: apply Strunk & White's principles directly (the model knows them — no external file to load)
-- APA Citations: `~/.claude/skills/cite/`
+- APA Citations: `skills/cite/`

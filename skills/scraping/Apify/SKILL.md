@@ -14,7 +14,7 @@ This skill is a **file-based MCP** - a code-first API wrapper that replaces toke
 
 **Why file-based?** Filter data in code BEFORE returning to model context = 97.5% token savings.
 
-**Architecture:** See `~/.claude/PAI/DOCUMENTATION/FileBasedMCPs.md`
+**Architecture:** See the scraping skill's main SKILL.md for the tiered architecture.
 
 ## 🎯 Overview
 

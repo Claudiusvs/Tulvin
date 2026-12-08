@@ -18,13 +18,13 @@ abstract"). Same discipline as the full pass, narrowed to one section.
 
 ### 2. Load the voice spec
 ```
-read ~/.claude/context/behavioral/scholarly-writing-style.md
+Apply the voice and style guidelines described in the `writing` skill.
 ```
 
 ### 3. Judge whether structure needs work
 - If the section's arc/transitions are off → run **author** first:
   ```
-  Agent(subagent_type: "author", prompt: <<brief: fix arc, preserve voice, no citation/claim edits>>)
+  Agent(subagent_type: "writer", prompt: <<brief: fix arc, preserve voice, no citation/claim edits>>)
   ```
 - If the structure is already sound and only the line needs polish → skip to the
   line pass.

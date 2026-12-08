@@ -1,6 +1,6 @@
 ---
 name: prereg
-description: Freeze the hypotheses, study design, and analysis plan into a registry-ready PRE-REGISTRATION document (OSF / AsPredicted / Registered Report). The GATE between planning and data collection — after prereg, anything not specified is "exploratory," not confirmatory. Orchestrates methodologist (verify the design + analysis plan are complete and lockable), author (write the prereg in the target registry's structure), and analyst (confirm the analysis plan is fully pre-specified). USE WHEN prereg, pre-registration, pre-register, OSF registration, AsPredicted, registered report, lock my hypotheses, lock my analysis plan, freeze the design, register before collecting data. NOT for designing the study (use design) or running the analysis after data (use analyze).
+description: Freeze the hypotheses, study design, and analysis plan into a registry-ready PRE-REGISTRATION document (OSF / AsPredicted / Registered Report). The GATE between planning and data collection — after prereg, anything not specified is "exploratory," not confirmatory. Orchestrates the analyst (verify the design + analysis plan are complete and lockable, and confirm the analysis plan is fully pre-specified) and writer (write the prereg in the target registry's structure). USE WHEN prereg, pre-registration, pre-register, OSF registration, AsPredicted, registered report, lock my hypotheses, lock my analysis plan, freeze the design, register before collecting data. NOT for designing the study (use design) or running the analysis after data (use analyze).
 ---
 
 # prereg (v0.1.0)
@@ -64,7 +64,7 @@ If `design.md` or `analysis-plan.md` is missing, stop and route the user back to
 
 ## Registry formats
 
-Choose the target format first; it determines the structure `author` writes to.
+Choose the target format first; it determines the structure `writer` writes to.
 
 - **OSF Pre-registration** — the general-purpose default (the OSF Prereg / "AsPredicted on OSF" template). Full sections, hosted on the Open Science Framework, gets a timestamped frozen registration + DOI. Use for most empirical studies.
 - **AsPredicted** — nine fixed short questions, fast and lightweight. Use when the design is simple and you want a quick, citable lock without the full OSF apparatus.
@@ -79,8 +79,8 @@ Record the choice (and the one-line rationale) in the chosen-registry note.
    format with the user (OSF / AsPredicted / Registered Report); write the chosen-registry
    note.
 
-2. **Verify the plan is lockable — methodologist.** Via the Agent tool, brief
-   `methodologist` with the design + analysis plan and the explicit task:
+2. **Verify the plan is lockable — analyst.** Via the Agent tool, brief
+   `analyst` with the design + analysis plan and the explicit task:
    *audit for lockability.* It should confirm the design is complete and flag anything
    underspecified that would let researcher degrees of freedom (and thus p-hacking) in
    later — in particular: missing stopping rule, undefined exclusion criteria, vague
@@ -100,9 +100,9 @@ Record the choice (and the one-line rationale) in the chosen-registry note.
    move that element explicitly into the exploratory section rather than leaving it vague
    in the confirmatory plan.
 
-5. **Write the prereg — author.** Via the Agent tool, brief `author`
+5. **Write the prereg — writer.** Via the Agent tool, brief `writer`
    to write `prereg.md` in the chosen registry's structure, with the locked content from
-   steps 2–4. author already knows the OSF / AsPredicted / ClinicalTrials.gov
+   steps 2–4. writer already knows the OSF / AsPredicted / ClinicalTrials.gov
    templates and the confirmatory-vs-exploratory distinction; have it produce the full
    document with the seven lockable sections, and an explicit closing statement of the
    confirmatory-vs-exploratory split.
@@ -123,12 +123,11 @@ Record the choice (and the one-line rationale) in the chosen-registry note.
 
 | Agent | Role in this phase |
 |---|---|
-| **methodologist** | Verify the design + analysis plan are complete and lockable; flag every underspecification that would admit p-hacking later (stopping rule, exclusions, operationalization, hypothesis-to-test mapping). |
+| **analyst** | Verify the design + analysis plan are complete and lockable; flag every underspecification that would admit p-hacking later (stopping rule, exclusions, operationalization, hypothesis-to-test mapping). Also confirm the analysis plan is fully pre-specified (confirmatory/exploratory boundary, model formulas, multiple-comparison strategy). |
 | **analyst** | Confirm the analysis plan is fully pre-specified — exact models, covariates, exclusions, multiple-comparison handling — to the reproducibility standard. |
-| **author** | Write `prereg.md` in the target registry's structure (OSF / AsPredicted / Registered Report) with the locked content and the confirmatory-vs-exploratory split. |
+| **writer** | Write `prereg.md` in the target registry's structure (OSF / AsPredicted / Registered Report) with the locked content and the confirmatory-vs-exploratory split. |
 
-These run via the Agent tool. methodologist and analyst can run in
-parallel (both read the same design inputs, neither depends on the other); author
+These run via the Agent tool. analyst runs first; writer
 runs after both, on the cleaned-and-closed plan.
 
 ## Position in the lifecycle

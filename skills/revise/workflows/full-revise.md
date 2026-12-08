@@ -18,14 +18,14 @@ reviewable.
 
 ### 2. Load the voice spec
 ```
-read ~/.claude/context/behavioral/scholarly-writing-style.md
+Apply the voice and style guidelines described in the `writing` skill.
 ```
 Both passes share it. Goal: the author's voice made sharper, not replaced.
 
 ### 3. Structural pass — author
 Invoke the real agent via the Agent tool:
 ```
-Agent(subagent_type: "author", prompt: <<brief>>)
+Agent(subagent_type: "writer", prompt: <<brief>>)
 ```
 Brief it to:
 - Improve the argumentative arc, paragraph order, topic sentences, transitions,

@@ -36,7 +36,7 @@ This workflow orchestrates three phases:
 ```
 
 **Actions:**
-- Load `~/.claude/skills/cite/SKILL.md`
+- Load `skills/cite/SKILL.md`
 - Apply Strunk & White's Elements of Style principles directly (the model knows them — no external file to load): omit needless words, use active voice, put statements in positive form, use definite/specific/concrete language, and follow the rules of usage and composition.
 - Review journal-specific requirements
 
@@ -109,7 +109,7 @@ This workflow orchestrates three phases:
 
 ### Step 1.4: Draft Content
 
-**Launch author agent** (via the Agent tool, subagent_type: author):
+**Launch writer agent** (via the Agent tool, subagent_type: writer):
 
 ```
 Task: Draft complete academic manuscript

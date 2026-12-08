@@ -172,7 +172,7 @@ All templates follow APA 7th edition standards:
 - Headings: Level 1-5 hierarchy
 - Tables & Figures: Numbered consecutively, clear captions
 
-**See:** `~/.claude/skills/cite/SKILL.md` for complete citation guide
+**See:** `skills/cite/SKILL.md` for complete citation guide
 
 ### Reporting Guideline Integration
 
@@ -290,7 +290,7 @@ Templates integrate seamlessly with academic workflows:
 
 **Workflow outputs automatically populate templates:**
 - research skill → Literature corpus, search strategy
-- methodologist → Methods section, study design
+- analyst → Methods section, study design
 - analyst → Results tables, statistical reporting
 - author → Complete manuscript in template format
 

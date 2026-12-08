@@ -171,7 +171,5 @@ Skill Response:
 ---
 
 **Related Documentation:**
-- `~/.claude/PAI/SkillSystem.md` - Canonical structure guide
-- `~/.claude/PAI/CONSTITUTION.md` - Overall PAI philosophy
 
 **Last Updated:** 2026-02-22

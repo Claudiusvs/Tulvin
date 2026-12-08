@@ -1,17 +1,10 @@
 ---
 name: academic
-description: Automated academic research workflow orchestration. Integrates with the research skill for literature discovery, then sequences methodologist, validator, analyst, and author agents based on research type. USE WHEN user requests systematic reviews, empirical studies, meta-analyses, or complete research workflows.
+description: Automated academic research workflow orchestration. Integrates with the research skill for literature discovery, then sequences the analyst, writer, and editor agents based on research type. USE WHEN user requests systematic reviews, empirical studies, meta-analyses, or complete research workflows.
 ---
 
 # Academic Skill (v1.0.0)
 
-> **Routing note (2026-06-10 audit):** the `hooks/detect-academic-request.ts`
-> auto-routing hook that earlier drafts of this file described was **never
-> implemented**. Routing to this skill is **description-based** — Claude matches
-> academic-research requests against this skill's `description` and invokes it.
-> There is no hook, no confidence scoring, and no "32 test cases" of detection
-> logic. Wherever this file mentions a "hook", a "confidence threshold", or
-> "auto-routing", read it as Claude's own description-based judgement.
 
 Automate complete academic research workflows by orchestrating multiple specialized agents in optimal sequence for systematic reviews, empirical studies, meta-analyses, and literature syntheses.
 
@@ -74,7 +67,7 @@ Then select workflow when prompted.
 
 Load at start of ANY academic workflow:
 
-`read ${PAI_DIR}/skills/cite/SKILL.md`
+`read skills/cite/SKILL.md`
 
 **Hard requirement:** No academic output without proper citations.
 
@@ -89,23 +82,23 @@ Load at start of ANY academic workflow:
 2. **Before completion:** Generate complete References section
 3. **Final check:** Validate APA compliance
 
-**See:** `${PAI_DIR}/skills/cite/SKILL.md` for complete citation standards
+**See:** `skills/cite/SKILL.md` for complete citation standards
 
 ## 📐 Section-by-Section Processing (MANDATORY FOR ALL WRITING PHASES)
 
 **All manuscript writing in the academic skill processes one section/chapter at a time.**
 
-**Load complete protocol:**
-`read ${PAI_DIR}/context/behavioral/working-guidelines.md` (Section-by-Section Processing Protocol)
+**Section-by-section protocol:**
+Process one section at a time; wait for user approval between sections.
 
-**Load writing-specific implementation:**
-`read ${PAI_DIR}/context/behavioral/scholarly-writing-style.md` (Section VII)
+**Voice implementation:**
+Apply the voice and style guidelines described in the `writing` skill.
 
 **Hard requirement**: This is NON-NEGOTIABLE for all writing phases within academic workflows.
 
 ### When Section-by-Section Processing Applies
 
-**Writing Phases (author invocation):**
+**Writing Phases (writer invocation):**
 - Systematic review manuscript writing (Phase 4)
 - Empirical study manuscript writing (Phase 4)
 - Meta-analysis manuscript writing (Phase 4)
@@ -183,9 +176,9 @@ Maintain theoretical consistency.
 - Ensure scholarly voice feels unified when reading sequentially
 - Validate APA citations and Elements of Style applied uniformly
 
-**See:** `${PAI_DIR}/context/behavioral/working-guidelines.md` (Section-by-Section Processing Protocol) for complete behavioral guidance
+**See:** Process one section at a time, waiting for approval between sections.
 
-**See:** `${PAI_DIR}/context/behavioral/scholarly-writing-style.md` (Section VII) for voice consistency procedures
+**See:** Apply the voice guidelines from the `writing` skill for consistency.
 
 ## 🔌 MCP Server Requirements
 
@@ -289,7 +282,7 @@ Do you want:
 1. Complete research workflow (literature → methodology → analysis → manuscript)
 2. Just find papers (research skill)
 3. Just analyze data (analyst)
-4. Just write manuscript (author)
+4. Just write manuscript (writer)
 ```
 
 ### NOT A MATCH (handled elsewhere)
@@ -313,9 +306,6 @@ Skill: academic
 ```
 Then select your workflow manually.
 
-> Routing is description-based. There is no `detect-academic-request.ts` hook
-> (it was never implemented) and no scored "detection logic" — Claude reads this
-> skill's description and decides.
 
 ## How to Invoke
 
@@ -354,7 +344,7 @@ Then select workflow based on research type:
 ✅ Already have data, just need statistics
 ✅ No manuscript writing required
 
-### Use author directly when:
+### Use writer directly when:
 ✅ Have all data/analysis, just need writing help
 ✅ No methodology design needed
 
@@ -418,7 +408,7 @@ User: "I want to write a research paper on machine learning in healthcare"
 | Pattern | Ambiguity | Options Presented |
 |---------|-----------|-------------------|
 | "help with research" (too broad) | Type unclear | 1) Systematic Review 2) Meta-Analysis 3) Empirical Study 4) Literature Synthesis |
-| "write a paper" (no research context) | Workflow vs single agent | 1) Full pipeline vs 2) Just author |
+| "write a paper" (no research context) | Workflow vs single agent | 1) Full pipeline vs 2) Just writer |
 | "analyze studies" (vague) | Meta-analysis vs narrative synthesis | 1) Quantitative (meta) vs 2) Narrative (synthesis) |
 | "review literature" (ambiguous scope) | Systematic vs simple search | 1) PRISMA systematic review vs 2) Simple literature search (research skill) |
 
@@ -445,9 +435,6 @@ Skill: academic
 
 ```
 
-> Workflow selection above is heuristic judgement applied once the skill is
-> running — not a hook. There is no `detect-academic-request.ts` and no scored
-> "pattern matching" engine.
 
 ## Available Workflows
 
@@ -460,8 +447,8 @@ This skill uses four specialized workflows based on research type:
 
 **Agent Sequence:**
 1. **research skill** → Literature discovery (via cortex + semantic-scholar researchers)
-2. **methodologist** → Define PRISMA methodology
-3. **author** → Synthesize and write review sections
+2. **analyst** → Define PRISMA methodology
+3. **writer** → Synthesize and write review sections
 
 **Integration:** Uses `research` skill for literature discovery, then `prepare-for-academic` workflow to format findings
 
@@ -471,10 +458,8 @@ This skill uses four specialized workflows based on research type:
 **Output:** Complete empirical research paper with methods, results, discussion
 
 **Agent Sequence:**
-1. **methodologist** → Design study methodology
-2. **validator** → Validate and clean data
-3. **analyst** → Statistical analysis
-4. **author** → Write complete manuscript
+1. **analyst** → Design study methodology, validate data, and run statistical analysis
+2. **writer** → Write complete manuscript
 
 ### 3. Meta-Analysis (**meta-analysis** workflow)
 **Use for:** Quantitative synthesis of multiple studies
@@ -483,9 +468,8 @@ This skill uses four specialized workflows based on research type:
 
 **Agent Sequence:**
 1. **research skill** → Systematic search for studies (via cortex + semantic-scholar researchers)
-2. **methodologist** → Define meta-analytic approach
-3. **analyst** → Calculate effect sizes and heterogeneity
-4. **author** → Write meta-analysis manuscript
+2. **analyst** → Define meta-analytic approach and calculate effect sizes and heterogeneity
+3. **writer** → Write meta-analysis manuscript
 
 **Integration:** Uses `research` skill for systematic search, then `prepare-for-academic` workflow to extract quantitative data
 
@@ -496,7 +480,7 @@ This skill uses four specialized workflows based on research type:
 
 **Agent Sequence:**
 1. **research skill** → Targeted literature search (via cortex + semantic-scholar researchers)
-2. **author** → Synthesize themes and theoretical contributions
+2. **writer** → Synthesize themes and theoretical contributions
 
 **Integration:** Uses `research` skill for targeted search, then `prepare-for-academic` workflow to structure findings
 
@@ -515,15 +499,14 @@ This skill uses four specialized workflows based on research type:
 User: "Conduct a systematic review on cognitive interventions for aging"
 → Phase 1: research skill (cortex + semantic-scholar researchers)
 → Phase 2: prepare-for-academic workflow
-→ Phase 3: methodologist → author
+→ Phase 3: analyst → writer
 → Returns: PRISMA-compliant systematic review manuscript
 ```
 
 **Example 2: Empirical Study**
 ```
 User: "Run an empirical study analyzing fMRI data for working memory"
-→ Agents: methodologist → validator
-          → analyst → author
+→ Agents: analyst (design + validate + analyze) → writer
 → Returns: Complete empirical research paper
 ```
 
@@ -532,12 +515,11 @@ User: "Run an empirical study analyzing fMRI data for working memory"
 User: "Perform a meta-analysis of CBT effectiveness for depression"
 → Phase 1: research skill (cortex + semantic-scholar researchers)
 → Phase 2: prepare-for-academic workflow (extract effect sizes)
-→ Phase 3: methodologist → analyst
-          → author
+→ Phase 3: analyst → writer
 → Returns: Meta-analysis with forest plots and effect sizes
 ```
 
-## Integration with PAI
+## Integration with the research skill
 
 ### Research Skill Integration (Literature Discovery)
 
@@ -558,10 +540,8 @@ The academic skill **integrates with the research skill** for literature discove
    - Formats citations in APA 7th edition
 
 3. **academic workflows** then use:
-   - **methodologist** - Methodology design
-   - **validator** - Data quality validation (empirical studies)
-   - **analyst** - Statistical analysis
-   - **author** - Manuscript writing
+   - **analyst** - Methodology design, data quality validation, and statistical analysis
+   - **writer** - Manuscript writing
 
 **Key Point**: academic does NOT have its own literature discovery agent. It relies on the **research skill** for this phase, which orchestrates specialized researcher agents (cortex, semantic-scholar, etc.).
 
@@ -602,7 +582,7 @@ The academic skill **integrates with the research skill** for literature discove
 
 ### Methodology Consistency Check
 
-When `methodologist` agent is invoked:
+When the `analyst` agent runs methodology design:
 
 1. **Query past methodology:**
    - `Skill: recall` with query: "past [research-type] methodology decisions"

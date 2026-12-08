@@ -69,21 +69,21 @@ portal or attach to it.
 
 ## What `submit` orchestrates
 
-`submit` is an orchestrator. It leans on **author** for the prose
+`submit` is an orchestrator. It leans on **writer** for the prose
 artifacts (cover letter, rebuttals, abstract reshaping) and on the
 `cite` standard for reference reformatting. It does not invent venue
 rules — it **asks the user** for them and then applies them faithfully.
 
 | Artifact | How it's produced | Agent / standard |
 |---|---|---|
-| Venue-formatted manuscript | Restructure sections, headings, word/abstract limits to venue template | self (structure) + author (prose reshaping) |
+| Venue-formatted manuscript | Restructure sections, headings, word/abstract limits to venue template | self (structure) + writer (prose reshaping) |
 | Reference reformatting | Convert citation style (APA ↔ Vancouver ↔ journal-specific numbered/author-date) | `cite` standard + venue spec |
-| Cover letter | Tailored to venue scope, editor, novelty, fit | **author** |
-| Figures prep | Resolution, file format, numbering, captions, color-mode per venue | self + author (captions) |
+| Cover letter | Tailored to venue scope, editor, novelty, fit | **writer** |
+| Figures prep | Resolution, file format, numbering, captions, color-mode per venue | self + writer (captions) |
 | Supplementary prep + manifest | Collate, rename to venue convention, list in manifest | self |
 | Forms checklist | Authorship, COI, data-availability, ethics/IRB, ORCID, funding | self (from venue + user inputs) |
 | Submission checklist | Word/figure limits, structured abstract, highlights, keywords | self (from venue spec) |
-| Response-to-reviewers | Point-by-point rebuttal scaffolding (revision rounds) | **author** |
+| Response-to-reviewers | Point-by-point rebuttal scaffolding (revision rounds) | **writer** |
 
 ## Workflow
 
@@ -135,9 +135,9 @@ From the guidelines, extract and record the venue rule-set:
   (author-date → numbered, abbreviated journal names, DOI policy, et al. rules).
 - Verify in-text markers and the reference list stay in sync after conversion.
 
-### Step 3 — Cover letter (author)
+### Step 3 — Cover letter (writer)
 
-Delegate to **author** with: venue scope, editor name (if known), the
+Delegate to **writer** with: venue scope, editor name (if known), the
 manuscript's core contribution, why it fits this venue, any required statements
 the venue wants in the letter (e.g. no prior publication, no concurrent
 submission, suggested/excluded reviewers). Output: `cover-letter.md`.
@@ -166,7 +166,7 @@ submission, suggested/excluded reviewers). Output: `cover-letter.md`.
 
 ### Step 6 — Response-to-reviewers (revision rounds only)
 
-If this is a revision round, delegate to **author** to scaffold
+If this is a revision round, delegate to **writer** to scaffold
 `response-to-reviewers.md`:
 
 - Quote each reviewer comment verbatim.
@@ -205,7 +205,7 @@ forward to `defend`.
 User: "Format my paper for submission to JAMA and write the cover letter."
 → Step 0: ask for JAMA author guidelines + confirm manuscript path
 → Steps 1–5: Vancouver references, structured abstract, cover letter
-  (author), figures at JAMA spec, forms + submission checklists
+  (writer), figures at JAMA spec, forms + submission checklists
 → Returns: submission-package/ with open items flagged
 ```
 
@@ -220,7 +220,7 @@ User: "Package this for a bioRxiv preprint."
 ```
 User: "Reviewers came back. Help me respond and resubmit to NeurIPS."
 → Step 0: ask for decision letter + reviewer comments (revision = yes)
-→ Step 6: response-to-reviewers.md scaffold (author), cross-referenced
+→ Step 6: response-to-reviewers.md scaffold (writer), cross-referenced
   to the revised manuscript; refresh the submission checklist for resubmission
 ```
 
@@ -231,5 +231,5 @@ User: "Reviewers came back. Help me respond and resubmit to NeurIPS."
 - Cover-letter scaffold: `assets/cover-letter-template.md`
 - Response-to-reviewers scaffold: `assets/response-to-reviewers-template.md`
 - Manifest template: `assets/manifest-template.md`
-- Citation standard: `~/.claude/skills/cite/SKILL.md`
-- Prose agent: `agents/author.md`
+- Citation standard: `skills/cite/SKILL.md`
+- Prose agent: `agents/writer.md`

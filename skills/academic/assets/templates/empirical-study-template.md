@@ -402,7 +402,7 @@ Example: "Data and analysis code are available on the Open Science Framework: ht
 - Ensure reporting guideline checklist (CONSORT, STROBE, STARD) ≥95% complete
 - Include effect sizes and 95% CIs for ALL primary analyses
 - Validate APA 7th edition citations before completion
-- Generate participant flow diagram from validator output
+- Generate participant flow diagram from analyst output
 - Populate tables from analyst outputs
 - Include power analysis (prospective) or sensitivity analysis (retrospective)
 - Report ALL outcomes analyzed, not just significant ones

@@ -136,9 +136,9 @@ the exclusion criteria and thresholds, (c) the multiple-comparison correction,
 target N. Note the data modality (fMRI / EEG / MEG / behavioral) — it
 determines the QC protocol and the model family.
 
-### Step 1 — QC the data → `validator`
+### Step 1 — QC the data → `analyst`
 
-`subagent_type: validator`
+`subagent_type: analyst`
 > Quality-control the collected data **against the plan's pre-registered
 > exclusion criteria** — do not invent new thresholds. For fMRI: framewise
 > displacement / DVARS, tSNR, registration quality, preprocessing-output
@@ -182,8 +182,8 @@ pre-specified contingency.
 
 ### The guard rail — `analyst` (runs across Steps 1–3)
 
-`subagent_type: analyst``analyst` (router → `validator`)
-> Throughout, `analyst``analyst` is the rigor lens for the domain-specific
+`subagent_type: analyst`
+> Throughout, `analyst` is the rigor lens for the domain-specific
 > stat-traps that specifically threaten this phase:
 > - **Double-dipping / circular analysis** — selecting voxels/electrodes/trials
 >   on a contrast and then testing that same contrast on the same data.
@@ -221,10 +221,10 @@ here usually means you are about to repeat a known statistical mistake.
 
 | Stage | Agent (`subagent_type`) | Does |
 |-------|------------------------|------|
-| 1. QC (data trustworthy?) | `validator` | Motion/artifacts, tSNR, outliers, preprocessing-output validation, **exclusions per the pre-registered criteria** → `qc-report.md` |
+| 1. QC (data trustworthy?) | `analyst` | Motion/artifacts, tSNR, outliers, preprocessing-output validation, **exclusions per the pre-registered criteria** → `qc-report.md` |
 | 2. Confirmatory (planned) | `analyst` | Runs the **pre-registered** models (mixed-effects/GLM/mediation/ML) exactly as planned, with assumption checks + effect sizes + CIs + re-runnable code |
 | 3. Exploratory (marked) | `analyst` | Runs not-pre-registered analyses, same rigor, **fenced + labelled exploratory** |
-| Guard (Steps 1–3) | `analyst` → `validator` / `analyst` | Stat-trap rigor lens: double-dipping, forking paths, multiple comparisons, exploratory-as-confirmatory |
+| Guard (Steps 1–3) | `analyst` | Stat-trap rigor lens: double-dipping, forking paths, multiple comparisons, exploratory-as-confirmatory |
 
 ## Benchmarks referenced
 
@@ -237,7 +237,7 @@ here usually means you are about to repeat a known statistical mistake.
   versions; assumptions stated; uncertainty reported. A result that can't be
   re-run isn't a result yet.
 - **Cortex async-first** — if methods/prior-pipeline literature is needed,
-  `analyst``analyst` uses available research tools
+  `analyst` uses available research tools
   (`cortex_search_async_start` → `_async_status` → `_async_results`; never the
   synchronous forms — they time out), using async search methods where available.
 
@@ -247,7 +247,7 @@ here usually means you are about to repeat a known statistical mistake.
   **`design`/prereg**.
 - The results exist and you need them written into Methods/Results prose →
   **`draft`** / the `writing` skill.
-- You only need a one-off QC check on a dataset → call `validator`
+- You only need a one-off QC check on a dataset → call `analyst`
   directly.
 - You only need a single model fit, no QC and no boundary to enforce → call
   `analyst` directly.

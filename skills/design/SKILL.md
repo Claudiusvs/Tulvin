@@ -1,6 +1,6 @@
 ---
 name: design
-description: Research study design, experimental methods, and the pre-registerable analysis plan (research methodology, NOT UI/visual design). Turns a research question into a concrete, pre-registerable protocol — operationalizes variables and conditions, chooses the paradigm and measures, determines sample size via power analysis, plans counterbalancing/randomization/blinding, identifies confounds, and writes the pre-specified statistical analysis plan. Orchestrates the methodologist, analyst, and validator agents. USE WHEN study design, experimental design, "design a study/experiment", research methods, methods section, power analysis, sample size, analysis plan, operationalize variables, choose measures, outcome measures, counterbalancing, randomization, blinding, identify confounds, paradigm design, fMRI/EEG paradigm, pre-registration prep. NOT FOR UI/visual/web design (use claude-design or the designer agent), figures, mockups, or graphic design — this is research methodology only.
+description: Research study design, experimental methods, and the pre-registerable analysis plan (research methodology, NOT UI/visual design). Turns a research question into a concrete, pre-registerable protocol — operationalizes variables and conditions, chooses the paradigm and measures, determines sample size via power analysis, plans counterbalancing/randomization/blinding, identifies confounds, and writes the pre-specified statistical analysis plan. Orchestrates the analyst agent. USE WHEN study design, experimental design, "design a study/experiment", research methods, methods section, power analysis, sample size, analysis plan, operationalize variables, choose measures, outcome measures, counterbalancing, randomization, blinding, identify confounds, paradigm design, fMRI/EEG paradigm, pre-registration prep. NOT FOR UI/visual/web design, figures, mockups, or graphic design — this is research methodology only.
 ---
 
 # Design Skill — Study Design, Methods & Analysis Plan (v1.0.0)
@@ -12,7 +12,7 @@ Methods are settled *here*, before prereg — not invented after data are in han
 
 > **Scope guard (read this first):** this is **research study design**, the design of
 > experiments and protocols. It is **not** visual, UI, or web design. For interface
-> design route to `claude-design` or the `designer` agent. If a request is about
+> or visual design, use a dedicated design tool. If a request is about
 > mockups, wireframes, brand, or layout, this is the wrong skill.
 
 ## Position in the research lifecycle
@@ -68,13 +68,10 @@ criteria, (c) the relevant `question.md` context they would not otherwise have.
 
 | Agent | Owns | Briefed with |
 |---|---|---|
-| **methodologist** | Design soundness; design-structure choice; confound identification + control; counterbalancing / randomization / blinding schemes; measure selection; neuroimaging paradigm optimization; ethics & feasibility; pre-registration readiness | The research question, hypotheses, population, constraints (budget, scanner time, recruitment) |
-| **analyst** | Power analysis & sample size; the analysis-plan models (mixed-effects, SEM/mediation, multiple-comparison strategy); effect-size sourcing; exclusion-rule statistics; estimation-first reporting plan | Hypotheses → contrasts mapping, design structure from methodologist, expected effect sizes, data structure |
-| **validator** | The **QC plan for the data to come** — pre-specified quality-control thresholds and exclusion criteria that belong in `analysis-plan.md` *before* collection (motion thresholds, tSNR floors, trial-count minima, attention-check rules, artifact-rejection criteria) | Modality (fMRI/EEG/behavioral), paradigm structure, planned exclusions |
+| **analyst** | Design soundness; design-structure choice; confound identification + control; counterbalancing / randomization / blinding schemes; measure selection; neuroimaging paradigm optimization; ethics & feasibility; pre-registration readiness; power analysis & sample size; the analysis-plan models (mixed-effects, SEM/mediation, multiple-comparison strategy); effect-size sourcing; exclusion-rule statistics; estimation-first reporting plan; and the QC plan for the data to come — pre-specified quality-control thresholds and exclusion criteria | The research question, hypotheses, population, constraints, expected effect sizes, and data structure |
 
 These run **in sequence with dependencies**, not blindly in parallel:
-`methodologist` fixes the design → `analyst` powers it and writes the
-models → `validator` specifies the QC/exclusion plan that the analysis plan references.
+`analyst` works in sequence: design structure first → power and analysis-plan models → QC/exclusion plan. Where sub-tasks are independent they may run concurrently.
 Where sub-tasks are independent (e.g., measure-reliability lookup vs. confound enumeration)
 they may be launched together.
 
@@ -87,7 +84,7 @@ they may be launched together.
    guess the hypotheses. (Honor ask-when-unclear; the design is downstream of the question,
    never a substitute for it.)
 
-### Phase 1 — Design structure (→ methodologist)
+### Phase 1 — Design structure (→ analyst)
 Delegate the design itself:
 - Operationalize each construct into measurable independent and dependent variables; define
   every condition and level.
@@ -101,8 +98,7 @@ Delegate the design itself:
   outcomes, secondary outcomes, and manipulation checks.
 - Optimize the paradigm (trial timing, ITI jitter, run structure, trial counts per condition).
 
-The methodologist's two vibe-check gates (design-complexity, sample-feasibility)
-fire inside it — respect their verdicts.
+The analyst's vibe-check gates (design-complexity, sample-feasibility) fire here — respect their verdicts.
 
 ### Phase 2 — Power & sample size (→ analyst)
 - Source effect sizes from published literature (PubMed, bioRxiv, Semantic Scholar,
@@ -112,14 +108,14 @@ fire inside it — respect their verdicts.
   attrition/exclusion buffer.
 - Run a sensitivity analysis (minimum detectable effect at the achievable N).
 
-### Phase 3 — Analysis plan (→ analyst, with validator)
+### Phase 3 — Analysis plan (→ analyst)
 - Map each **confirmatory** hypothesis to an exact model specification (e.g., for a Think/
   No-Think fMRI study: subject-level GLM with condition regressors → group-level mixed-effects
   contrast No-Think < Think on the recall-success ROI, FDR-corrected). Write the actual model
   formula, not a gesture at one.
 - Draw the confirmatory/exploratory line explicitly; everything not pre-specified is exploratory.
 - Specify the multiple-comparison strategy (FDR / cluster correction / Bonferroni) and why.
-- Get the **validator** to pin the pre-registered QC + exclusion criteria
+- Pin the pre-registered QC + exclusion criteria
   (motion-scrubbing thresholds, tSNR floor, minimum usable trials/run, EEG artifact-rejection
   rule, behavioral attention-check exclusions) so the analysis plan references concrete numbers,
   not "as appropriate."
@@ -154,7 +150,7 @@ fire inside it — respect their verdicts.
 2. **Models** — exact specification per hypothesis (formula + estimator + software)
 3. **Primary vs. secondary vs. exploratory** — the explicit boundary
 4. **Multiple-comparison strategy** — method + justification
-5. **Exclusion & QC criteria** — participant-level and trial-level, with concrete thresholds (from validator)
+5. **Exclusion & QC criteria** — participant-level and trial-level, with concrete thresholds (from the analyst's QC phase)
 6. **Missing-data handling** — mechanism assumption + method
 7. **Power & sensitivity** — full assumptions, required N, minimum detectable effect
 8. **Reporting** — estimation-first; reporting guideline (CONSORT/STROBE/PRISMA as applicable)
@@ -166,7 +162,7 @@ fire inside it — respect their verdicts.
 question.md  →  "Does retrieval suppression reduce later recall of suppressed items,
                  and is the reduction tracked by reduced hippocampal engagement?"
 
-Phase 1 (methodologist):
+Phase 1 (analyst):
   Design     = within-subject Think/No-Think, event-related fMRI
   Conditions = Think | No-Think | Baseline (item-set rotated, Latin-square)
   Confounds  = item difficulty (counterbalanced), motion (scrubbing), habituation
@@ -178,12 +174,12 @@ Phase 2 (analyst):
   Effect d ≈ 0.45 (conservative, from suppression literature) → within-subject,
   power 0.90, α .05 two-tailed, r between conditions ≈ .5  →  N ≈ 28; +15% buffer → recruit 32
 
-Phase 3 (analyst + validator):
+Phase 3 (analyst):
   Confirmatory H1: recall(No-Think) < recall(Baseline), paired contrast in a
     mixed-effects model: accuracy ~ condition + (1 | subject)
   Confirmatory H2: hippocampal BOLD(No-Think) < (Think), group GLM contrast,
     cluster-corrected p < .05 (voxelwise p < .001)
-  QC (validator): exclude runs with >20% volumes FD>0.5mm; tSNR floor 40;
+  QC (analyst): exclude runs with >20% volumes FD>0.5mm; tSNR floor 40;
     drop participants with <8 usable No-Think trials; behavioral: drop if
     Baseline recall < 10% (floor) or > 90% (ceiling)
   → design.md + analysis-plan.md  →  prereg

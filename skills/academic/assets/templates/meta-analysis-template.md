@@ -576,7 +576,7 @@ Example: "Effect size data, data extraction forms, and R analysis code are avail
 - Ensure PRISMA 2020 checklist 100% complete for all applicable items
 - Validate APA 7th edition citations before completion
 - Generate PRISMA flow diagram emphasizing quantitative data availability
-- Populate Table 1 from validator output (extracted effect sizes)
+- Populate Table 1 from analyst output (extracted effect sizes)
 - Generate forest plot using analyst
 - Include heterogeneity statistics (I², τ², Q) for ALL meta-analyses
 - Conduct publication bias assessment if k ≥ 10 (funnel plot, Egger's test, trim-and-fill)

@@ -125,9 +125,9 @@ audit (Step 1d) runs; if it is purely theoretical or a review, skip it.
 Issue all applicable Agent calls in a **single message** so they run
 concurrently. Brief each with: the manuscript path, the specific audit scope,
 and any Soma context (target venue, discipline norms, the author's voice spec
-at `~/.claude/context/behavioral/scholarly-writing-style.md`).
+described in the `writing` skill's voice specification).
 
-**1a. Citation verification** — `subagent_type: verifier`
+**1a. Citation verification** — `subagent_type: reviewer`
 > Instance-level fact-check of every citation against its source. Three-tier
 > hierarchy: Cortex first (async-first — `cortex_search_async_start` →
 > `_async_status` → `_async_results`, via the Connectome MCP; never the
@@ -146,7 +146,7 @@ at `~/.claude/context/behavioral/scholarly-writing-style.md`).
 > intent), and three hostile mock-viva questions. For dissertation chapters and
 > high-stakes manuscripts the Forensic Defense Audit is mandatory, not optional.
 
-**1c. Integrity validation** — `subagent_type: authenticator`
+**1c. Integrity validation** — `subagent_type: reviewer`
 > Plagiarism / patchwriting (n-gram similarity, <40% threshold), synthesis
 > quality (≥3/5), direct-quote ratio (<10%), authorial-voice preservation
 > (three-tier: semantic ≥80%, stylometric ≥70%, AI-risk <30%, user-validation
@@ -156,8 +156,7 @@ at `~/.claude/context/behavioral/scholarly-writing-style.md`).
 > consolidation reconciles the two reads.
 
 **1d. Stat-trap + methodology audit** (empirical manuscripts only) —
-`subagent_type: analyst` (router → `analyst` /
-`methodologist`)
+`subagent_type: analyst`
 > Audit every empirical claim for the classic statistical traps: **double-
 > dipping** (circular analysis — selecting on a contrast then testing it),
 > **forking paths** / researcher degrees of freedom, **uncorrected multiple
@@ -166,7 +165,7 @@ at `~/.claude/context/behavioral/scholarly-writing-style.md`).
 > design, that effect sizes and CIs accompany p-values, and that the methods
 > support the conclusions drawn. Returns per-claim PASS / FLAG with the trap
 > named and a remedy. Route directly to `analyst` /
-> `methodologist` if `analyst` is unavailable.
+> Use `analyst` for all methodology and stat-trap audits.
 
 ### Step 2 — Consolidate
 
@@ -197,25 +196,24 @@ consolidation plan and weigh the verdict — Weigh the vibe-check verdict before
 
 | Audit | Agent (`subagent_type`) | Verifies |
 |-------|------------------------|----------|
-| Citation verification | `verifier` | Each citation against its source (Cortex async-first → pubmed/biorxiv/tooluniverse); APA 7th formatting |
+| Citation verification | `reviewer` | Each citation against its source (Cortex async-first → pubmed/biorxiv/tooluniverse); APA 7th formatting |
 | Adversarial peer review | `reviewer` | Six-criterion rubric + Forensic Defense Audit (drift / overreach / smuggling / mock-viva) |
-| Integrity validation | `authenticator` | Plagiarism, voice, originality, Citation Faithfulness |
-| Stat-trap + methodology | `analyst` → `analyst` / `methodologist` | Double-dipping, forking paths, multiple comparisons, exploratory-as-confirmatory |
+| Integrity validation | `reviewer` | Plagiarism, voice, originality, Citation Faithfulness |
+| Stat-trap + methodology | `analyst` | Double-dipping, forking paths, multiple comparisons, exploratory-as-confirmatory |
 
 ## Benchmarks referenced
 
 - **`cite` verification + `cite`** — the citation benchmark.
   Citation accuracy is judged against actual sources (`cite` verification
   discipline) and APA 7th edition formatting standards (`cite`).
-- **`~/.claude/context/behavioral/scholarly-writing-style.md`** — the authorial
-  voice baseline the integrity audit measures preservation against.
+- **Authorial-voice baseline** — the voice consistency principles in the `writing` and `revise` skills.
 
 ## When NOT to use `harden`
 
 - The prose needs clarity / concision / flow work → **`revise`**.
 - The manuscript is verified and you need a cover letter, reporting-guideline
   compliance check, bibliography export, or journal formatting → **`submit`**.
-- You only need a single citation checked → call `verifier` directly.
+- You only need a single citation checked → call `reviewer` directly.
 - The work is still a draft with gaps → finish `revise` first; `harden` audits
   near-final manuscripts, not work-in-progress.
 

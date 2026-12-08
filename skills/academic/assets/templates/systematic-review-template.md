@@ -409,6 +409,6 @@ Example: "Data extraction forms and analysis code are available on the Open Scie
 - Delete instructional text (e.g., "Insert Figure X")
 - Ensure PRISMA checklist 100% complete for all applicable items
 - Validate APA 7th edition citations before completion
-- Generate PRISMA flow diagram using methodologist output
-- Populate tables from validator and analyst outputs
+- Generate PRISMA flow diagram using analyst output
+- Populate tables from analyst outputs
 - Generate forest plots and funnel plots using analyst

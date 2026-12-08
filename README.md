@@ -195,7 +195,6 @@ Plain markdown for Claude Code: copy them into `~/.claude/agents/` and `~/.claud
 
 | Skill | Use it for |
 |---|---|
-| `development` | Autonomous development pipeline: parallel worktrees, 6-stage quality loop, convergence gates |
 | `workflow-optimizer` | Analyze workflow patterns and suggest optimizations based on usage data |
 | `security` | Security assessment: recon, web app testing, prompt injection, threat intel |
 | `scraping` | Web scraping via Firecrawl + Bright Data proxy + Apify social-media actors |
