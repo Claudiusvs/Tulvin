@@ -17,7 +17,7 @@ const HOOK_PATH = join(import.meta.dir, '..', 'proactive-warnings.ts');
 // check. So we place SENSITIVE dirs under a /tmp-based path (they SHOULD
 // trigger), but let SAFE tests use no custom cwd (the worktree dir is clean).
 const BASE_TMP   = join(tmpdir(), `proactive-warnings-test-${Date.now()}`);
-const CLAUDE_DIR = join(BASE_TMP, 'dot-claude-test', 'projects');
+const CLAUDE_DIR = join(BASE_TMP, '.claude', 'projects');
 const PRIVATE_DIR_LITERAL = join(BASE_TMP, 'private', 'data');
 
 // dirs that must exist on disk for the subprocess to chdir into
