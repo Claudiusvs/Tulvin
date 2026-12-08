@@ -12,5 +12,12 @@ export { ConwayAggregator } from './conway';
 export type { ConwayAggregationOptions, ConwayAggregationResult } from './conway';
 export { ProspectiveCompleter } from './prospective';
 export type { CompleteProspectiveInput, CompleteProspectiveResult } from './prospective';
-export { OllamaSummarizer, MockSummarizer, ClaudeSummarizer, createLlmSummarizer } from './llm';
-export type { LlmSummarizer, OllamaSummarizerConfig, ClaudeSummarizerConfig } from './llm';
+export {
+  OllamaSummarizer,
+  MockSummarizer,
+  ClaudeSummarizer,
+  createLlmSummarizer,
+  registerLlmProvider,
+  unregisterLlmProvider,
+} from './llm';
+export type { LlmSummarizer, LlmProviderFactory, OllamaSummarizerConfig, ClaudeSummarizerConfig } from './llm';
