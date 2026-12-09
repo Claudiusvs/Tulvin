@@ -56,6 +56,16 @@ export class AnkiClient {
     return this.invoke<number>('version');
   }
 
+  /**
+   * Ask Anki to sync the active profile with AnkiWeb. AnkiConnect returns
+   * `null` once the sync is accepted; the sync itself runs in the background,
+   * so a later failure (or a full-sync prompt waiting for the user) is not
+   * reported here. The profile must already be signed in to AnkiWeb.
+   */
+  async syncAnkiWeb(): Promise<null> {
+    return this.invoke<null>('sync');
+  }
+
   /** List all existing deck names. */
   async deckNames(): Promise<string[]> {
     return this.invoke<string[]>('deckNames');

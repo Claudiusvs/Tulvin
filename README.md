@@ -5,7 +5,7 @@
 <div align="center">
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Claudiusvs/Tulvin/ci.yml?branch=main&style=flat&labelColor=0b1626&color=55d5ec&label=CI)](https://github.com/Claudiusvs/Tulvin/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-1413_passing-55d5ec?style=flat&labelColor=0b1626)](#engineering)
+[![Tests](https://img.shields.io/badge/tests-1418_passing-55d5ec?style=flat&labelColor=0b1626)](#engineering)
 [![MCP tools](https://img.shields.io/badge/MCP_tools-66_core_%C2%B7_96_with_plugins-55d5ec?style=flat&labelColor=0b1626)](#connectome)
 [![License](https://img.shields.io/badge/license-Apache_2.0-99ebff?style=flat&labelColor=0b1626)](./LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-0b1626?style=flat&logo=typescript&logoColor=55d5ec)](https://www.typescriptlang.org/)
@@ -53,7 +53,7 @@ docker compose up -d      # first run pulls bge-m3 and qwen3:8b (~6 GB)
 
 ```bash
 git clone https://github.com/Claudiusvs/Tulvin.git && cd Tulvin
-bun install && bun run test       # 1413 tests, about 40 s, no Ollama needed
+bun install && bun run test       # 1418 tests, about 40 s, no Ollama needed
 ollama pull bge-m3 && ollama pull qwen3:8b
 cp .env.example .env              # set CONNECTOME_MCP_TOKEN
 bun run connectome:start          # serves http://127.0.0.1:8766/mcp
@@ -111,7 +111,7 @@ Turns engrams into Anki cards and keeps their review history in Connectome. Need
 - `myelin_suggest` proposes cards on its own, ranked by salience and how often a memory is recalled, into a `Suggested` deck; `myelin_promote` moves the ones you keep into the main decks, so nothing floods your reviews.
 - `myelin_sync` copies Anki's review outcomes back into each engram's review state; `myelin_status` reports deck counts and whether Anki is reachable.
 
-Cards go to `Connectome::Notes`, `Connectome::Papers` (engrams whose source is `papers`) and `Connectome::Suggested`; `MYELIN_DECK_PARENT` renames the parent deck. Run `myelin_suggest` and `myelin_sync` from your scheduler to keep it current.
+Cards go to `Connectome::Notes`, `Connectome::Papers` (engrams whose source is `papers`) and `Connectome::Suggested`; `MYELIN_DECK_PARENT` renames the parent deck. Run `myelin_suggest` and `myelin_sync` from your scheduler to keep it current; `packages/myelin/nightly.ts` does both, and with `MYELIN_ANKIWEB_SYNC=on` it then syncs Anki with AnkiWeb so the cards reach your other devices (the Anki profile must already be signed in).
 
 ### Code graph (`packages/connectome-code`)
 

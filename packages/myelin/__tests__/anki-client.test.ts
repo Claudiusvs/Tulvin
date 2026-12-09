@@ -42,6 +42,12 @@ describe('AnkiClient', () => {
     });
   });
 
+  test('syncAnkiWeb sends the AnkiConnect sync action', async () => {
+    const calls = stubFetch(() => ({ result: null, error: null }));
+    expect(await new AnkiClient().syncAnkiWeb()).toBeNull();
+    expect(calls[0].body.action).toBe('sync');
+  });
+
   test('surfaces AnkiConnect errors as thrown Errors', async () => {
     stubFetch(() => ({ result: null, error: 'cannot create note because it is a duplicate' }));
     await expect(new AnkiClient().createNote('D', { Front: 'q', Back: 'a' })).rejects.toThrow('duplicate');
