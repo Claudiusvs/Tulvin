@@ -1,7 +1,7 @@
 /**
  * Myelin nightly — the optional AnkiWeb sync step. The MCP endpoint points at
  * a closed port, so suggest/sync fail fast and are logged; the run must still
- * reach the AnkiWeb step and never throw.
+ * reach both AnkiWeb steps and never throw.
  */
 
 import { describe, expect, test } from 'bun:test';
@@ -19,10 +19,16 @@ describe('ankiWebSyncEnabled', () => {
 });
 
 describe('runMyelinNightly AnkiWeb step', () => {
-  test('syncs once when enabled, even if the MCP calls fail', async () => {
+  test('syncs before and after when enabled, even if the MCP calls fail', async () => {
     let calls = 0;
-    await runMyelinNightly({ ankiWebSync: true, anki: { syncAnkiWeb: async () => { calls++; return null; } } });
-    expect(calls).toBe(1);
+    await runMyelinNightly({ ankiWebSync: true, settleMs: 0, anki: { syncAnkiWeb: async () => { calls++; return null; } } });
+    expect(calls).toBe(2);
+  });
+
+  test('waits the settle time after the first sync', async () => {
+    const t0 = Date.now();
+    await runMyelinNightly({ ankiWebSync: true, settleMs: 50, anki: { syncAnkiWeb: async () => null } });
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(50);
   });
 
   test('skips the sync when disabled', async () => {
@@ -33,7 +39,7 @@ describe('runMyelinNightly AnkiWeb step', () => {
 
   test('a failed sync is logged, not thrown', async () => {
     await expect(
-      runMyelinNightly({ ankiWebSync: true, anki: { syncAnkiWeb: async () => { throw new Error('auth required'); } } }),
+      runMyelinNightly({ ankiWebSync: true, settleMs: 0, anki: { syncAnkiWeb: async () => { throw new Error('auth required'); } } }),
     ).resolves.toBeUndefined();
   });
 });

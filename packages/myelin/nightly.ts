@@ -16,8 +16,10 @@
  *   CONNECTOME_MCP_URL       MCP endpoint (default: http://localhost:8766/)
  *   CONNECTOME_MCP_TOKEN     Bearer token (omit for local experiments without auth)
  *   MYELIN_NIGHTLY_LIMIT     Max suggestions per nightly run (default: 10)
- *   MYELIN_ANKIWEB_SYNC      "on" or "true" to sync Anki with AnkiWeb after the pass
- *                            (default: off). Anki's profile must be signed in to AnkiWeb.
+ *   MYELIN_ANKIWEB_SYNC      "on" or "true" to sync Anki with AnkiWeb before and after the
+ *                            pass (default: off). Anki's profile must be signed in to AnkiWeb.
+ *   MYELIN_ANKIWEB_SETTLE_MS Wait after the first sync before reading reviews (default: 60000);
+ *                            AnkiConnect only acknowledges a sync, it does not report completion.
  *   MYELIN_ANKICONNECT_URL   AnkiConnect endpoint for that sync (default: http://localhost:8765)
  */
 
@@ -38,6 +40,8 @@ export interface MyelinNightlyOptions {
   ankiWebSync?: boolean;
   /** Anki client for the AnkiWeb sync; injectable for tests. */
   anki?: Pick<AnkiClient, 'syncAnkiWeb'>;
+  /** Wait after the first AnkiWeb sync. Defaults to MYELIN_ANKIWEB_SETTLE_MS or 60 s. */
+  settleMs?: number;
 }
 
 const log = (msg: string, data: Record<string, unknown> = {}): void => {
@@ -102,12 +106,33 @@ async function mcpCall(toolName: string, args: Record<string, unknown> = {}): Pr
 
 /**
  * Run the Myelin nightly pass — `myelin_suggest` + `myelin_sync` against the
- * live Connectome MCP, then (when enabled) an AnkiWeb sync. Exported so callers (a scheduler or unit tests)
+ * live Connectome MCP, between two AnkiWeb syncs when enabled. Exported so callers (a scheduler or unit tests)
  * can invoke it directly.
  */
 export async function runMyelinNightly(options: MyelinNightlyOptions = {}): Promise<void> {
   const ankiWebSync = options.ankiWebSync ?? ankiWebSyncEnabled();
+  const settleMs = options.settleMs ?? Number(process.env.MYELIN_ANKIWEB_SETTLE_MS ?? 60_000);
   log('myelin.nightly.start', { mcp_url: MCP_URL, suggest_limit: SUGGEST_LIMIT, ankiweb_sync: ankiWebSync });
+
+  const anki = ankiWebSync
+    ? options.anki ?? new AnkiClient({ url: process.env.MYELIN_ANKICONNECT_URL || undefined })
+    : undefined;
+  const syncAnkiWeb = async (phase: 'pull' | 'push'): Promise<void> => {
+    if (!anki) return;
+    try {
+      await anki.syncAnkiWeb();
+      log('myelin.nightly.ankiweb.accepted', { phase });
+    } catch (err) {
+      fail(`myelin.nightly.ankiweb.${phase}.failed`, err);
+    }
+  };
+
+  // First, pull reviews done on other devices so myelin_sync sees them tonight.
+  // AnkiConnect only acknowledges the request, so give the sync time to finish.
+  if (anki) {
+    await syncAnkiWeb('pull');
+    if (settleMs > 0) await new Promise((r) => setTimeout(r, settleMs));
+  }
 
   try {
     const res = await mcpCall('myelin_suggest', { limit: SUGGEST_LIMIT });
@@ -123,17 +148,8 @@ export async function runMyelinNightly(options: MyelinNightlyOptions = {}): Prom
     fail('myelin.nightly.sync.failed', err);
   }
 
-  // Last, so the cards added above go up in the same run. AnkiConnect only
-  // acknowledges the request; the sync finishes in the background.
-  if (ankiWebSync) {
-    try {
-      const anki = options.anki ?? new AnkiClient({ url: process.env.MYELIN_ANKICONNECT_URL || undefined });
-      await anki.syncAnkiWeb();
-      log('myelin.nightly.ankiweb.accepted');
-    } catch (err) {
-      fail('myelin.nightly.ankiweb.failed', err);
-    }
-  }
+  // Last, push the cards added above.
+  await syncAnkiWeb('push');
 
   log('myelin.nightly.done');
 }
