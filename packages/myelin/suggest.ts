@@ -58,6 +58,54 @@ export interface SuggestPassConfig {
   overFetch?: number;
   /** Deck names; the suggested deck receives every new card. Default: `decksUnder()`. */
   decks?: MyelinDecks;
+  /**
+   * Where suggestions may come from. Each entry is a vault path prefix
+   * (`wiki/`, matched against `metadata.source_file`, or `migrated_from` for
+   * older stores) or `source:<name>` (matched against `metadata.source`).
+   * Empty or unset: every un-carded semantic engram is eligible.
+   */
+  include?: readonly string[];
+  /** Same entry format as `include`; matching engrams are never suggested. */
+  exclude?: readonly string[];
+}
+
+/**
+ * Parse a comma-separated filter list (the `MYELIN_SUGGEST_INCLUDE` /
+ * `MYELIN_SUGGEST_EXCLUDE` format), e.g. `wiki/, zettelkasten/, source:papers`.
+ */
+export function parseSuggestFilter(spec: string | undefined): string[] {
+  return (spec ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+}
+
+/** SQL for one filter entry, with its bound parameter. */
+function filterClause(entry: string): { sql: string; param: string } {
+  if (entry.startsWith('source:')) {
+    return { sql: `json_extract(metadata, '$.source') = ?`, param: entry.slice('source:'.length).trim() };
+  }
+  const escaped = entry.replace(/[\\%_]/g, (c) => `\\${c}`);
+  return {
+    sql: `coalesce(json_extract(metadata, '$.source_file'), json_extract(metadata, '$.migrated_from'), '') LIKE ? ESCAPE '\\'`,
+    param: `${escaped}%`,
+  };
+}
+
+/** Build the WHERE fragment and parameters for include / exclude lists. */
+export function suggestFilterSql(
+  include: readonly string[] = [],
+  exclude: readonly string[] = [],
+): { sql: string; params: string[] } {
+  const parts: string[] = [];
+  const params: string[] = [];
+  if (include.length > 0) {
+    const clauses = include.map(filterClause);
+    parts.push(`(${clauses.map((c) => c.sql).join(' OR ')})`);
+    params.push(...clauses.map((c) => c.param));
+  }
+  for (const c of exclude.map(filterClause)) {
+    parts.push(`NOT (${c.sql})`);
+    params.push(c.param);
+  }
+  return { sql: parts.map((x) => `AND ${x}`).join(' '), params };
 }
 
 /**
@@ -92,7 +140,8 @@ export async function runSuggestPass(
   const overFetch = config.overFetch ?? 4;
   const deck = (config.decks ?? decksUnder()).suggested;
 
-  // 1. SQL: fetch candidates (already filtered by un-carded + nonzero salience).
+  // 1. SQL: fetch candidates (un-carded, nonzero salience, inside the source filter).
+  const filter = suggestFilterSql(config.include, config.exclude);
   const sqlRows = connectome.storage.sqlite.db
     .query(
       `SELECT id, salience_score, retrieval_count, tags
@@ -100,10 +149,11 @@ export async function runSuggestPass(
         WHERE type = 'semantic'
           AND (json_extract(metadata, '$.myelin_card') IS NULL)
           AND salience_score > 0
+          ${filter.sql}
         ORDER BY (salience_score * (retrieval_count + 1)) DESC
         LIMIT ?`,
     )
-    .all(limit * overFetch) as Array<{
+    .all(...filter.params, limit * overFetch) as Array<{
       id: string;
       salience_score: number;
       retrieval_count: number;

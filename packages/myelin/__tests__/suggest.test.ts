@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Connectome, createBaseEngram } from '@connectome';
 import { AnkiClient, type CreateNoteFields } from '../anki-client';
-import { rankSuggestions, runSuggestPass, type SuggestRow } from '../suggest';
+import { parseSuggestFilter, rankSuggestions, runSuggestPass, type SuggestRow } from '../suggest';
 import { decksUnder } from '../card';
 
 const DECK_SUGGESTED = decksUnder().suggested;
@@ -183,5 +183,35 @@ describe('runSuggestPass (orchestrator)', () => {
     // hi-1 / hi-2 / tagged are now annotated; lo-1 and lo-2 remain
     // (both have salience > 0). Order is by score descending.
     expect(ids).toEqual(['lo-1', 'lo-2']);
+  });
+});
+
+describe('runSuggestPass source filter', () => {
+  const withMeta = (id: string, salience: number, metadata: Record<string, unknown>): Engram => {
+    const e = semantic(id, salience, 1000);
+    e.metadata = metadata;
+    return e;
+  };
+
+  test('include keeps only matching paths and sources; exclude removes; LIKE wildcards are literal', async () => {
+    await connectome.storage.writeEngram(withMeta('f-wiki', 0.8, { source: 'vault', source_file: 'wiki/neuro/a.md' }));
+    await connectome.storage.writeEngram(withMeta('f-legacy', 0.7, { migrated_from: 'wiki/b.md' }));
+    await connectome.storage.writeEngram(withMeta('f-log', 0.99, { source: 'vault', source_file: '4-archives/conversations/x.md' }));
+    await connectome.storage.writeEngram(withMeta('f-paper', 0.6, { source: 'papers' }));
+    await connectome.storage.writeEngram(withMeta('f-draft', 0.95, { source: 'vault', source_file: 'wiki/_drafts/c.md' }));
+    await connectome.storage.writeEngram(withMeta('f-underscore', 0.97, { source: 'vault', source_file: 'wikiXnot/d.md' }));
+
+    const result = await runSuggestPass(connectome, anki, {
+      limit: 10,
+      include: ['wiki/', 'source:papers'],
+      exclude: ['wiki/_drafts/'],
+    });
+    const ids = result.candidates.map((c) => c.engram_id).sort();
+    expect(ids).toEqual(['f-legacy', 'f-paper', 'f-wiki']);
+  });
+
+  test('parseSuggestFilter splits and trims', () => {
+    expect(parseSuggestFilter(' wiki/ , zettelkasten/,, source:papers ')).toEqual(['wiki/', 'zettelkasten/', 'source:papers']);
+    expect(parseSuggestFilter(undefined)).toEqual([]);
   });
 });

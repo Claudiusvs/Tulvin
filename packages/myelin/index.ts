@@ -33,6 +33,7 @@ export {
 export { createMyelinToolProvider, type MyelinToolProviderConfig } from './tools';
 
 export {
+  parseSuggestFilter,
   rankSuggestions,
   runSuggestPass,
   type SuggestRow,

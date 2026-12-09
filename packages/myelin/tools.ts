@@ -37,6 +37,10 @@ export interface MyelinToolProviderConfig {
    * Parse `MYELIN_TOPIC_DECKS` with `parseTopicDecks`.
    */
   topicDecks?: Record<string, string>;
+  /** Where myelin_suggest may draw from (`SuggestPassConfig.include`); see `parseSuggestFilter`. */
+  suggestInclude?: readonly string[];
+  /** Never suggest from these (`SuggestPassConfig.exclude`). */
+  suggestExclude?: readonly string[];
   /**
    * The `source` name that routes engrams to the Papers deck instead of Notes.
    * Defaults to `DEFAULT_PAPERS_SOURCE` (`"papers"`). Override with
@@ -273,7 +277,12 @@ export function createMyelinToolProvider(config: MyelinToolProviderConfig = {}):
       },
       async (args) => {
         try {
-          const result = await runSuggestPass(connectome, anki, { limit: args.limit, decks });
+          const result = await runSuggestPass(connectome, anki, {
+            limit: args.limit,
+            decks,
+            include: config.suggestInclude,
+            exclude: config.suggestExclude,
+          });
           return ok(result);
         } catch (err) {
           return ok({
