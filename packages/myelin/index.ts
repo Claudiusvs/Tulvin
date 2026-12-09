@@ -22,6 +22,8 @@ export {
   deckForEngram,
   decksUnder,
   allDecks,
+  parseTopicDecks,
+  resolveDeck,
   DEFAULT_DECK_PARENT,
   DEFAULT_PAPERS_SOURCE,
   type CardFields,

@@ -82,7 +82,7 @@ export class AnkiClient {
    * via the thrown path).
    */
   async createNote(deck: string, fields: CreateNoteFields, tags: string[] = []): Promise<number> {
-    return this.invoke<number>('addNote', {
+    const noteId = await this.invoke<number>('addNote', {
       note: {
         deckName: deck,
         modelName: this.defaultModel,
@@ -91,6 +91,12 @@ export class AnkiClient {
         options: { allowDuplicate: false },
       },
     });
+    // Older AnkiConnect releases set the deck through the note type, which
+    // current Anki ignores, so the card lands in Default. Move it explicitly;
+    // with a correct AnkiConnect the move changes nothing.
+    const cards = await this.invoke<number[]>('findCards', { query: `nid:${noteId}` });
+    await this.changeDeck(cards, deck);
+    return noteId;
   }
 
   /** Find note ids matching Anki's standard search syntax (e.g. `deck:"Connectome::Notes"`). */

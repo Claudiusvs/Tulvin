@@ -6,7 +6,7 @@
 
 import { describe, expect, test } from 'bun:test';
 import { createBaseEngram } from '@connectome';
-import { cardFieldsFromEngram, deckForEngram, decksUnder, allDecks } from '../card';
+import { cardFieldsFromEngram, deckForEngram, decksUnder, allDecks, parseTopicDecks, resolveDeck } from '../card';
 import type { Engram, SourceProvenance } from '@connectome';
 
 const PROV: SourceProvenance = { kind: 'document', ref: 't', time: 0, method: 't' };
@@ -50,6 +50,43 @@ describe('deckForEngram', () => {
 
   test('a blank parent falls back to the default', () => {
     expect(decksUnder('  ')).toEqual(decks);
+  });
+
+  test('a topic tag routes to its topic deck, ahead of the papers source', () => {
+    const topical = decksUnder('Gotham', { neuroscience: 'Neuroscience', Vocab: 'Vocabulary' });
+    const tagged = (tags: string[], source?: string) => ({ ...semantic('t', 'a', 'b', 'c', source), tags });
+    expect(deckForEngram(tagged(['misc', 'Neuroscience']), topical)).toBe('Gotham::Neuroscience');
+    expect(deckForEngram(tagged(['#vocab']), topical)).toBe('Gotham::Vocabulary');
+    expect(deckForEngram(tagged(['neuroscience'], 'papers'), topical)).toBe('Gotham::Neuroscience');
+    expect(deckForEngram(tagged(['other'], 'papers'), topical)).toBe('Gotham::Papers');
+    expect(deckForEngram(tagged([]), topical)).toBe('Gotham::Notes');
+  });
+
+  test('allDecks lists topic decks between Papers and Suggested', () => {
+    const topical = decksUnder('Gotham', { vocab: 'Vocabulary', neuro: 'Neuroscience', neuroscience: 'Neuroscience' });
+    expect(allDecks(topical)).toEqual([
+      'Gotham::Notes', 'Gotham::Papers', 'Gotham::Neuroscience', 'Gotham::Vocabulary', 'Gotham::Suggested',
+    ]);
+  });
+});
+
+describe('parseTopicDecks', () => {
+  test('reads tag=deck pairs and skips malformed entries', () => {
+    expect(parseTopicDecks(' neuroscience=Neuroscience, #Vocab = Vocabulary ,broken,=x, y= ')).toEqual({
+      neuroscience: 'Neuroscience',
+      vocab: 'Vocabulary',
+    });
+    expect(parseTopicDecks(undefined)).toEqual({});
+  });
+});
+
+describe('resolveDeck', () => {
+  const d = decksUnder('Gotham');
+  test('bare names go under the parent; full names under it are kept', () => {
+    expect(resolveDeck('Vocabulary', d)).toBe('Gotham::Vocabulary');
+    expect(resolveDeck('Gotham::Neuroscience::Memory', d)).toBe('Gotham::Neuroscience::Memory');
+    expect(resolveDeck('Other::X', d)).toBe('Gotham::Other::X');
+    expect(resolveDeck('  ', d)).toBe('Gotham::Notes');
   });
 });
 

@@ -48,6 +48,14 @@ describe('AnkiClient', () => {
     expect(calls[0].body.action).toBe('sync');
   });
 
+  test('createNote moves the new card into its deck', async () => {
+    const calls = stubFetch((b) => ({ addNote: { result: 7, error: null }, findCards: { result: [70, 71], error: null }, changeDeck: { result: null, error: null } } as Record<string, unknown>)[b.action]);
+    expect(await new AnkiClient().createNote('Gotham::Vocabulary', { Front: 'q', Back: 'a' })).toBe(7);
+    expect(calls.map((c) => c.body.action)).toEqual(['addNote', 'findCards', 'changeDeck']);
+    expect(calls[1].body.params).toEqual({ query: 'nid:7' });
+    expect(calls[2].body.params).toEqual({ cards: [70, 71], deck: 'Gotham::Vocabulary' });
+  });
+
   test('surfaces AnkiConnect errors as thrown Errors', async () => {
     stubFetch(() => ({ result: null, error: 'cannot create note because it is a duplicate' }));
     await expect(new AnkiClient().createNote('D', { Front: 'q', Back: 'a' })).rejects.toThrow('duplicate');

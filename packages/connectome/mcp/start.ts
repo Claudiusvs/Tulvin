@@ -101,13 +101,14 @@ async function main(): Promise<void> {
   // providers Cortex may already have contributed.
 
   if (process.env.MYELIN_ENABLED === 'on') {
-    const { createMyelinToolProvider, DEFAULT_ANKICONNECT_URL } = await import('../../myelin');
+    const { createMyelinToolProvider, DEFAULT_ANKICONNECT_URL, parseTopicDecks } = await import('../../myelin');
     const ankiUrl = process.env.MYELIN_ANKICONNECT_URL || DEFAULT_ANKICONNECT_URL;
     toolProviders.push(
       createMyelinToolProvider({
         ankiUrl,
         deckParent: process.env.MYELIN_DECK_PARENT || undefined,
         papersSource: process.env.MYELIN_PAPERS_SOURCE || undefined,
+        topicDecks: parseTopicDecks(process.env.MYELIN_TOPIC_DECKS),
       }),
     );
     log('connectome.plugin_ready', { plugin: 'myelin', ankiUrl });

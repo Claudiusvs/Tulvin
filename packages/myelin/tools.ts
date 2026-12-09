@@ -16,7 +16,7 @@
 import { z } from 'zod';
 import type { Connectome, ToolProvider } from '@connectome';
 import { AnkiClient, DEFAULT_ANKICONNECT_URL } from './anki-client';
-import { cardFieldsFromEngram, deckForEngram, decksUnder, allDecks, DEFAULT_PAPERS_SOURCE, type MyelinDecks } from './card';
+import { cardFieldsFromEngram, deckForEngram, decksUnder, allDecks, resolveDeck, DEFAULT_PAPERS_SOURCE, type MyelinDecks } from './card';
 import { runSuggestPass } from './suggest';
 import { runSyncPass } from './sync';
 
@@ -30,8 +30,13 @@ export interface MyelinToolProviderConfig {
   ankiUrl?: string;
   /** Inject an `AnkiClient` (tests pass a mock to avoid live Anki calls). */
   anki?: AnkiClient;
-  /** Parent deck for the Notes / Papers / Suggested decks. Default `Connectome`. */
+  /** Parent deck for the Notes / Papers / topic / Suggested decks. Default `Connectome`. */
   deckParent?: string;
+  /**
+   * Engram tag → topic deck name under the parent, e.g. `{ neuroscience: 'Neuroscience' }`.
+   * Parse `MYELIN_TOPIC_DECKS` with `parseTopicDecks`.
+   */
+  topicDecks?: Record<string, string>;
   /**
    * The `source` name that routes engrams to the Papers deck instead of Notes.
    * Defaults to `DEFAULT_PAPERS_SOURCE` (`"papers"`). Override with
@@ -43,7 +48,7 @@ export interface MyelinToolProviderConfig {
 export function createMyelinToolProvider(config: MyelinToolProviderConfig = {}): ToolProvider {
   const ankiUrl = config.ankiUrl ?? DEFAULT_ANKICONNECT_URL;
   const anki = config.anki ?? new AnkiClient({ url: ankiUrl });
-  const decks: MyelinDecks = decksUnder(config.deckParent);
+  const decks: MyelinDecks = decksUnder(config.deckParent, config.topicDecks);
   const papersSource = config.papersSource ?? DEFAULT_PAPERS_SOURCE;
 
   return (server, connectome) => {
@@ -51,7 +56,7 @@ export function createMyelinToolProvider(config: MyelinToolProviderConfig = {}):
       'myelin_status',
       {
         description:
-          'Myelin status: AnkiConnect health and card counts per deck (Notes / Papers / Suggested).',
+          'Myelin status: AnkiConnect health and card counts per deck (Notes / Papers / topic decks / Suggested).',
         inputSchema: {},
       },
       async () => {
@@ -82,9 +87,10 @@ export function createMyelinToolProvider(config: MyelinToolProviderConfig = {}):
       'myelin_enrol',
       {
         description:
-          'Enrol an engram for spaced-repetition review: creates an Anki card in its deck (Papers for engrams whose source is papers, Notes otherwise), annotates the source engram with `metadata.myelin_card`, and initialises substrate `review_state`. Idempotent: already-enrolled engrams are reported, not re-carded.',
+          'Enrol an engram for spaced-repetition review: creates an Anki card in its deck (a topic deck when one of its tags names one, Papers for engrams whose source is papers, Notes otherwise; or the `deck` you pass, e.g. "Vocabulary", placed under the parent deck), annotates the source engram with `metadata.myelin_card`, and initialises substrate `review_state`. Idempotent: already-enrolled engrams are reported, not re-carded.',
         inputSchema: {
           engram_id: z.string(),
+          deck: z.string().optional(),
           front: z.string().optional(),
           back: z.string().optional(),
           algorithm: z.enum(['sm2', 'fsrs', 'leitner']).optional(),
@@ -105,7 +111,7 @@ export function createMyelinToolProvider(config: MyelinToolProviderConfig = {}):
           });
         }
 
-        const deck = deckForEngram(engram, decks, papersSource);
+        const deck = args.deck ? resolveDeck(args.deck, decks) : deckForEngram(engram, decks, papersSource);
         const fields = cardFieldsFromEngram(engram, args.front, args.back);
 
         try {
@@ -159,7 +165,7 @@ export function createMyelinToolProvider(config: MyelinToolProviderConfig = {}):
       'myelin_promote',
       {
         description:
-          'Promote a suggested card out of the Suggested quarantine deck into its main deck (Notes or Papers). Identify the card by `anki_note_id` OR by `engram_id`. Anki-moves the cards via `changeDeck` and updates the engram annotation to provenance: `manual`.',
+          'Promote a suggested card out of the Suggested quarantine deck into its main deck (its topic deck, Papers or Notes). Identify the card by `anki_note_id` OR by `engram_id`. Anki-moves the cards via `changeDeck` and updates the engram annotation to provenance: `manual`.',
         inputSchema: {
           anki_note_id: z.number().int().optional(),
           engram_id: z.string().optional(),
