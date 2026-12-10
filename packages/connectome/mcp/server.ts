@@ -8,11 +8,32 @@
  * Uses @modelcontextprotocol/server 2.5.0 createMcpHandler() which natively handles
  * both eras. The factory is called once per HTTP request and returns a fresh McpServer.
  *
- * Host/Origin validation per MCP spec security guidance:
- * - localhost-class hosts always allowed
- * - optional publicHost for the deployment's configured public endpoint
+ * Host/Origin validation — per MCP spec §security:
+ *
+ *   DNS rebinding requires a browser. Browsers always send an Origin header on
+ *   cross-origin requests. Server-to-server callers (Wayne Manor → Connectome via
+ *   Docker hostname, Mac Claude Code → Connectome via tailnet) never send Origin and
+ *   are not rebinding targets. Therefore:
+ *
+ *   - Origin validation is ALWAYS applied when an Origin header is present.
+ *     This is the primary browser-side protection.
+ *
+ *   - Host validation is applied ONLY when an explicit allowlist is configured
+ *     (config.allowedHosts / env CONNECTOME_ALLOWED_HOSTS, or config.publicHost).
+ *     Without an explicit allowlist the tailnet/static-token listener accepts any
+ *     Host on bearer-authenticated requests — the bearer token is the security
+ *     boundary for server-to-server callers. With an explicit list, only those
+ *     hosts plus localhost-class addresses are accepted.
  *
  * OAuthError instances are caught and converted to 401 (not 500).
+ *
+ * allowTool header hardening:
+ *   The x-connectome-request-id header is Connectome-internal. Any client-supplied
+ *   copy is stripped before dispatch in both handler() and handleAuthenticated() so
+ *   a caller can never point the factory at another request's allowTool map entry.
+ *   The factory fails closed (no tools registered) when the header is present but
+ *   the map has no matching entry — this guards against any unexpected path where
+ *   the header survives to the factory without a valid map entry.
  */
 
 import {
@@ -35,8 +56,9 @@ import { autoAnnotate, TOOL_ANNOTATIONS } from './tool-annotations';
 /**
  * Per-request context from an outer layer (the OAuth public listener): who is
  * calling, and which tools they may see. Tools read the caller from
- * `extra.http?.authInfo` (v2 SDK location); tools the filter rejects are never registered on the
- * request's server, so they are absent from tools/list and cannot be called.
+ * `extra.http?.authInfo` (v2 SDK location); tools the filter rejects are never
+ * registered on the request's server, so they are absent from tools/list and
+ * cannot be called.
  */
 export interface McpRequestContext {
   authInfo?: AuthInfo;
@@ -72,10 +94,20 @@ export interface ConnectomeMcpServerConfig {
   instructions?: string;
   /**
    * Hostname of the public endpoint (e.g. "connectome.example.com") for
-   * Host / Origin validation. When omitted, only localhost-class hosts are
-   * accepted.
+   * Origin and Host validation on the public OAuth listener.
    */
   publicHost?: string;
+  /**
+   * Additional hostnames to accept on the tailnet/static-token listener, beyond
+   * localhost-class addresses. When this list is empty AND publicHost is not set,
+   * Host validation is skipped for bearer-authenticated requests (Origin is still
+   * checked when present). Set via env CONNECTOME_ALLOWED_HOSTS (comma-separated).
+   *
+   * Example VPS Docker callers that need this only if strict Host validation is
+   * wanted: "connectome", "connectome:8766". Without this list, those callers
+   * already work because Host validation is opt-in.
+   */
+  allowedHosts?: string[];
 }
 
 export interface ConnectomeMcpHandle {
@@ -106,9 +138,21 @@ export interface ConnectomeMcpHandle {
  * original Request therefore returns undefined in the factory. We inject a unique
  * per-request ID as a custom header before dispatch; since clone() copies headers,
  * the factory can read the same header from the clone and look up this Map.
+ *
+ * Security: x-connectome-request-id is stripped from any client-supplied request
+ * before we inject our own, so a caller can never forge this header to gain another
+ * request's tool scope.
  */
 const _allowToolMap = new Map<string, (name: string) => boolean>();
 const ALLOW_TOOL_HEADER = 'x-connectome-request-id';
+
+/** Strip the internal allowTool header from a client-supplied request. */
+function stripAllowToolHeader(request: Request): Request {
+  if (!request.headers.has(ALLOW_TOOL_HEADER)) return request;
+  const headers = new Headers(request.headers);
+  headers.delete(ALLOW_TOOL_HEADER);
+  return new Request(request, { headers });
+}
 
 /**
  * Build a Connectome MCP server bound to the given Connectome instance.
@@ -121,9 +165,22 @@ const ALLOW_TOOL_HEADER = 'x-connectome-request-id';
 export async function createConnectomeMcpServer(connectome: Connectome, config: ConnectomeMcpServerConfig = {}): Promise<ConnectomeMcpHandle> {
   const log = config.log ?? defaultLogger;
 
-  // Host/Origin allowlists — localhost always allowed; publicHost added when configured.
-  const allowedHosts = [...localhostAllowedHostnames(), ...(config.publicHost ? [config.publicHost] : [])];
-  const allowedOrigins = [...localhostAllowedOrigins(), ...(config.publicHost ? [`https://${config.publicHost}`] : [])];
+  // Origin allowlist: always enforced when Origin header is present.
+  const allowedOrigins = [
+    ...localhostAllowedOrigins(),
+    ...(config.publicHost ? [`https://${config.publicHost}`] : []),
+  ];
+
+  // Host allowlist: only enforced when an explicit list is configured.
+  // Without publicHost or allowedHosts the tailnet listener skips Host validation
+  // so Docker hostnames (connectome:8766) and tailnet IPs work without configuration.
+  const extraHosts = config.allowedHosts ?? [];
+  const strictHostNames = [
+    ...localhostAllowedHostnames(),
+    ...(config.publicHost ? [config.publicHost] : []),
+    ...extraHosts,
+  ];
+  const strictHostValidation = extraHosts.length > 0 || !!config.publicHost;
 
   const mcpHandler = createMcpHandler(({ authInfo, requestInfo }: SdkMcpRequestContext) => {
     // Retrieve per-request allowTool via the custom header the SDK clones.
@@ -131,42 +188,77 @@ export async function createConnectomeMcpServer(connectome: Connectome, config: 
     // request.clone() before passing `requestInfo` to this factory; the clone is
     // a different object. The header is preserved by clone(), so a string-keyed
     // Map survives the indirection.
-    const reqId = requestInfo?.headers.get(ALLOW_TOOL_HEADER);
-    const allowTool = reqId ? _allowToolMap.get(reqId) : undefined;
+    //
+    // Security: handler() always strips the header from client-supplied requests
+    // before dispatch, so this header is only present when handleAuthenticated()
+    // injected it. If present but missing from the map (unexpected), fail CLOSED:
+    // return a server with no tools rather than granting all tools.
+    const reqId = requestInfo?.headers.get(ALLOW_TOOL_HEADER) ?? null;
 
     const server = new McpServer(SERVER_INFO, config.instructions ? { instructions: config.instructions } : undefined);
-    // filteredServer skips registrations for disallowed tools; autoAnnotate injects
-    // title + annotations + _meta from the central TOOL_ANNOTATIONS table.
-    const target0 = allowTool ? filteredServer(server, allowTool) : server;
-    const target = autoAnnotate(target0, TOOL_ANNOTATIONS);
 
+    if (reqId !== null) {
+      // Header present: this request came through handleAuthenticated().
+      const allowTool = _allowToolMap.get(reqId);
+      if (!allowTool) {
+        // Map entry missing — fail CLOSED: return server with no tools registered.
+        // This guards against any unexpected path where the header survives to the
+        // factory without a valid map entry (e.g. if the finally block fires too
+        // early due to a future refactor).
+        log({ ts: Date.now(), level: 'error', msg: 'mcp.factory_fail_closed', reqId });
+        return server;
+      }
+      // filteredServer skips registrations for disallowed tools; autoAnnotate injects
+      // title + annotations + _meta from the central TOOL_ANNOTATIONS table.
+      const target0 = filteredServer(server, allowTool);
+      const target = autoAnnotate(target0, TOOL_ANNOTATIONS);
+      registerAllTools(target, connectome);
+      for (const provider of config.toolProviders ?? []) {
+        try { provider(target, connectome); } catch (err) {
+          console.warn(`[connectome/mcp] tool provider failed — skipped: ${(err as Error).message}`);
+        }
+      }
+      return server;
+    }
+
+    // No header: static-token / unauthenticated path — register all tools.
+    const target = autoAnnotate(server, TOOL_ANNOTATIONS);
     registerAllTools(target, connectome);
-
     for (const provider of config.toolProviders ?? []) {
-      try {
-        provider(target, connectome);
-      } catch (err) {
+      try { provider(target, connectome); } catch (err) {
         console.warn(`[connectome/mcp] tool provider failed — skipped: ${(err as Error).message}`);
       }
     }
-
     return server;
   });
 
-  /** Check Host and Origin headers; returns a Response on rejection, undefined on pass. */
+  /**
+   * Check Host and Origin headers for the tailnet/static-token listener.
+   *
+   * Per MCP spec §security:
+   *   - Origin is ALWAYS validated when present (primary DNS-rebinding defense).
+   *     Browsers always send Origin on cross-origin requests.
+   *   - Host is validated ONLY when strictHostValidation is true (opt-in).
+   *     Server-to-server callers like Wayne Manor (connectome:8766) or tailnet IPs
+   *     never send Origin and are not rebinding targets; bearer token is sufficient.
+   */
   const checkHostOrigin = (request: Request): Response | undefined => {
-    // If the Host header is absent (common in in-process / test-harness calls where the
-    // Request is constructed programmatically without an explicit Host), fall back to the
-    // URL's hostname. Browsers always send Host; absence implies a non-browser caller.
+    // Always check Origin when present — primary DNS-rebinding defense.
+    const originRejected = originValidationResponse(request, allowedOrigins);
+    if (originRejected) return originRejected;
+
+    // Host validation is opt-in: skip unless an explicit allowlist is configured.
+    if (!strictHostValidation) return undefined;
+
+    // With strict host validation: absent Host header → check URL hostname.
+    // Browsers always send Host; absence implies a non-browser (in-process) caller.
     if (!request.headers.get('host')) {
       try {
         const hostname = new URL(request.url).hostname;
-        if (allowedHosts.includes(hostname)) return undefined;
+        if (strictHostNames.includes(hostname)) return undefined;
       } catch { /* fall through to SDK validation */ }
     }
-    const hostRejected = hostHeaderValidationResponse(request, allowedHosts);
-    if (hostRejected) return hostRejected;
-    return originValidationResponse(request, allowedOrigins);
+    return hostHeaderValidationResponse(request, strictHostNames);
   };
 
   const handler = async (request: Request): Promise<Response> => {
@@ -187,7 +279,10 @@ export async function createConnectomeMcpServer(connectome: Connectome, config: 
       return auth.response!;
     }
 
-    return _dispatch(request, requestId, startTs, undefined);
+    // Strip any client-supplied x-connectome-request-id before dispatch.
+    // A malicious caller must not be able to point the factory at another
+    // request's allowTool map entry.
+    return _dispatch(stripAllowToolHeader(request), requestId, startTs, undefined);
   };
 
   const handleAuthenticated = async (request: Request, ctx: McpRequestContext): Promise<Response> => {
@@ -198,13 +293,14 @@ export async function createConnectomeMcpServer(connectome: Connectome, config: 
     // outer layer (e.g., the OAuth public listener) which is responsible for host security.
     // DNS-rebinding protection for the direct static-token path lives in handler() above.
 
-    // Inject a unique request ID as a header so the factory can retrieve allowTool
-    // even after the SDK clones the Request internally (clone preserves headers).
-    let dispatchRequest = request;
+    // Strip any client-supplied x-connectome-request-id BEFORE injecting our own.
+    // This ensures the factory always reads the UUID we set, never one the client
+    // may have pre-injected to try to alias another request's allowTool entry.
+    let dispatchRequest = stripAllowToolHeader(request);
     if (ctx.allowTool) {
       _allowToolMap.set(requestId, ctx.allowTool);
-      dispatchRequest = new Request(request, {
-        headers: new Headers({ ...Object.fromEntries(request.headers), [ALLOW_TOOL_HEADER]: requestId }),
+      dispatchRequest = new Request(dispatchRequest, {
+        headers: new Headers({ ...Object.fromEntries(dispatchRequest.headers), [ALLOW_TOOL_HEADER]: requestId }),
       });
     }
     try {
@@ -224,7 +320,7 @@ export async function createConnectomeMcpServer(connectome: Connectome, config: 
       const latency = Date.now() - startTs;
       // OAuthError → 401 (spec says invalid tokens must yield 401, not 500)
       if (err instanceof OAuthError) {
-        log({ ts: Date.now(), level: 'warn', requestId, msg: 'mcp.oauth_error', code: err.code, latency_ms: latency });
+        log({ ts: Date.now(), level: 'warn', requestId, msg: 'mcp.oauth_error', code: (err as any).code, latency_ms: latency });
         return new Response(
           JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message: err.message }, id: null }),
           { status: 401, headers: { 'content-type': 'application/json' } },

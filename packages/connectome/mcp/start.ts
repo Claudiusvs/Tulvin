@@ -169,10 +169,35 @@ async function main(): Promise<void> {
     log('connectome.plugin_ready', { plugin: 'probe', http: !!probe.key, marker: !!probe.marker });
   }
 
+  // allowedHosts: an optional explicit Host allowlist for the tailnet listener.
+  // Without this list, Host validation is skipped for bearer-authenticated
+  // requests (Origin is always checked when present — primary DNS-rebinding
+  // defence). Docker callers like connectome:8766 and tailnet IPs work without
+  // any configuration because they never send an Origin header.
+  //
+  // Set CONNECTOME_ALLOWED_HOSTS=connectome,connectome:8766 to enable strict
+  // Host validation. Only hosts in this list (plus localhost-class and publicHost)
+  // will be accepted.
+  //
+  // === Thalamus migration note (private instance — do NOT edit tulvin-bruce) ===
+  // After the pin moves from tulvin-bruce to this package, thalamus/index.ts
+  // (line 310) constructs the server as:
+  //   createConnectomeMcpServer(connectome, { toolProviders, stateless, instructions })
+  // It MUST add:
+  //   auth: { token: process.env.CONNECTOME_MCP_TOKEN,
+  //            disabled: process.env.CONNECTOME_MCP_AUTH_DISABLED === 'true' }
+  // And optionally, if strict Host validation is desired on the VPS:
+  //   allowedHosts: (process.env.CONNECTOME_ALLOWED_HOSTS ?? '').split(',').filter(Boolean)
+  // Without auth, the tailnet listener accepts all requests (open to any process
+  // on the Docker network). Without allowedHosts, Docker/tailnet callers still
+  // work (host validation is opt-in for bearer-authenticated requests).
+  const allowedHosts = (process.env.CONNECTOME_ALLOWED_HOSTS ?? '').split(',').filter(Boolean);
+
   const mcp = await createConnectomeMcpServer(connectome, {
     instructions: probe?.marker,
     auth: { token, disabled: authDisabled },
     toolProviders,
+    ...(allowedHosts.length > 0 ? { allowedHosts } : {}),
   });
 
   const server = Bun.serve({ port, hostname, fetch: mcp.handler, idleTimeout: 255 });
