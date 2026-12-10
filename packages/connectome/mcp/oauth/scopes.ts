@@ -36,6 +36,7 @@ export const SCOPE_DESCRIPTIONS: Record<Scope, string> = {
 const RULES: Array<[RegExp, Scope]> = [
   // Identity
   [/^load_identity$/, 'identity:read'],
+  [/^plugin_probe$/, 'identity:read'],
 
   // Writes
   [/^remember$/, 'memory:write'],

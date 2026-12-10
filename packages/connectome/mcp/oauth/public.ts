@@ -22,6 +22,7 @@ import { ResourceServer } from './resource';
 import { AuthorizationServer, json, type AuthServerDeps } from './authserver';
 import { createAuditSink, RateLimiter, type AuditSink } from './audit';
 import { scopeForRpc, scopeForTool, type Scope } from './scopes';
+import { handleProbeHttp, type ProbeConfig } from '../probe';
 
 export interface PublicListener {
   fetch: (request: Request, server?: { requestIP?: (r: Request) => { address: string } | null }) => Promise<Response>;
@@ -39,6 +40,8 @@ export interface PublicListenerOptions {
   /** The static tailnet token, only so its use here can be named in the audit log. */
   staticToken?: string;
   authServerDeps?: Partial<AuthServerDeps>;
+  /** Plugin probe (diagnostic): enables POST /probe when it has a key. */
+  probe?: ProbeConfig | null;
   now?: () => number;
 }
 
@@ -77,6 +80,11 @@ export function createPublicListener(opts: PublicListenerOptions): PublicListene
     }
 
     if (path === '/mcp') return serveMcp(request, ip);
+
+    if (path === '/probe' && opts.probe?.key) {
+      if (!asLimiter.take(`probe:${ip}`, now())) return new Response('Too Many Requests', { status: 429 });
+      return handleProbeHttp(request, opts.probe, ip);
+    }
 
     if (path === '/.well-known/oauth-authorization-server' || path === '/authorize' || path === '/token' || path === '/register' || path === '/revoke' || path.startsWith('/oauth/')) {
       if (path !== '/.well-known/oauth-authorization-server' && !asLimiter.take(`as:${ip}`, now())) {

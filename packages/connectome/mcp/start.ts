@@ -38,6 +38,7 @@ import { identityFromEnv } from '../../soma/identity';
 import { createIdentityToolProvider } from './identity-tools';
 import { oauthConfigFromEnv } from './oauth/config';
 import { createPublicListener } from './oauth/public';
+import { createProbeToolProvider, probeConfigFromEnv } from './probe';
 
 const log = (msg: string, extra: Record<string, unknown> = {}) =>
   console.log(JSON.stringify({ ts: Date.now(), level: 'info', msg, ...extra }));
@@ -161,7 +162,15 @@ async function main(): Promise<void> {
   );
   log('connectome.plugin_ready', { plugin: 'identity', principal: identity?.principalName ?? null });
 
+  // Optional diagnostic: the plugin probe (CONNECTOME_PROBE=on).
+  const probe = probeConfigFromEnv();
+  if (probe) {
+    toolProviders.push(createProbeToolProvider(probe));
+    log('connectome.plugin_ready', { plugin: 'probe', http: !!probe.key, marker: !!probe.marker });
+  }
+
   const mcp = await createConnectomeMcpServer(connectome, {
+    instructions: probe?.marker,
     auth: { token, disabled: authDisabled },
     toolProviders,
   });
@@ -174,7 +183,7 @@ async function main(): Promise<void> {
   let publicServer: ReturnType<typeof Bun.serve> | null = null;
   let publicListener: ReturnType<typeof createPublicListener> | null = null;
   if (oauth) {
-    publicListener = createPublicListener({ config: oauth, mcp, staticToken: token });
+    publicListener = createPublicListener({ config: oauth, mcp, staticToken: token, probe });
     const pub = publicListener;
     publicServer = Bun.serve({
       port: Number(process.env.CONNECTOME_PUBLIC_PORT ?? 8767),

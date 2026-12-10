@@ -54,6 +54,8 @@ export interface ConnectomeMcpServerConfig {
    * logged + skipped (failure isolation).
    */
   toolProviders?: ToolProvider[];
+  /** Server instructions sent to clients in the initialize result. */
+  instructions?: string;
 }
 
 export interface ConnectomeMcpHandle {
@@ -128,7 +130,7 @@ export async function createConnectomeMcpServer(connectome: Connectome, config: 
       // build is cheap; the transport's stateless flag short-circuits
       // session generation. ~5-15ms per request — acceptable overhead given
       // the SDK requires it.
-      entry = await buildPair(connectome, undefined, undefined, config.toolProviders, ctx.allowTool);
+      entry = await buildPair(connectome, undefined, undefined, config.toolProviders, ctx.allowTool, config.instructions);
     } else {
       const sessionId = request.headers.get('mcp-session-id');
       const existing = sessionId ? sessions.get(sessionId) : null;
@@ -138,7 +140,7 @@ export async function createConnectomeMcpServer(connectome: Connectome, config: 
         // No session yet — assume this is an `initialize`. Build a fresh
         // pair; the transport's onsessioninitialized callback registers
         // the new session id against the map.
-        entry = await buildPair(connectome, sessions, undefined, config.toolProviders);
+        entry = await buildPair(connectome, sessions, undefined, config.toolProviders, undefined, config.instructions);
       }
     }
 
@@ -194,8 +196,9 @@ async function buildPair(
   presetSessionId: string | undefined,
   toolProviders: ToolProvider[] = [],
   allowTool?: (name: string) => boolean,
+  instructions?: string,
 ): Promise<SessionEntry> {
-  const server = new McpServer(SERVER_INFO);
+  const server = new McpServer(SERVER_INFO, instructions ? { instructions } : undefined);
   const target = allowTool ? filteredServer(server, allowTool) : server;
   registerAllTools(target, connectome);
   // Plugin-contributed tools. Invoked after the built-in tools; a
