@@ -170,57 +170,55 @@ The tools only read repositories listed in `CONNECTOME_CODE_REPOS`.
 ## Claude plugin
 
 This repository is also a Claude plugin marketplace. The `tulvin` plugin brings your
-assistant's identity and memory to every Claude surface: Claude Code, Cowork, and the
-Claude apps on the web, desktop and phone.
+assistant's identity and memory to every Claude surface: Claude Code and the Claude apps on
+the web, desktop and phone. It works through your own Connectome server, which you connect once.
 
-```text
-/plugin marketplace add Claudiusvs/Tulvin
-/plugin install tulvin@tulvin
-```
+1. **Connect your server.** In Claude, open Settings → Connectors → Add custom connector and
+   enter your server's public MCP address (an https URL ending in `/mcp`; see
+   [Connect the Claude apps](#connect-the-claude-apps-chatgpt-and-other-remote-clients)). Sign in
+   through the server's OAuth page. The connector is on your account, so it reaches every device.
+2. **Install the plugin.** In the Claude apps, add the marketplace `Claudiusvs/Tulvin` on the
+   Plugins page. In Claude Code:
 
-Or in one step on Claude Code 2.1.275 or later:
+   ```text
+   /plugin marketplace add Claudiusvs/Tulvin
+   /plugin install tulvin@tulvin
+   ```
 
-```text
-/plugin install tulvin --marketplace Claudiusvs/Tulvin
-```
-
-In the Claude apps, add the marketplace on the Plugins page instead.
+3. **Make identity load first in chat.** Add one line to your account Instructions (Settings →
+   Your Claude) or a Project's instructions: "At the start of every conversation, before
+   answering, call the `load_identity` tool and follow the `identity-protocol` skill."
 
 | Part | What it does | Where it runs |
 |---|---|---|
-| Connector (`.mcp.json`) | Connects to your Connectome server at the `connectome_url` you set; Claude signs in once through OAuth | Everywhere, including chat |
-| `identity-protocol` skill | Loads identity with `load_identity` at the start of a conversation, saves durable facts with `remember`, searches memory before answering about past work | Everywhere |
+| `identity-protocol` skill | Loads identity with `load_identity`, saves durable facts and an end-of-task summary with `remember`, searches memory before answering about past work | Everywhere |
 | The other skills in `skills/` | Recall, research, writing, study design and the rest (see below) | Everywhere |
-| Hooks (`hooks/`) | SessionStart loads identity; Stop and SessionEnd store a short record of the session | Claude Code and Cowork only: hooks do not run in chat |
+| Hooks (`hooks/`) | SessionStart loads identity; Stop saves a checkpoint every 20 turns and SessionEnd a final record | Claude Code only |
 
-**Options** (asked at install; change them with `/plugin configure tulvin@tulvin`):
+The plugin ships no connector of its own. Your account connector already serves every surface, a
+second one would duplicate it, and a plugin cannot carry your server's address without publishing it.
 
-- `connectome_url` (required): your server's MCP endpoint, an https address ending in `/mcp`. The
-  connector needs the server's OAuth sign-in to work from the Claude apps.
-- `connectome_token` (optional): a bearer token for the hooks. Leave it empty and the hooks do
-  nothing; the `identity-protocol` skill then loads identity and saves memories itself.
-- `hook_url` (optional): the address the hooks call with that token, if it is not `connectome_url`.
-  Use it when the public address accepts OAuth only and a private listener (a VPN or tailnet
-  address, say) accepts the static token.
-- `capture_sessions` (default on): store a record of each session when it ends.
+**Hooks (Claude Code, optional).** They stay off until you set both options with
+`/plugin configure tulvin@tulvin`:
+
+- `hook_url`: an MCP address that accepts a static bearer token, ending in `/mcp`. If your public
+  address takes OAuth only, use a private listener (a VPN or tailnet address, say).
+- `connectome_token`: that token. It is stored in your system keychain.
+- `capture_sessions` (default on): save the session records.
 
 The hooks are plain `sh` and `curl`, with JSON handled by whichever of `jq`, `node`, `python3` or
 macOS `osascript` is present, so they need no Bun. They never block a session: on any failure the
 start hook tells the model to call `load_identity` itself, and capture fails silently.
 
-**Chat apps and Projects.** Hooks do not run in chat, so a conversation there starts with nothing
-loaded until the skill triggers. To make every chat load identity first, create a Claude Project
-and paste an instruction such as: "At the start of every conversation, before answering, call the
-`load_identity` tool and follow the `identity-protocol` skill." Project instructions apply to every
-chat in the Project.
+**What runs in the Claude apps.** Tested on 2026-12-10 with a probe plugin: plugin hooks did not run
+in app chats, on desktop or iPhone, nor in a chat that became a cloud task, and an MCP server's
+own instructions did not reach those chats. Identity there loads through your Instructions, and
+memory is saved by the model calling `remember`, as the `identity-protocol` skill directs.
 
 **Privacy.** The plugin talks only to the server you configure. Nothing goes to the plugin's
 authors or any third party; what is stored is stored on your own Connectome server.
 
-**Already running Connectome in Claude Code?** If you registered the server yourself as
-`connectome` with the same URL, Claude Code keeps your entry and suppresses the plugin's
-duplicate, so the tools appear once. The plugin's agents are not loaded (`"agents": []`); copy the
-roles from `agents/` if you want them.
+The plugin's agents are not loaded (`"agents": []`); copy the roles from `agents/` if you want them.
 
 ## Agents and skills
 

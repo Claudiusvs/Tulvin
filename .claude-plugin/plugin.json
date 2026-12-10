@@ -1,8 +1,8 @@
 {
   "name": "tulvin",
   "displayName": "Tulvin",
-  "version": "0.1.0",
-  "description": "Your assistant's identity and long-term memory on every Claude surface: the Connectome connector, Tulvin's skills, and thin hooks that load identity at session start and capture sessions at the end.",
+  "version": "0.2.0",
+  "description": "Your assistant's identity and long-term memory on every Claude surface: Tulvin's skills, an identity-and-memory protocol that works through your Connectome connector, and thin Claude Code hooks that load identity at session start and save session checkpoints.",
   "author": {
     "name": "Claudius von Schröder",
     "url": "https://github.com/Claudiusvs"
@@ -22,28 +22,23 @@
   ],
   "agents": [],
   "userConfig": {
-    "connectome_url": {
+    "hook_url": {
       "type": "string",
-      "title": "Connectome MCP URL",
-      "description": "The https address of your Connectome server's MCP endpoint, ending in /mcp. Claude signs in to it through OAuth the first time it connects.",
-      "required": true
+      "title": "Hook endpoint (Claude Code)",
+      "description": "The MCP address the Claude Code hooks call, ending in /mcp. Leave empty to turn the hooks off; the identity-protocol skill then works through your connector instead.",
+      "default": ""
     },
     "connectome_token": {
       "type": "string",
-      "title": "Hook token (optional)",
-      "description": "A bearer token the session hooks send to the hook endpoint. Leave empty to turn the hooks off; the connector itself signs in with OAuth and does not use this.",
-      "sensitive": true
-    },
-    "hook_url": {
-      "type": "string",
-      "title": "Hook endpoint (optional)",
-      "description": "The MCP address the hooks call with the token, if it differs from the Connectome MCP URL (for example a private listener that accepts a static token while the public address takes OAuth only). Leave empty to use the Connectome MCP URL.",
+      "title": "Hook token",
+      "description": "A bearer token the hook endpoint accepts. Empty turns the hooks off.",
+      "sensitive": true,
       "default": ""
     },
     "capture_sessions": {
       "type": "boolean",
       "title": "Capture sessions",
-      "description": "Store a short record of each Claude Code or Cowork session in memory when it ends.",
+      "description": "Save a short record of each Claude Code session to memory as checkpoints and at the end.",
       "default": true
     }
   }

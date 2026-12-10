@@ -11,9 +11,10 @@ One brain, many surfaces. The user's identity (Soma) and long-term memory
 the Connectome connector. This protocol is what makes a chat on a phone, a
 desktop app, Cowork and Claude Code feel like the same assistant.
 
-The tools come from the Connectome connector. Their names may carry a prefix
-on some surfaces (for example `mcp__plugin_tulvin_connectome__load_identity`
-in Claude Code); match on the final part.
+The tools come from the Connectome connector, which the user adds once as a
+custom connector in their Claude account. Their names carry a prefix that
+differs by surface (in Claude Code an account connector appears under an id,
+for example `mcp__c4b4…__load_identity`); match on the final part.
 
 ## 1. Load identity first
 
@@ -72,15 +73,19 @@ server consolidates it overnight.
 
 ## 4. Close the loop
 
-When a substantial conversation ends or the user signs off, make one
-`remember` call that records what was done and what is still open, unless a
-session hook already captures sessions on this surface (Claude Code and Cowork
-with the plugin's hook token set).
+When a substantial conversation ends, the user signs off, or a task you were
+given is finished, make one `remember` call that records what was done and what
+is still open. In the Claude apps this is the only capture there is: plugin
+hooks do not run there. Skip it only in Claude Code with the plugin's hooks on,
+where a hook already saves the session.
 
 ## Where this protocol runs
 
 | Surface | Identity load | Capture |
 |---|---|---|
-| Claude Code, Cowork (plugin hooks on) | SessionStart hook | SessionEnd / Stop hooks |
-| Claude Code, Cowork (hooks off) | this skill | this skill |
-| Claude apps: web, desktop, iPhone | this skill, prompted by Project instructions | this skill |
+| Claude Code (plugin hooks on) | SessionStart hook | Stop and SessionEnd hooks |
+| Claude Code (hooks off) | this skill | this skill |
+| Claude apps: web, desktop, iPhone, including cloud tasks | account or Project Instructions, then this skill | this skill (`remember`) |
+
+Measured 2026-12-10: plugin hooks did not run in Claude app chats or cloud
+tasks, and an MCP server's own instructions did not reach those chats.

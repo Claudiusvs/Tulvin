@@ -2,8 +2,7 @@
 #
 # Configuration arrives from the plugin's userConfig as environment variables
 # (Claude Code sets CLAUDE_PLUGIN_OPTION_<KEY> for every hook):
-#   CLAUDE_PLUGIN_OPTION_CONNECTOME_URL    the MCP endpoint, ending in /mcp
-#   CLAUDE_PLUGIN_OPTION_HOOK_URL          endpoint for the hooks; empty = CONNECTOME_URL
+#   CLAUDE_PLUGIN_OPTION_HOOK_URL          the MCP endpoint the hooks call; empty = hooks stay silent
 #   CLAUDE_PLUGIN_OPTION_CONNECTOME_TOKEN  bearer token; empty = hooks stay silent
 #   CLAUDE_PLUGIN_OPTION_CAPTURE_SESSIONS  "false" turns capture off
 #
@@ -12,7 +11,7 @@
 # every JSON helper travels in the TJ_IN environment variable, never on a
 # command line, so no value is ever re-parsed by a shell.
 
-TULVIN_URL=${CLAUDE_PLUGIN_OPTION_HOOK_URL:-${CLAUDE_PLUGIN_OPTION_CONNECTOME_URL:-}}
+TULVIN_URL=${CLAUDE_PLUGIN_OPTION_HOOK_URL:-}
 TULVIN_TOKEN=${CLAUDE_PLUGIN_OPTION_CONNECTOME_TOKEN:-}
 TULVIN_STATE_DIR=${CLAUDE_PLUGIN_DATA:-${XDG_CACHE_HOME:-$HOME/.cache}/tulvin-plugin}
 
@@ -93,7 +92,7 @@ rpc_body() {
 # tools/call, then delete the session.
 mcp_call() {
   _tool=$1; _args=${2:-'{}'}
-  [ -n "$TULVIN_URL" ] || { printf 'ERROR: connectome_url is not set'; return 1; }
+  [ -n "$TULVIN_URL" ] || { printf 'ERROR: hook_url is not set'; return 1; }
   [ -n "$TULVIN_TOKEN" ] || { printf 'ERROR: no hook token set'; return 1; }
   command -v curl >/dev/null 2>&1 || { printf 'ERROR: curl not found'; return 1; }
 
