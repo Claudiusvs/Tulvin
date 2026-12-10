@@ -8,14 +8,7 @@
 [ -n "$TULVIN_TOKEN" ] || exit 0
 [ -n "$TULVIN_URL" ] || exit 0
 
-if [ -n "${CLAUDE_PLUGIN_OPTION_PERSONA:-}" ]; then
-  TJ_IN=$CLAUDE_PLUGIN_OPTION_PERSONA; export TJ_IN
-  args="{\"persona\":$(json_quote)}"
-else
-  args='{}'
-fi
-
-if identity=$(mcp_call load_identity "$args"); then
+if identity=$(mcp_call load_identity '{}'); then
   printf '<tulvin-identity source="load_identity" loaded-by="session-start hook">\n%s\n</tulvin-identity>\n' "$identity"
   printf 'Identity is loaded; do not call load_identity again this session unless asked.\n'
 else

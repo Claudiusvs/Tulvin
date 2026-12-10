@@ -199,7 +199,9 @@ In the Claude apps, add the marketplace on the Plugins page instead.
   connector needs the server's OAuth sign-in to work from the Claude apps.
 - `connectome_token` (optional): a bearer token for the hooks. Leave it empty and the hooks do
   nothing; the `identity-protocol` skill then loads identity and saves memories itself.
-- `persona` (optional): which persona `load_identity` returns.
+- `hook_url` (optional): the address the hooks call with that token, if it is not `connectome_url`.
+  Use it when the public address accepts OAuth only and a private listener (a VPN or tailnet
+  address, say) accepts the static token.
 - `capture_sessions` (default on): store a record of each session when it ends.
 
 The hooks are plain `sh` and `curl`, with JSON handled by whichever of `jq`, `node`, `python3` or

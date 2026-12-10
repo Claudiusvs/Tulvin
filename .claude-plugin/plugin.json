@@ -11,7 +11,15 @@
   "privacyPolicyUrl": "https://github.com/Claudiusvs/Tulvin#claude-plugin",
   "repository": "https://github.com/Claudiusvs/Tulvin",
   "license": "Apache-2.0",
-  "keywords": ["memory", "identity", "mcp", "connectome", "soma", "research", "writing"],
+  "keywords": [
+    "memory",
+    "identity",
+    "mcp",
+    "connectome",
+    "soma",
+    "research",
+    "writing"
+  ],
   "agents": [],
   "userConfig": {
     "connectome_url": {
@@ -23,13 +31,13 @@
     "connectome_token": {
       "type": "string",
       "title": "Hook token (optional)",
-      "description": "A bearer token the session hooks use to load identity and capture sessions. Leave empty to turn the hooks off; the connector itself signs in with OAuth and does not use this.",
+      "description": "A bearer token the session hooks send to the hook endpoint. Leave empty to turn the hooks off; the connector itself signs in with OAuth and does not use this.",
       "sensitive": true
     },
-    "persona": {
+    "hook_url": {
       "type": "string",
-      "title": "Persona",
-      "description": "Which persona load_identity returns. Leave empty for the server's default.",
+      "title": "Hook endpoint (optional)",
+      "description": "The MCP address the hooks call with the token, if it differs from the Connectome MCP URL (for example a private listener that accepts a static token while the public address takes OAuth only). Leave empty to use the Connectome MCP URL.",
       "default": ""
     },
     "capture_sessions": {

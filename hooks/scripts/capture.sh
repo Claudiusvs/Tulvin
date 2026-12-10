@@ -68,17 +68,18 @@ case $body in *"First request: "?*) ;; *) [ "$mode" = end ] && exit 0 ;; esac
 
 client=${CLAUDE_CODE_ENTRYPOINT:-claude-code}
 if [ "$mode" = end ]; then
-  head="Session ended in $client (project: $(basename "${cwd:-unknown}"); reason: ${reason:-unknown}; turns: $turns)."
+  head="Session ended in $client (project: $(basename "${cwd:-unknown}"); session: $sid; reason: ${reason:-unknown}; turns: $turns)."
 else
-  head="Session checkpoint in $client (project: $(basename "${cwd:-unknown}"); turn $turns)."
+  head="Session checkpoint in $client (project: $(basename "${cwd:-unknown}"); session: $sid; turn $turns)."
 fi
-TJ_IN="$head
-$body"; export TJ_IN
+# remember takes at most 4000 characters; the excerpt is far below that, but cap it anyway.
+TJ_IN=$(printf '%s\n%s' "$head" "$body" | head -c 3900); export TJ_IN
 content=$(json_quote)
-TJ_IN="plugin-hook:$client:$sid"; export TJ_IN
-source=$(json_quote)
+TJ_IN=$client; export TJ_IN
+client_tag=$(json_quote)
 
-if result=$(mcp_call remember "{\"content\":$content,\"kind\":\"event\",\"source\":$source}"); then
+# The server sets the memory's source from the caller; tags mark it as a hook capture.
+if result=$(mcp_call remember "{\"content\":$content,\"kind\":\"event\",\"tags\":[\"session-capture\",\"plugin-hook\",$client_tag]}"); then
   printf '%s %s\n' "$turns" "$turns" > "$state"
 else
   # Keep the cadence on failure too: one attempt per checkpoint, never one per turn.

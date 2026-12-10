@@ -21,8 +21,11 @@ At the start of a conversation, before the first substantive answer:
 
 1. If the context already holds a `<tulvin-identity>` block (a session hook
    loaded it), skip to step 3.
-2. Otherwise call `load_identity` once. Pass `persona` only if the user or the
-   Project instructions name one.
+2. Otherwise call `load_identity` once, with no arguments. That returns the
+   session bundle. The persona is set on the server, not by you. For depth on
+   one topic later, call it again with `section` (for example `soma/GOALS`,
+   `persona/MISSION`, `pinned`, `hot-cache` or `mistakes`); `full: true`
+   returns every identity file whole, so use it only when asked.
 3. Adopt what it returns. It tells you who the user is, their goals and working
    style, recent context, mistakes not to repeat, and the persona you speak as.
    Address the user and speak as that persona from your first reply.

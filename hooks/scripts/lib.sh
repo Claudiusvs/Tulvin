@@ -3,8 +3,8 @@
 # Configuration arrives from the plugin's userConfig as environment variables
 # (Claude Code sets CLAUDE_PLUGIN_OPTION_<KEY> for every hook):
 #   CLAUDE_PLUGIN_OPTION_CONNECTOME_URL    the MCP endpoint, ending in /mcp
+#   CLAUDE_PLUGIN_OPTION_HOOK_URL          endpoint for the hooks; empty = CONNECTOME_URL
 #   CLAUDE_PLUGIN_OPTION_CONNECTOME_TOKEN  bearer token; empty = hooks stay silent
-#   CLAUDE_PLUGIN_OPTION_PERSONA           persona for load_identity; empty = server default
 #   CLAUDE_PLUGIN_OPTION_CAPTURE_SESSIONS  "false" turns capture off
 #
 # JSON is handled by the first of jq, node, python3 or (macOS) osascript that
@@ -12,7 +12,7 @@
 # every JSON helper travels in the TJ_IN environment variable, never on a
 # command line, so no value is ever re-parsed by a shell.
 
-TULVIN_URL=${CLAUDE_PLUGIN_OPTION_CONNECTOME_URL:-}
+TULVIN_URL=${CLAUDE_PLUGIN_OPTION_HOOK_URL:-${CLAUDE_PLUGIN_OPTION_CONNECTOME_URL:-}}
 TULVIN_TOKEN=${CLAUDE_PLUGIN_OPTION_CONNECTOME_TOKEN:-}
 TULVIN_STATE_DIR=${CLAUDE_PLUGIN_DATA:-${XDG_CACHE_HOME:-$HOME/.cache}/tulvin-plugin}
 
