@@ -123,7 +123,7 @@ CONNECTOME_OAUTH_AUDIT_LOG=./data/oauth-audit.jsonl
 CONNECTOME_IDENTITY_SOMA_DIR=/home/you/.tulvin/soma   # served by load_identity
 ```
 
-**3. Enroll a passkey**, on the device that will hold it. The command prints a one-time link (15 minutes):
+**3. Enroll a passkey**, on the device that will hold it, in a regular browser (Safari, Chrome): embedded browser panes such as the one inside Claude's desktop app can block the enrollment request (`net::ERR_BLOCKED_BY_CLIENT`). The command prints a one-time link (15 minutes):
 
 ```bash
 bun packages/connectome/mcp/oauth/cli.ts enroll you
