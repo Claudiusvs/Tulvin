@@ -124,8 +124,9 @@ export function framing(src: IdentitySources, mode?: FramingMode): string {
 const HOW_TO_READ =
   '\n\n---\nPaths above point at files on the server. To read any section in full here, call load_identity with `section` (one of: %s).';
 
-/** Maximum total characters for the default load_identity bundle (Claude Code spills larger to a file). */
-const LOAD_IDENTITY_MAX_CHARS = 10_000;
+/** Recommended cap for Claude Code SessionStart (it spills larger output to a file). Opt-in via `max_chars`;
+ *  app connectors get the whole default bundle, as before. */
+export const CLAUDE_CODE_STARTUP_MAX_CHARS = 10_000;
 
 export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvider {
   const maxChars = opts.maxRememberChars ?? 4000;
@@ -140,10 +141,11 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
         inputSchema: {
           section: z.string().max(80).optional().describe('One section in full, e.g. "soma/GOALS", "persona/MISSION", "pinned", "mistakes"'),
           full: z.boolean().optional().describe('Return every identity file whole instead of the opening of each'),
+          max_chars: z.number().int().min(1000).max(200000).optional().describe('Cap the bundle length (Claude Code start-up hooks pass 10000)'),
         },
         annotations: { readOnlyHint: true, openWorldHint: false },
       },
-      async ({ section, full }, extra) => {
+      async ({ section, full, max_chars }, extra) => {
         const authInfo = extra.http?.authInfo;
         if (lacks(authInfo, 'identity:read')) return text('This connection lacks the identity:read permission.', true);
         const src = opts.resolve(caller(authInfo).subject);
@@ -159,13 +161,13 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
         const prefix = framing(src);
         const suffix = HOW_TO_READ.replace('%s', listSections(src).join(', '));
         let body = bundle.text;
-        if (!full) {
-          // Apply 10k char budget for default (non-full) loads.
-          const available = LOAD_IDENTITY_MAX_CHARS - prefix.length - suffix.length;
+        if (max_chars) {
+          // Opt-in budget (Claude Code SessionStart hooks pass CLAUDE_CODE_STARTUP_MAX_CHARS).
+          const available = max_chars - prefix.length - suffix.length;
           if (body.length > available) {
             body =
               body.slice(0, Math.max(0, available)).trimEnd() +
-              '\n\n…[truncated to 10,000 char budget; call with section= for full content of any part]';
+              `\n\n…[truncated to ${max_chars} chars; call with section= for full content of any part]`;
           }
         }
         return text(prefix + body + suffix);

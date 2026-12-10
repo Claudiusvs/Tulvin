@@ -409,6 +409,18 @@ describe('passkey sign-in and MCP calls', () => {
     expect(traversal.json.result.isError).toBe(true);
   });
 
+  test('load_identity is uncapped by default; max_chars caps it (Claude Code start-up)', async () => {
+    const whole = (await mcp(tok.access_token, toolCall('load_identity'))).json.result.content[0].text as string;
+    expect(whole).not.toContain('…[truncated');
+    const capped = (await mcp(tok.access_token, toolCall('load_identity', { max_chars: 1000 }))).json.result.content[0].text as string;
+    if (whole.length > 1000) {
+      expect(capped).toContain('…[truncated to 1000 chars');
+      expect(capped.length).toBeLessThan(whole.length);
+    } else {
+      expect(capped).toBe(whole);
+    }
+  });
+
   test('identity:// resources are listed and readable', async () => {
     const list = await mcp(tok.access_token, { jsonrpc: '2.0', id: 3, method: 'resources/list' });
     const uris = list.json.result.resources.map((r: any) => r.uri);
