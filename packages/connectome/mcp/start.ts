@@ -26,6 +26,10 @@
  *   CONNECTOME_OAUTH_ENABLED       "on" to serve the public OAuth listener (see mcp/oauth/config.ts)
  *   CONNECTOME_OAUTH_OPS_ENABLED   "on" to also expose /ops/mcp with the 'tulvin-ops' scope profile
  *                                  (admin scope, writes not quarantined). Requires CONNECTOME_OAUTH_ENABLED.
+ *   CONNECTOME_IDENTITY_FRAMING  "directive" (default) — "You are <persona>. Adopt its name, voice…"
+ *                                  byte-identical to the production text confirmed working in Claude desktop.
+ *                                "factual" — labelled-data preamble per Anthropic secure-MCP guidelines.
+ *                                  Use for A/B testing against directive before promoting to default.
  */
 
 import { mkdirSync } from 'node:fs';

@@ -79,20 +79,43 @@ export function shouldQuarantine(authInfo: AuthInfo | undefined): boolean {
 }
 
 /**
- * Who is who, stated before the data blocks. Presents factual, labelled data
- * rather than imperative instructions ("adopt…", "you are…"), per Anthropic's
- * secure-MCP guidelines (prompt-injection resistance).
+ * Framing mode for the identity bundle preamble.
  *
- * The blocks themselves stay identical to the hooks' output.
+ * - `directive`  (default / current live): imperative "You are <persona>. Adopt…"
+ *   wording, byte-identical to the pre-phase-3 production text.  Confirmed to
+ *   work in Claude desktop (2026-12-10).
+ * - `factual`: labelled-data preamble per Anthropic secure-MCP guidelines
+ *   (prompt-injection resistance).  Behind the env switch for A/B testing.
+ *
+ * Set env var: CONNECTOME_IDENTITY_FRAMING=factual   (default: directive)
  */
-export function framing(src: IdentitySources): string {
+export type FramingMode = 'directive' | 'factual';
+
+/**
+ * Who is who, stated before the data blocks.
+ *
+ * @param src     Resolved identity sources.
+ * @param mode    Override the env-var default (used in tests).
+ */
+export function framing(src: IdentitySources, mode?: FramingMode): string {
+  const resolved: FramingMode =
+    mode ?? ((process.env.CONNECTOME_IDENTITY_FRAMING as FramingMode | undefined) ?? 'directive');
   const p = src.principalName;
   const key = p.toLowerCase();
   const lines = [
     `IDENTITY BRIEFING. The user you are talking with is ${p}, your principal; <${key}-soma> and <${key}-pinned-memories> describe ${p}.`,
   ];
   if (src.personaName && src.personaDir) {
-    lines.push(`The assistant persona configured for this workspace is ${src.personaName}; <agent-soma> contains ${src.personaName}'s configuration.`);
+    if (resolved === 'factual') {
+      lines.push(
+        `The assistant persona configured for this workspace is ${src.personaName}; <agent-soma> contains ${src.personaName}'s configuration.`,
+      );
+    } else {
+      // directive — byte-identical to origin/main (confirmed working in Claude desktop 2026-12-10)
+      lines.push(
+        `You are ${src.personaName}. <agent-soma> is YOUR identity: adopt its name, voice, beliefs and ways of working for this whole conversation.`,
+      );
+    }
   }
   lines.push('<hot-cache> is recent activity; <mistakes-learned> are lessons not to repeat.');
   return lines.join(' ') + '\n\n';
@@ -187,8 +210,8 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
         description:
           'Load the identity bundle for this workspace. Invoke at the start of a session before answering, as an alternative to calling the load_identity tool.',
       },
-      (_, extra) => {
-        const authInfo = (extra as any)?.http?.authInfo as AuthInfo | undefined;
+      (_: Record<string, unknown>, extra: { http?: { authInfo?: AuthInfo } }) => {
+        const authInfo = extra?.http?.authInfo;
         if (lacks(authInfo, 'identity:read')) {
           return { messages: [{ role: 'user' as const, content: { type: 'text' as const, text: 'identity:read permission required to load the identity bundle.' } }] };
         }

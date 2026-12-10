@@ -17,14 +17,13 @@ import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { shouldQuarantine, connectorLabel } from '../mcp/identity-tools';
-
-// Minimal inline type for tests to avoid @modelcontextprotocol/server resolution issues.
-type AuthInfo = { clientId: string; scopes: string[]; extra?: Record<string, unknown> };
+import type { AuthInfo } from '@modelcontextprotocol/server';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 function makeAuthInfo(overrides: { connectorProfile?: string; scopes?: string[]; subject?: string } = {}): AuthInfo {
   return {
+    token: 'test-token',
     clientId: 'test-client',
     scopes: overrides.scopes ?? ['memory:read', 'memory:write'],
     extra: {

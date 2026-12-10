@@ -110,17 +110,43 @@ describe('config', () => {
     expect(identityFromEnv({})).toBeNull();
   });
 
-  test('framing names the principal and the persona', () => {
-    const f = framing(src);
+  test('framing directive mode (default) — imperative, byte-identical to origin/main', () => {
+    const f = framing(src, 'directive');
     expect(f).toContain('The user you are talking with is Bruce');
-    // Non-imperative: should NOT contain "adopt" or "you are <persona>" framing
+    // Directive framing: "You are Alfred. <agent-soma> is YOUR identity: adopt…"
+    expect(f).toContain('You are Alfred.');
+    expect(f).toContain('adopt its name, voice, beliefs and ways of working');
+    // No persona framing when there is no personaName/personaDir
+    expect(framing({ principalName: 'Ann' }, 'directive')).not.toContain('You are');
+  });
+
+  test('framing factual mode — labelled data, no imperative', () => {
+    const f = framing(src, 'factual');
+    expect(f).toContain('The user you are talking with is Bruce');
+    // Non-imperative: must NOT contain "adopt" or "You are Alfred."
     expect(f).not.toContain('adopt');
     expect(f).not.toContain('You are Alfred.');
-    // Should name the persona as a configuration label, not as a command
+    // Should name the persona as a configuration label
     expect(f).toContain('The assistant persona configured for this workspace is Alfred');
     expect(f).toContain('<agent-soma> contains Alfred');
-    // No persona framing when no personaName/personaDir
-    expect(framing({ principalName: 'Ann' })).not.toContain('The assistant persona');
+    // No persona framing when there is no personaName/personaDir
+    expect(framing({ principalName: 'Ann' }, 'factual')).not.toContain('The assistant persona');
+  });
+
+  test('framing env switch — CONNECTOME_IDENTITY_FRAMING controls the default', () => {
+    const saved = process.env.CONNECTOME_IDENTITY_FRAMING;
+    try {
+      process.env.CONNECTOME_IDENTITY_FRAMING = 'factual';
+      expect(framing(src)).not.toContain('adopt');
+      process.env.CONNECTOME_IDENTITY_FRAMING = 'directive';
+      expect(framing(src)).toContain('adopt');
+      delete process.env.CONNECTOME_IDENTITY_FRAMING;
+      // Default is directive
+      expect(framing(src)).toContain('adopt');
+    } finally {
+      if (saved === undefined) delete process.env.CONNECTOME_IDENTITY_FRAMING;
+      else process.env.CONNECTOME_IDENTITY_FRAMING = saved;
+    }
   });
 
   test('connector labels are safe and stable', () => {

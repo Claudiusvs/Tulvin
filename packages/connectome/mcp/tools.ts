@@ -643,7 +643,7 @@ function registerCompositeTools(server: McpServer, connectome: Connectome): void
     },
     async ({ include_quarantine, ...args }) => {
       const results = await connectome.retrieve(args as any);
-      const filtered = include_quarantine ? results : results.filter((e) => !e.tags?.includes('quarantine') && !e.tags?.includes('quarantine:rejected'));
+      const filtered = include_quarantine ? results : results.filter((e) => !e.engram.tags?.includes('quarantine') && !e.engram.tags?.includes('quarantine:rejected'));
       return ok(filtered);
     },
   );
