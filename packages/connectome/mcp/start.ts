@@ -183,14 +183,13 @@ async function main(): Promise<void> {
   // After the pin moves from tulvin-bruce to this package, thalamus/index.ts
   // (line 310) constructs the server as:
   //   createConnectomeMcpServer(connectome, { toolProviders, stateless, instructions })
-  // It MUST add:
-  //   auth: { token: process.env.CONNECTOME_MCP_TOKEN,
-  //            disabled: process.env.CONNECTOME_MCP_AUTH_DISABLED === 'true' }
-  // And optionally, if strict Host validation is desired on the VPS:
+  // No `auth` option is needed: authorize() (./auth.ts) falls back to
+  // CONNECTOME_MCP_TOKEN / CONNECTOME_MCP_AUTH_DISABLED from the environment
+  // when config.auth is omitted, so the tailnet listener stays token-protected.
+  // Optionally, if strict Host validation is desired on the VPS, add:
   //   allowedHosts: (process.env.CONNECTOME_ALLOWED_HOSTS ?? '').split(',').filter(Boolean)
-  // Without auth, the tailnet listener accepts all requests (open to any process
-  // on the Docker network). Without allowedHosts, Docker/tailnet callers still
-  // work (host validation is opt-in for bearer-authenticated requests).
+  // Without allowedHosts, Docker/tailnet callers still work (host validation is
+  // opt-in for bearer-authenticated requests; Origin is always checked).
   const allowedHosts = (process.env.CONNECTOME_ALLOWED_HOSTS ?? '').split(',').filter(Boolean);
 
   const mcp = await createConnectomeMcpServer(connectome, {
