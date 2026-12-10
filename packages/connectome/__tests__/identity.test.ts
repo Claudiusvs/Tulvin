@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { composeIdentity, listSections, readSection, identityFromEnv, type IdentitySources } from '../../soma/identity';
 import { loadSomaBlock } from '../../soma';
-import { connectorLabel } from '../mcp/identity-tools';
+import { connectorLabel, framing } from '../mcp/identity-tools';
 
 let dir: string;
 let src: IdentitySources;
@@ -108,6 +108,13 @@ describe('config', () => {
     const s = identityFromEnv({ CONNECTOME_IDENTITY_SOMA_DIR: src.principalDir, CONNECTOME_IDENTITY_PRINCIPAL: 'Bruce' })!;
     expect(s.pinnedFile).toBe(src.pinnedFile);
     expect(identityFromEnv({})).toBeNull();
+  });
+
+  test('framing names the principal and the persona', () => {
+    const f = framing(src);
+    expect(f).toContain('The user you are talking with is Bruce');
+    expect(f).toContain('You are Alfred. <agent-soma> is YOUR identity');
+    expect(framing({ principalName: 'Ann' })).not.toContain('You are');
   });
 
   test('connector labels are safe and stable', () => {

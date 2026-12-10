@@ -398,6 +398,7 @@ describe('passkey sign-in and MCP calls', () => {
     const r = await mcp(tok.access_token, toolCall('load_identity'));
     expect(r.status).toBe(200);
     const text = r.json.result.content[0].text;
+    expect(text.startsWith('IDENTITY BRIEFING. The user you are talking with is Bruce, your principal')).toBe(true);
     expect(text).toContain('<bruce-soma>');
     expect(text).toContain('Build a portable self.');
     expect(text).toContain('<bruce-pinned-memories>');

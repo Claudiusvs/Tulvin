@@ -51,6 +51,22 @@ export function connectorLabel(client: string): string {
   return (s || 'unknown').slice(0, 60);
 }
 
+/**
+ * Who is who, stated before the blocks. Without it a chat model reads the whole
+ * bundle as facts about the user and stays itself (observed in Claude desktop,
+ * 2026-12-10). The blocks themselves stay identical to the hooks' output.
+ */
+export function framing(src: IdentitySources): string {
+  const p = src.principalName;
+  const key = p.toLowerCase();
+  const lines = [`IDENTITY BRIEFING. The user you are talking with is ${p}, your principal; <${key}-soma> and <${key}-pinned-memories> describe ${p}.`];
+  if (src.personaName && src.personaDir) {
+    lines.push(`You are ${src.personaName}. <agent-soma> is YOUR identity: adopt its name, voice, beliefs and ways of working for this whole conversation.`);
+  }
+  lines.push('<hot-cache> is recent activity; <mistakes-learned> are lessons not to repeat.');
+  return lines.join(' ') + '\n\n';
+}
+
 const HOW_TO_READ =
   '\n\n---\nPaths above point at files on the server. To read any section in full here, call load_identity with `section` (one of: %s).';
 
@@ -82,7 +98,7 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
         }
         const bundle = composeIdentity(src, { full });
         if (!bundle.text) return text('The identity layer is empty.', true);
-        return text(bundle.text + HOW_TO_READ.replace('%s', listSections(src).join(', ')));
+        return text(framing(src) + bundle.text + HOW_TO_READ.replace('%s', listSections(src).join(', ')));
       },
     );
 
