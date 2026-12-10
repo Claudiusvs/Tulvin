@@ -14,7 +14,7 @@ import { describe, expect, test, beforeAll, afterAll } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { Connectome, createBaseEngram, MockSummarizer } from '@connectome';
 import type { EmbeddingAdapter } from '@connectome/storage/embedding';
 import type { Engram, SourceProvenance } from '@connectome';

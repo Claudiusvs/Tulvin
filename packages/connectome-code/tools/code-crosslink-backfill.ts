@@ -18,7 +18,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import type { Connectome } from '@connectome/engram';
 import type { ToolProvider } from '@connectome/plugin';
 import { cy, rowsOf, type SyncQueryable } from '../kuzu-rows';

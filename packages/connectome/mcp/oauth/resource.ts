@@ -12,7 +12,7 @@
  * and namespace in `extra`, so tools can act on the caller's own memory.
  */
 
-import type { AuthInfo } from '@modelcontextprotocol/sdk/server/auth/types.js';
+import type { AuthInfo } from '@modelcontextprotocol/server';
 import type { OAuthConfig, OAuthSubject } from './config';
 import type { OAuthStore } from './store';
 import type { Scope } from './scopes';

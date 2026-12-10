@@ -26,7 +26,7 @@
  * failure isolation (a plugin that throws is logged + skipped).
  */
 
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import type { Engram } from '../types';
 import type { WriteEngramOptions, WriteResult } from '../storage';
 import type { Connectome } from '../engram';

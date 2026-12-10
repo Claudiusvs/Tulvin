@@ -150,8 +150,10 @@ describe('MCP auth', () => {
   test('200 with correct bearer + same token reused for subsequent calls', async () => {
     const token = 'connectome-test-token-XYZ';
     const h = await startHarness(token, false);
-    // sessionId was obtained in startHarness with the correct token → init ok
-    expect(h.sessionId.length).toBeGreaterThan(0);
+    // In SDK v2 stateless mode, the legacy initialize handshake does not generate a
+    // session ID (sessionIdGenerator: undefined is the stateless idiom). The tool call
+    // that follows must still work because every request re-instantiates the factory.
+    expect(typeof h.sessionId).toBe('string'); // empty string is fine in v2
     const status = await callTool(h, 'connectome_status', {}, 10, token);
     expect(status.ok).toBe(true);
     await stopHarness(h);

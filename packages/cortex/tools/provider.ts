@@ -15,7 +15,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { z } from 'zod';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import type { Connectome, ToolProvider } from '@connectome';
 import { AsyncTaskManager, type AsyncTaskType } from './async-tasks';
 import { searchCore, CollectionResolver, type CortexNamingOpts } from './search';
@@ -56,9 +56,11 @@ function registerAsyncTriplet(
   inputSchema: z.ZodRawShape,
   run: (args: Record<string, unknown>, onProgress?: ProgressReporter) => Promise<unknown>,
 ): void {
+  // Cast: Zod v4 ($ZodType) differs from the Zod v3 ZodRawShape the SDK overload expects;
+  // the runtime shape is compatible, only the TS types diverge.
   server.registerTool(
     `${op}_async_start`,
-    { description: `Start ${op} as a background task; returns a taskId to poll.`, inputSchema },
+    { description: `Start ${op} as a background task; returns a taskId to poll.`, inputSchema: inputSchema as any },
     async (args: Record<string, unknown>) => {
       const taskId = tasks.createTask({
         query:

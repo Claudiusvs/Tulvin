@@ -13,8 +13,8 @@
  */
 
 import { z } from 'zod';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { AuthInfo } from '@modelcontextprotocol/sdk/server/auth/types.js';
+import type { McpServer } from '@modelcontextprotocol/server';
+import type { AuthInfo } from '@modelcontextprotocol/server';
 import type { ToolProvider } from '../plugin';
 import type { Connectome } from '../engram';
 import { composeIdentity, listSections, readSection, type IdentitySources } from '../../soma/identity';
@@ -87,8 +87,9 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
         annotations: { readOnlyHint: true, openWorldHint: false },
       },
       async ({ section, full }, extra) => {
-        if (lacks(extra.authInfo, 'identity:read')) return text('This connection lacks the identity:read permission.', true);
-        const src = opts.resolve(caller(extra.authInfo).subject);
+        const authInfo = extra.http?.authInfo;
+        if (lacks(authInfo, 'identity:read')) return text('This connection lacks the identity:read permission.', true);
+        const src = opts.resolve(caller(authInfo).subject);
         if (!src) return text('No identity is configured for this account.', true);
         if (section) {
           const body = readSection(src, section);
@@ -105,9 +106,11 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
     // Resources: the bundle and every section, for clients that read resources.
     const src = opts.resolve(undefined);
     const read = (pick: (s: IdentitySources) => string | null) =>
-      async (uri: URL, extra: { authInfo?: AuthInfo }) => {
-        if (lacks(extra.authInfo, 'identity:read')) throw new Error('identity:read permission required');
-        const s = opts.resolve(caller(extra.authInfo).subject);
+      // Resource callbacks receive ServerContext as 2nd arg; authInfo is at ctx.http?.authInfo in v2 SDK.
+      async (uri: URL, extra: { http?: { authInfo?: AuthInfo } }) => {
+        const authInfo = extra.http?.authInfo;
+        if (lacks(authInfo, 'identity:read')) throw new Error('identity:read permission required');
+        const s = opts.resolve(caller(authInfo).subject);
         const body = s ? pick(s) : null;
         if (body === null) throw new Error(`no identity resource ${uri.href}`);
         return { contents: [{ uri: uri.href, mimeType: 'text/markdown', text: body }] };
@@ -143,8 +146,9 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       },
       async ({ content, kind, tags }, extra) => {
-        if (lacks(extra.authInfo, 'memory:write')) return text('This connection lacks the memory:write permission.', true);
-        const c = caller(extra.authInfo);
+        const authInfo = extra.http?.authInfo;
+        if (lacks(authInfo, 'memory:write')) return text('This connection lacks the memory:write permission.', true);
+        const c = caller(authInfo);
         const label = `connector:${connectorLabel(c.client)}`;
         const now = Date.now();
         const result = await connectome.episodic.add(

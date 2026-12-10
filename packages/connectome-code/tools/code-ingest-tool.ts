@@ -16,7 +16,7 @@
 import { z } from 'zod';
 import { basename, isAbsolute, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import type { Connectome } from '@connectome/engram';
 import type { ToolProvider } from '@connectome/plugin';
 import { ingestFiles, ingestCrossLinks, type IngestConfig } from '../ingester/index';

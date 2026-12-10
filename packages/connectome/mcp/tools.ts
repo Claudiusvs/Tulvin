@@ -21,7 +21,7 @@
  */
 
 import { z } from 'zod';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import type { QueryResult } from 'kuzu';
 import type { Connectome } from '../engram';
 import type {

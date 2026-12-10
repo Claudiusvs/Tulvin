@@ -18,7 +18,7 @@ import { appendFileSync, existsSync, mkdirSync, renameSync, statSync } from 'nod
 import { dirname } from 'node:path';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import type { ToolProvider } from '../plugin';
 
 export interface ProbeConfig {
@@ -60,8 +60,10 @@ export function createProbeToolProvider(cfg: ProbeConfig): ToolProvider {
         annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
       },
       async ({ event, handler, detail }, extra) => {
-        const ex = (extra.authInfo?.extra ?? {}) as Record<string, unknown>;
-        const client = typeof ex.clientName === 'string' ? ex.clientName : extra.authInfo ? extra.authInfo.clientId : 'tailnet';
+        // authInfo is at extra.http?.authInfo in v2 SDK (not extra.authInfo top-level).
+        const authInfo = extra.http?.authInfo;
+        const ex = (authInfo?.extra ?? {}) as Record<string, unknown>;
+        const client = typeof ex.clientName === 'string' ? ex.clientName : authInfo ? authInfo.clientId : 'tailnet';
         const nonce = randomBytes(3).toString('hex');
         appendProbe(cfg, { via: 'mcp', client, event, handler, detail, nonce });
         return { content: [{ type: 'text' as const, text: `PROBE-OK ${event} ${nonce}` }] };
