@@ -7,6 +7,7 @@
  *   bun packages/connectome/mcp/oauth/cli.ts enroll <subject>     one-time passkey link (15 min)
  *   bun packages/connectome/mcp/oauth/cli.ts passkeys             list enrolled passkeys
  *   bun packages/connectome/mcp/oauth/cli.ts remove-passkey <id>  remove one
+ *   bun packages/connectome/mcp/oauth/cli.ts rename-passkey <id> <label>  relabel one
  *   bun packages/connectome/mcp/oauth/cli.ts grants               live grants (one per client sign-in)
  *   bun packages/connectome/mcp/oauth/cli.ts revoke <family|subject>  end a grant, or every grant of a subject
  *   bun packages/connectome/mcp/oauth/cli.ts clients              registered and cached clients
@@ -42,6 +43,15 @@ switch (cmd) {
   case 'remove-passkey':
     console.log(arg && store.removePasskey(arg) ? 'removed' : 'no such passkey');
     break;
+  case 'rename-passkey': {
+    const label = process.argv.slice(4).join(' ');
+    if (!arg || !label) {
+      console.error('Usage: rename-passkey <id> <label>');
+      process.exit(2);
+    }
+    console.log(store.renamePasskey(arg, label) ? 'renamed' : 'no such passkey');
+    break;
+  }
   case 'grants':
     for (const g of store.listGrants()) {
       const c = store.getClient(g.client_id);
@@ -63,7 +73,7 @@ switch (cmd) {
     }
     break;
   default:
-    console.error('Commands: enroll <subject> | passkeys | remove-passkey <id> | grants | revoke <family|subject> | clients');
+    console.error('Commands: enroll <subject> | passkeys | remove-passkey <id> | rename-passkey <id> <label> | grants | revoke <family|subject> | clients');
     process.exit(2);
 }
 store.close();

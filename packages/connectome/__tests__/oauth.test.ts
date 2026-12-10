@@ -355,6 +355,10 @@ describe('passkey sign-in and MCP calls', () => {
     const ok = await call('/oauth/enroll/verify', postJson({ t, response: h.authn.register(opts.challenge), label: 'iPhone' }));
     expect(ok.status).toBe(200);
     expect(h.store.listPasskeys('bruce')).toHaveLength(1);
+    const id = h.store.listPasskeys('bruce')[0].id;
+    expect(h.store.renamePasskey(id, '  iCloud Keychain ')).toBe(true);
+    expect(h.store.getPasskey(id)!.label).toBe('iCloud Keychain');
+    expect(h.store.renamePasskey('nope', 'x')).toBe(false);
     const again = await call('/oauth/enroll/verify', postJson({ t, response: h.authn.register(opts.challenge) }));
     expect(again.status).toBe(400);
     expect((await call(`/oauth/enroll?t=${t}`)).status).toBe(404);

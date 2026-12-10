@@ -233,6 +233,10 @@ export class OAuthStore {
     this.db.prepare('UPDATE passkeys SET counter = ?, last_used = ? WHERE id = ?').run(counter, now, id);
   }
 
+  renamePasskey(id: string, label: string): boolean {
+    return this.db.prepare('UPDATE passkeys SET label = ? WHERE id = ?').run(label.trim().slice(0, 60), id).changes > 0;
+  }
+
   removePasskey(id: string): boolean {
     return this.db.prepare('DELETE FROM passkeys WHERE id = ?').run(id).changes > 0;
   }
