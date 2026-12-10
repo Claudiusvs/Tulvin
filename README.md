@@ -95,6 +95,44 @@ Prefer to let Claude do the setup? Paste this into Claude Code:
 Clone https://github.com/Claudiusvs/Tulvin, follow its README Quickstart with Docker, and connect it to Claude Code.
 ```
 
+## Connect the Claude apps, ChatGPT and other remote clients
+
+Claude on desktop and iPhone, ChatGPT and Gemini reach an MCP server from their own clouds, through a custom connector that signs in with OAuth. Connectome ships the pieces for that, all off until you turn them on:
+
+- a **second, public listener** (`/mcp` plus the OAuth endpoints, nothing else), separate from the token-protected one, so the static `CONNECTOME_MCP_TOKEN` is never accepted from the internet;
+- a small **OAuth 2.1 authorization server** per the [MCP authorization spec](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization): protected-resource metadata, PKCE (S256 only), client ID metadata documents, optional dynamic client registration, audience-bound access tokens and rotating refresh tokens;
+- **passkey sign-in** (Face ID, Touch ID, a security key): no passwords;
+- **scopes** `identity:read`, `memory:read`, `memory:write` and `admin`; maintenance tools need `admin`, which the public listener does not grant unless you list it;
+- an append-only **audit log** of every token issued and every call, and per-client rate limits;
+- three tools for surfaces that run no hooks: **`load_identity`** (the same identity blocks the SessionStart hook injects, or one section in full), **`identity://…`** resources, and **`remember`** (one episodic memory per call, tagged `connector:<client>`).
+
+**1. Give it an HTTPS address.** Any TLS reverse proxy to the public port works. With [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel) (enable MagicDNS, HTTPS certificates and the `funnel` node attribute first):
+
+```bash
+tailscale funnel --bg --https=443 http://127.0.0.1:8767
+```
+
+**2. Turn it on** in `.env` (see `.env.example` for every setting):
+
+```bash
+CONNECTOME_OAUTH_ENABLED=on
+CONNECTOME_PUBLIC_URL=https://your-host.your-tailnet.ts.net
+CONNECTOME_OAUTH_SUBJECTS=you:noesis-default          # subject:group_id; one per person
+CONNECTOME_OAUTH_REDIRECT_HOSTS=claude.ai,claude.com  # who may receive sign-in codes
+CONNECTOME_OAUTH_AUDIT_LOG=./data/oauth-audit.jsonl
+CONNECTOME_IDENTITY_SOMA_DIR=/home/you/.tulvin/soma   # served by load_identity
+```
+
+**3. Enroll a passkey**, on the device that will hold it. The command prints a one-time link (15 minutes):
+
+```bash
+bun packages/connectome/mcp/oauth/cli.ts enroll you
+```
+
+**4. Add the connector.** In Claude: *Settings → Connectors → Add custom connector*, URL `https://your-host…/mcp`. Claude opens the sign-in page; approve with your passkey and choose what to grant. To check the server without an app: `npx @modelcontextprotocol/inspector`, transport *Streamable HTTP*, the same URL.
+
+Manage access with the same CLI: `grants` lists every signed-in client, `revoke <grant|subject>` ends access, `passkeys` and `remove-passkey <id>` manage keys. With more than one subject, only `load_identity` and `remember` are offered over the public listener, because the core memory tools do not yet separate people.
+
 ## Optional plugins
 
 Three plugins ship with the server. Each is off until its flag in `.env` is set to `on`; see `.env.example` for every setting.

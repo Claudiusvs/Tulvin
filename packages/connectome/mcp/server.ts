@@ -17,6 +17,18 @@ import type { Connectome } from '../engram';
 import { registerAllTools } from './tools';
 import { authorize, type AuthOptions } from './auth';
 import type { ToolProvider } from '../plugin';
+import type { AuthInfo } from '@modelcontextprotocol/sdk/server/auth/types.js';
+
+/**
+ * Per-request context from an outer layer (the OAuth public listener): who is
+ * calling, and which tools they may see. Tools read the caller from
+ * `extra.authInfo`; tools the filter rejects are never registered on the
+ * request's server, so they are absent from tools/list and cannot be called.
+ */
+export interface McpRequestContext {
+  authInfo?: AuthInfo;
+  allowTool?: (name: string) => boolean;
+}
 
 const SERVER_INFO = {
   name: 'connectome',
@@ -47,6 +59,12 @@ export interface ConnectomeMcpServerConfig {
 export interface ConnectomeMcpHandle {
   /** Pass to Bun.serve({ fetch: handle.handler }). */
   handler: (request: Request) => Promise<Response>;
+  /**
+   * Serve an MCP request that an outer layer has already authenticated
+   * (no static-token check). Always stateless: a fresh server per request,
+   * registered with only the tools `ctx.allowTool` admits.
+   */
+  handleAuthenticated: (request: Request, ctx: McpRequestContext) => Promise<Response>;
   /** Close the underlying MCP server + transport. */
   close: () => Promise<void>;
   /** The McpServer instance (for diagnostics). */
@@ -100,13 +118,17 @@ export async function createConnectomeMcpServer(connectome: Connectome, config: 
       return auth.response!;
     }
 
+    return serve(request, requestId, startTs, {});
+  };
+
+  const serve = async (request: Request, requestId: string, startTs: number, ctx: McpRequestContext, forceStateless = false): Promise<Response> => {
     let entry: SessionEntry;
-    if (config.stateless) {
+    if (config.stateless || forceStateless) {
       // Build a fresh transport-server pair for THIS request. The McpServer
       // build is cheap; the transport's stateless flag short-circuits
       // session generation. ~5-15ms per request — acceptable overhead given
       // the SDK requires it.
-      entry = await buildPair(connectome, undefined, undefined, config.toolProviders);
+      entry = await buildPair(connectome, undefined, undefined, config.toolProviders, ctx.allowTool);
     } else {
       const sessionId = request.headers.get('mcp-session-id');
       const existing = sessionId ? sessions.get(sessionId) : null;
@@ -121,7 +143,7 @@ export async function createConnectomeMcpServer(connectome: Connectome, config: 
     }
 
     try {
-      const response = await entry.transport.handleRequest(request);
+      const response = await entry.transport.handleRequest(request, ctx.authInfo ? { authInfo: ctx.authInfo } : undefined);
       const latency = Date.now() - startTs;
       log({
         ts: Date.now(),
@@ -149,8 +171,12 @@ export async function createConnectomeMcpServer(connectome: Connectome, config: 
     }
   };
 
+  const handleAuthenticated = (request: Request, ctx: McpRequestContext): Promise<Response> =>
+    serve(request, randomUUID(), Date.now(), ctx, true);
+
   return {
     handler,
+    handleAuthenticated,
     server: new McpServer(SERVER_INFO), // diagnostics handle (no real per-instance server in stateless mode)
     close: async () => {
       for (const e of sessions.values()) {
@@ -167,15 +193,17 @@ async function buildPair(
   sessionMap: Map<string, SessionEntry> | undefined,
   presetSessionId: string | undefined,
   toolProviders: ToolProvider[] = [],
+  allowTool?: (name: string) => boolean,
 ): Promise<SessionEntry> {
   const server = new McpServer(SERVER_INFO);
-  registerAllTools(server, connectome);
+  const target = allowTool ? filteredServer(server, allowTool) : server;
+  registerAllTools(target, connectome);
   // Plugin-contributed tools. Invoked after the built-in tools; a
   // provider that throws is logged + skipped so one bad plugin can't break
   // the server.
   for (const provider of toolProviders) {
     try {
-      provider(server, connectome);
+      provider(target, connectome);
     } catch (err) {
       console.warn(`[connectome/mcp] tool provider failed — skipped: ${(err as Error).message}`);
     }
@@ -199,6 +227,29 @@ async function buildPair(
 
   registered = { server, transport };
   return registered;
+}
+
+/**
+ * A view of an McpServer whose registerTool skips tools the filter rejects.
+ * The skipped registration returns an inert handle, so code that enables,
+ * disables or updates its tool keeps working.
+ */
+function filteredServer(server: McpServer, allow: (name: string) => boolean): McpServer {
+  const inert = { enable() {}, disable() {}, remove() {}, update() {}, enabled: false };
+  return new Proxy(server, {
+    get(target, prop, receiver) {
+      if (prop === 'registerTool') {
+        return (name: string, ...rest: unknown[]) =>
+          allow(name) ? (target.registerTool as any).call(target, name, ...rest) : inert;
+      }
+      if (prop === 'tool') {
+        return (name: string, ...rest: unknown[]) =>
+          allow(name) ? (target.tool as any).call(target, name, ...rest) : inert;
+      }
+      const v = Reflect.get(target, prop, receiver);
+      return typeof v === 'function' ? v.bind(target) : v;
+    },
+  });
 }
 
 function defaultLogger(entry: Record<string, unknown>): void {

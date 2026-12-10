@@ -22,6 +22,8 @@
  *   CONNECTOME_CODE_ENABLED        "on" to add the code graph and its code_* tools
  *   CORTEX_ENABLED                 "on" to add the Cortex academic-library tools (packages/cortex)
  *   CORTEX_INGEST                  "on" to also run the Cortex Zotero ingest daemon in this process
+ *   CONNECTOME_IDENTITY_SOMA_DIR   a Soma folder, served by load_identity and identity://
+ *   CONNECTOME_OAUTH_ENABLED       "on" to serve the public OAuth listener (see mcp/oauth/config.ts)
  */
 
 import { mkdirSync } from 'node:fs';
@@ -32,6 +34,10 @@ import { SourceRegistry, loadPlugins, type ToolProvider } from '../plugin';
 import { createCortexPlugin, buildCortexDaemon, readCortexConfig, type DaemonManager } from '../../cortex';
 import { VaultWatcher, vaultWatchEnabled } from '../ingest/vault_watcher';
 import { registerResearchSchema, RESEARCH_SCHEMA_DDL } from '../extraction/research-schema';
+import { identityFromEnv } from '../../soma/identity';
+import { createIdentityToolProvider } from './identity-tools';
+import { oauthConfigFromEnv } from './oauth/config';
+import { createPublicListener } from './oauth/public';
 
 const log = (msg: string, extra: Record<string, unknown> = {}) =>
   console.log(JSON.stringify({ ts: Date.now(), level: 'info', msg, ...extra }));
@@ -144,6 +150,17 @@ async function main(): Promise<void> {
     log('connectome.plugin_ready', { plugin: 'connectome-code', repos: codeConfig.repos.map((r) => r.id) });
   }
 
+  // Identity over MCP (load_identity, identity://, remember) when a Soma folder is configured.
+  const oauth = oauthConfigFromEnv();
+  const identity = identityFromEnv();
+  const owner = process.env.CONNECTOME_IDENTITY_SUBJECT ?? oauth?.subjects[0]?.id;
+  toolProviders.push(
+    createIdentityToolProvider({
+      resolve: (subject) => (identity && (subject === undefined || subject === owner) ? identity : null),
+    }),
+  );
+  log('connectome.plugin_ready', { plugin: 'identity', principal: identity?.principalName ?? null });
+
   const mcp = await createConnectomeMcpServer(connectome, {
     auth: { token, disabled: authDisabled },
     toolProviders,
@@ -151,6 +168,28 @@ async function main(): Promise<void> {
 
   const server = Bun.serve({ port, hostname, fetch: mcp.handler, idleTimeout: 255 });
   log('connectome.listening', { url: `http://${hostname}:${server.port}/mcp` });
+
+  // Optional: the public, OAuth-protected listener (CONNECTOME_OAUTH_ENABLED=on).
+  // A separate port, so the static token's listener is never the one exposed.
+  let publicServer: ReturnType<typeof Bun.serve> | null = null;
+  let publicListener: ReturnType<typeof createPublicListener> | null = null;
+  if (oauth) {
+    publicListener = createPublicListener({ config: oauth, mcp, staticToken: token });
+    const pub = publicListener;
+    publicServer = Bun.serve({
+      port: Number(process.env.CONNECTOME_PUBLIC_PORT ?? 8767),
+      hostname: process.env.CONNECTOME_PUBLIC_HOST ?? '127.0.0.1',
+      fetch: (req, srv) => pub.fetch(req, srv),
+      idleTimeout: 255,
+    });
+    log('connectome.public_listening', {
+      bind: `${publicServer.hostname}:${publicServer.port}`,
+      resource: oauth.resource,
+      dcr: oauth.dcrEnabled,
+      cimd: oauth.cimdEnabled,
+      scopes: oauth.grantableScopes,
+    });
+  }
 
   // Optional: keep a markdown folder in sync (CONNECTOME_VAULT_WATCH=true + CONNECTOME_VAULT_PATH).
   const vaultPath = process.env.CONNECTOME_VAULT_PATH;
@@ -171,6 +210,8 @@ async function main(): Promise<void> {
     watcher?.stop();
     await cortexDaemon?.stop();
     server.stop();
+    publicServer?.stop();
+    publicListener?.close();
     await mcp.close();
     await connectome.close();
     process.exit(0);
