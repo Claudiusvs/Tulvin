@@ -31,7 +31,16 @@ const DEFAULT_PRIORITY = ['BELIEFS', 'STRATEGIES', 'GOALS', 'NARRATIVES', 'MISSI
  *
  * Returns `''` when no file could be read.
  */
-export function loadSomaBlock(files: string[], tag: string, intro: string): string {
+export interface SomaBlockOptions {
+  /** Comma-separated section priority; overrides SOMA_PREVIEW_PRIORITY. */
+  priority?: string;
+  /** Total-output budget in chars; overrides SOMA_PREVIEW_BUDGET. */
+  budget?: number;
+  /** Emit every file in full; overrides SOMA_PREVIEW_DISABLE. */
+  full?: boolean;
+}
+
+export function loadSomaBlock(files: string[], tag: string, intro: string, opts: SomaBlockOptions = {}): string {
   const read: Array<{ file: string; name: string; content: string }> = [];
   for (const file of files) {
     try {
@@ -48,13 +57,13 @@ export function loadSomaBlock(files: string[], tag: string, intro: string): stri
     .map((r) => `## ${r.name}\n\n${r.content}`)
     .join('\n\n---\n\n')}\n</${tag}>`;
 
-  if (process.env.SOMA_PREVIEW_DISABLE === '1') return full;
+  if (opts.full ?? process.env.SOMA_PREVIEW_DISABLE === '1') return full;
   // TOTAL-output target (chars), incl. the header note + section list. 5,600
   // keeps the block comfortably inside typical hook-output limits.
-  const budget = Math.max(2000, parseInt(process.env.SOMA_PREVIEW_BUDGET || '5600', 10) || 5600);
+  const budget = Math.max(2000, opts.budget ?? (parseInt(process.env.SOMA_PREVIEW_BUDGET || '5600', 10) || 5600));
   if (full.length <= budget) return full;
 
-  const priority = (process.env.SOMA_PREVIEW_PRIORITY || DEFAULT_PRIORITY.join(','))
+  const priority = (opts.priority || process.env.SOMA_PREVIEW_PRIORITY || DEFAULT_PRIORITY.join(','))
     .split(',').map((s) => s.trim());
   const rank = (name: string) => {
     const i = priority.indexOf(name);
@@ -99,3 +108,6 @@ export function loadSomaBlock(files: string[], tag: string, intro: string): stri
     : '';
   return `<${tag}>\n${note}\n\n${shown.join('\n\n---\n\n')}${rest}\n</${tag}>`;
 }
+
+export { composeIdentity, boundedPreview, identityFromEnv, listSections, readSection } from './identity';
+export type { IdentitySources, IdentityBundle, IdentitySection } from './identity';
