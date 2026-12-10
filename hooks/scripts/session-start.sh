@@ -8,8 +8,17 @@
 [ -n "$TULVIN_TOKEN" ] || exit 0
 [ -n "$TULVIN_URL" ] || exit 0
 
+# Claude Code moves hook output past 10,000 characters into a file and shows the
+# model only a preview, so keep the bundle under that, cut at a line boundary.
+LIMIT=${TULVIN_IDENTITY_MAX_CHARS:-9000}
 if identity=$(mcp_call load_identity '{}'); then
+  note=''
+  if [ "$(printf %s "$identity" | wc -c)" -gt "$LIMIT" ]; then
+    identity=$(printf %s "$identity" | head -c "$LIMIT" | sed '$d')
+    note='The bundle above was cut to fit the hook limit. For any part you need in full, call load_identity with section (for example soma/GOALS, persona/MISSION, pinned, hot-cache or mistakes).'
+  fi
   printf '<tulvin-identity source="load_identity" loaded-by="session-start hook">\n%s\n</tulvin-identity>\n' "$identity"
+  [ -n "$note" ] && printf '%s\n' "$note"
   printf 'Identity is loaded; do not call load_identity again this session unless asked.\n'
 else
   printf 'Tulvin: the session-start hook could not load identity (%s). Call the load_identity tool yourself before your first answer.\n' \
