@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "connectome": {
+      "type": "http",
+      "url": "${user_config.connectome_url}"
+    }
+  }
+}

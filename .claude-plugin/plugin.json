@@ -1,0 +1,42 @@
+{
+  "name": "tulvin",
+  "displayName": "Tulvin",
+  "version": "0.1.0",
+  "description": "Your assistant's identity and long-term memory on every Claude surface: the Connectome connector, Tulvin's skills, and thin hooks that load identity at session start and capture sessions at the end.",
+  "author": {
+    "name": "Claudius von Schröder",
+    "url": "https://github.com/Claudiusvs"
+  },
+  "homepage": "https://github.com/Claudiusvs/Tulvin#claude-plugin",
+  "privacyPolicyUrl": "https://github.com/Claudiusvs/Tulvin#claude-plugin",
+  "repository": "https://github.com/Claudiusvs/Tulvin",
+  "license": "Apache-2.0",
+  "keywords": ["memory", "identity", "mcp", "connectome", "soma", "research", "writing"],
+  "agents": [],
+  "userConfig": {
+    "connectome_url": {
+      "type": "string",
+      "title": "Connectome MCP URL",
+      "description": "The https address of your Connectome server's MCP endpoint, ending in /mcp. Claude signs in to it through OAuth the first time it connects.",
+      "required": true
+    },
+    "connectome_token": {
+      "type": "string",
+      "title": "Hook token (optional)",
+      "description": "A bearer token the session hooks use to load identity and capture sessions. Leave empty to turn the hooks off; the connector itself signs in with OAuth and does not use this.",
+      "sensitive": true
+    },
+    "persona": {
+      "type": "string",
+      "title": "Persona",
+      "description": "Which persona load_identity returns. Leave empty for the server's default.",
+      "default": ""
+    },
+    "capture_sessions": {
+      "type": "boolean",
+      "title": "Capture sessions",
+      "description": "Store a short record of each Claude Code or Cowork session in memory when it ends.",
+      "default": true
+    }
+  }
+}

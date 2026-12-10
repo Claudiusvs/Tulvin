@@ -15,7 +15,7 @@
 
 *Your memory, architected. Recalled in full, and yours alone.*
 
-**[What it does](#what-it-does)** · **[How it fits together](#how-it-fits-together)** · **[Connectome](#connectome)** · **[Quickstart](#quickstart)** · **[Agents and skills](#agents-and-skills)** · **[Make it yours](#make-it-yours)** · **[Engineering](#engineering)** · **[FAQ](#faq)**
+**[What it does](#what-it-does)** · **[How it fits together](#how-it-fits-together)** · **[Connectome](#connectome)** · **[Quickstart](#quickstart)** · **[Claude plugin](#claude-plugin)** · **[Agents and skills](#agents-and-skills)** · **[Make it yours](#make-it-yours)** · **[Engineering](#engineering)** · **[FAQ](#faq)**
 
 </div>
 
@@ -167,6 +167,59 @@ The tools only read repositories listed in `CONNECTOME_CODE_REPOS`.
 
 **Hooks** (`packages/hooks`). Six Claude Code hooks: capture each session into Connectome as an episodic engram, cap oversized tool output and spill the rest to a file, warn before risky operations such as destructive or production commands, and suggest the research, writing or workflow skills when a prompt calls for them. Paths and prefixes are set by environment variables. Registration examples: [packages/hooks/docs/hooks.md](packages/hooks/docs/hooks.md).
 
+## Claude plugin
+
+This repository is also a Claude plugin marketplace. The `tulvin` plugin brings your
+assistant's identity and memory to every Claude surface: Claude Code, Cowork, and the
+Claude apps on the web, desktop and phone.
+
+```text
+/plugin marketplace add Claudiusvs/Tulvin
+/plugin install tulvin@tulvin
+```
+
+Or in one step on Claude Code 2.1.275 or later:
+
+```text
+/plugin install tulvin --marketplace Claudiusvs/Tulvin
+```
+
+In the Claude apps, add the marketplace on the Plugins page instead.
+
+| Part | What it does | Where it runs |
+|---|---|---|
+| Connector (`.mcp.json`) | Connects to your Connectome server at the `connectome_url` you set; Claude signs in once through OAuth | Everywhere, including chat |
+| `identity-protocol` skill | Loads identity with `load_identity` at the start of a conversation, saves durable facts with `remember`, searches memory before answering about past work | Everywhere |
+| The other skills in `skills/` | Recall, research, writing, study design and the rest (see below) | Everywhere |
+| Hooks (`hooks/`) | SessionStart loads identity; Stop and SessionEnd store a short record of the session | Claude Code and Cowork only: hooks do not run in chat |
+
+**Options** (asked at install; change them with `/plugin configure tulvin@tulvin`):
+
+- `connectome_url` (required): your server's MCP endpoint, an https address ending in `/mcp`. The
+  connector needs the server's OAuth sign-in to work from the Claude apps.
+- `connectome_token` (optional): a bearer token for the hooks. Leave it empty and the hooks do
+  nothing; the `identity-protocol` skill then loads identity and saves memories itself.
+- `persona` (optional): which persona `load_identity` returns.
+- `capture_sessions` (default on): store a record of each session when it ends.
+
+The hooks are plain `sh` and `curl`, with JSON handled by whichever of `jq`, `node`, `python3` or
+macOS `osascript` is present, so they need no Bun. They never block a session: on any failure the
+start hook tells the model to call `load_identity` itself, and capture fails silently.
+
+**Chat apps and Projects.** Hooks do not run in chat, so a conversation there starts with nothing
+loaded until the skill triggers. To make every chat load identity first, create a Claude Project
+and paste an instruction such as: "At the start of every conversation, before answering, call the
+`load_identity` tool and follow the `identity-protocol` skill." Project instructions apply to every
+chat in the Project.
+
+**Privacy.** The plugin talks only to the server you configure. Nothing goes to the plugin's
+authors or any third party; what is stored is stored on your own Connectome server.
+
+**Already running Connectome in Claude Code?** If you registered the server yourself as
+`connectome` with the same URL, Claude Code keeps your entry and suppresses the plugin's
+duplicate, so the tools appear once. The plugin's agents are not loaded (`"agents": []`); copy the
+roles from `agents/` if you want them.
+
 ## Agents and skills
 
 Plain markdown for Claude Code: copy them into `~/.claude/agents/` and `~/.claude/skills/` (see Quickstart). Each works on its own; the memory-aware ones use the Connectome tools when the server is connected.
@@ -192,6 +245,7 @@ Plain markdown for Claude Code: copy them into `~/.claude/agents/` and `~/.claud
 
 | Skill | Use it for |
 |---|---|
+| `identity-protocol` | Load the assistant's identity at the start of a conversation and keep memory in step on every surface |
 | `recall` | Answer from long-term memory, with a source for every claim |
 | `remember` | Store a fact, event, intention or habit as the right kind of memory |
 | `document-session` | Save a session's decisions and rationale before it is compacted |
