@@ -210,9 +210,9 @@ The hooks are plain `sh` and `curl`, with JSON handled by whichever of `jq`, `no
 macOS `osascript` is present, so they need no Bun. They never block a session: on any failure the
 start hook tells the model to call `load_identity` itself, and capture fails silently.
 
-**What runs in the Claude apps.** Tested on 2026-12-10 with a probe plugin: plugin hooks did not run
-in app chats, on desktop or iPhone, nor in a chat that became a cloud task, and an MCP server's
-own instructions did not reach those chats. Identity there loads through your Instructions, and
+**What runs in the Claude apps.** Tested on 2026-12-10 with a probe plugin: in app chats on desktop
+and iPhone, plugin hooks did not run and an MCP server's own instructions did not reach the chat.
+For chats that become cloud tasks the result is not yet settled. Identity there loads through your Instructions, and
 memory is saved by the model calling `remember`, as the `identity-protocol` skill directs.
 
 **Privacy.** The plugin talks only to the server you configure. Nothing goes to the plugin's

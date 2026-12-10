@@ -75,7 +75,7 @@ server consolidates it overnight.
 
 When a substantial conversation ends, the user signs off, or a task you were
 given is finished, make one `remember` call that records what was done and what
-is still open. In the Claude apps this is the only capture there is: plugin
+is still open. In Claude app chats this is the only capture there is: plugin
 hooks do not run there. Skip it only in Claude Code with the plugin's hooks on,
 where a hook already saves the session.
 
@@ -85,7 +85,8 @@ where a hook already saves the session.
 |---|---|---|
 | Claude Code (plugin hooks on) | SessionStart hook | Stop and SessionEnd hooks |
 | Claude Code (hooks off) | this skill | this skill |
-| Claude apps: web, desktop, iPhone, including cloud tasks | account or Project Instructions, then this skill | this skill (`remember`) |
+| Claude apps: web, desktop, iPhone | account or Project Instructions, then this skill | this skill (`remember`) |
 
-Measured 2026-12-10: plugin hooks did not run in Claude app chats or cloud
-tasks, and an MCP server's own instructions did not reach those chats.
+Measured 2026-12-10: plugin hooks did not run in Claude app chats, and an MCP
+server's own instructions did not reach them. Cloud tasks are not yet settled,
+so do the closing `remember` there too.
