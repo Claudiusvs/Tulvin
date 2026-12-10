@@ -24,6 +24,8 @@
  *   CORTEX_INGEST                  "on" to also run the Cortex Zotero ingest daemon in this process
  *   CONNECTOME_IDENTITY_SOMA_DIR   a Soma folder, served by load_identity and identity://
  *   CONNECTOME_OAUTH_ENABLED       "on" to serve the public OAuth listener (see mcp/oauth/config.ts)
+ *   CONNECTOME_OAUTH_OPS_ENABLED   "on" to also expose /ops/mcp with the 'tulvin-ops' scope profile
+ *                                  (admin scope, writes not quarantined). Requires CONNECTOME_OAUTH_ENABLED.
  */
 
 import { mkdirSync } from 'node:fs';
@@ -36,7 +38,7 @@ import { VaultWatcher, vaultWatchEnabled } from '../ingest/vault_watcher';
 import { registerResearchSchema, RESEARCH_SCHEMA_DDL } from '../extraction/research-schema';
 import { identityFromEnv } from '../../soma/identity';
 import { createIdentityToolProvider } from './identity-tools';
-import { oauthConfigFromEnv } from './oauth/config';
+import { oauthConfigFromEnv, SCOPE_PROFILE, type OAuthConfig } from './oauth/config';
 import { createPublicListener } from './oauth/public';
 import { createProbeToolProvider, probeConfigFromEnv } from './probe';
 
@@ -151,7 +153,7 @@ async function main(): Promise<void> {
     log('connectome.plugin_ready', { plugin: 'connectome-code', repos: codeConfig.repos.map((r) => r.id) });
   }
 
-  // Identity over MCP (load_identity, identity://, remember) when a Soma folder is configured.
+  // Identity over MCP (load_identity, identity://, remember, start-as-alfred) when a Soma folder is configured.
   const oauth = oauthConfigFromEnv();
   const identity = identityFromEnv();
   const owner = process.env.CONNECTOME_IDENTITY_SUBJECT ?? oauth?.subjects[0]?.id;
@@ -192,8 +194,18 @@ async function main(): Promise<void> {
   // opt-in for bearer-authenticated requests; Origin is always checked).
   const allowedHosts = (process.env.CONNECTOME_ALLOWED_HOSTS ?? '').split(',').filter(Boolean);
 
+  // Build identity-aware instructions. The first 512 characters must be fully
+  // self-contained (ChatGPT uses only that prefix). Longer content is for
+  // clients that expose the full instructions string.
+  const principalName = identity?.principalName ?? 'the user';
+  const personaName = identity?.personaName ?? 'Alfred';
+  const instructionsBrief = `Connectome MCP — memory and identity for ${personaName} (${principalName}'s assistant on Tulvin). To start: call load_identity or the start-as-alfred prompt. Memory: connectome_retrieve, connectome_episodic_search, connectome_semantic_search, remember. Quarantine review: connectome_quarantine_* (admin scope).`.slice(0, 512);
+  const instructionsFull = probe?.marker
+    ? `${instructionsBrief}\n\nProbe marker: ${probe.marker}`
+    : instructionsBrief;
+
   const mcp = await createConnectomeMcpServer(connectome, {
-    instructions: probe?.marker,
+    instructions: instructionsFull,
     auth: { token, disabled: authDisabled },
     toolProviders,
     ...(allowedHosts.length > 0 ? { allowedHosts } : {}),
@@ -204,10 +216,25 @@ async function main(): Promise<void> {
 
   // Optional: the public, OAuth-protected listener (CONNECTOME_OAUTH_ENABLED=on).
   // A separate port, so the static token's listener is never the one exposed.
+  //
+  // Also mounts /ops/mcp when CONNECTOME_OAUTH_OPS_ENABLED=on — a second scope
+  // profile with admin access and no quarantine. Off by default.
   let publicServer: ReturnType<typeof Bun.serve> | null = null;
   let publicListener: ReturnType<typeof createPublicListener> | null = null;
   if (oauth) {
-    publicListener = createPublicListener({ config: oauth, mcp, staticToken: token, probe });
+    // Build an ops config from the standard config when ops endpoint is enabled.
+    let opsConfig: OAuthConfig | undefined;
+    if (process.env.CONNECTOME_OAUTH_OPS_ENABLED === 'on') {
+      opsConfig = {
+        ...oauth,
+        resource: `${oauth.issuer}/ops/mcp`,
+        grantableScopes: SCOPE_PROFILE['tulvin-ops'],
+        defaultScopes: SCOPE_PROFILE['tulvin-ops'].filter((s) => s !== 'admin'),
+        connectorProfile: 'tulvin-ops',
+      };
+      log('connectome.ops_endpoint_enabled', { resource: opsConfig.resource });
+    }
+    publicListener = createPublicListener({ config: oauth, mcp, staticToken: token, probe, opsConfig });
     const pub = publicListener;
     publicServer = Bun.serve({
       port: Number(process.env.CONNECTOME_PUBLIC_PORT ?? 8767),
@@ -221,6 +248,7 @@ async function main(): Promise<void> {
       dcr: oauth.dcrEnabled,
       cimd: oauth.cimdEnabled,
       scopes: oauth.grantableScopes,
+      opsEnabled: !!opsConfig,
     });
   }
 

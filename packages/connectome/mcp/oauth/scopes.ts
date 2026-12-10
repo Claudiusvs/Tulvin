@@ -45,6 +45,9 @@ const RULES: Array<[RegExp, Scope]> = [
     'memory:write',
   ],
 
+  // Quarantine management (admin only — Batcave/Bruce-side operations)
+  [/^connectome_quarantine_(list|promote|reject)$/, 'admin'],
+
   // Reads
   [
     /^connectome_(retrieve|prefetch|episodic_search|episodic_recent|episodic_timeline|episodic_by_parent_group|episodic_group_by_kind|episodic_group_walk_down|episodic_group_walk_up|semantic_search|semantic_by_subtype|semantic_traverse|semantic_valid_at|implicit_by_subtype|implicit_find_by_trigger|implicit_apply_to_context|surface_uncertainty|prospective_check|prospective_surface|history|meta_children|working_find_in_session|workspace_snapshot|review_due|review_stats|stats|status|ingestion_counts)$/,

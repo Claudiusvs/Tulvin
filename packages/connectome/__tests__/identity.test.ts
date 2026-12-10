@@ -113,8 +113,14 @@ describe('config', () => {
   test('framing names the principal and the persona', () => {
     const f = framing(src);
     expect(f).toContain('The user you are talking with is Bruce');
-    expect(f).toContain('You are Alfred. <agent-soma> is YOUR identity');
-    expect(framing({ principalName: 'Ann' })).not.toContain('You are');
+    // Non-imperative: should NOT contain "adopt" or "you are <persona>" framing
+    expect(f).not.toContain('adopt');
+    expect(f).not.toContain('You are Alfred.');
+    // Should name the persona as a configuration label, not as a command
+    expect(f).toContain('The assistant persona configured for this workspace is Alfred');
+    expect(f).toContain('<agent-soma> contains Alfred');
+    // No persona framing when no personaName/personaDir
+    expect(framing({ principalName: 'Ann' })).not.toContain('The assistant persona');
   });
 
   test('connector labels are safe and stable', () => {

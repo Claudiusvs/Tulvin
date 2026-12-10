@@ -43,6 +43,12 @@ export interface PublicListenerOptions {
   /** Plugin probe (diagnostic): enables POST /probe when it has a key. */
   probe?: ProbeConfig | null;
   now?: () => number;
+  /**
+   * Optional Ops endpoint configuration. When provided, the listener also serves
+   * /ops/mcp with the 'tulvin-ops' connector profile (admin scope, no quarantine).
+   * Off by default — enable in start.ts via CONNECTOME_OAUTH_OPS_ENABLED=on.
+   */
+  opsConfig?: OAuthConfig;
 }
 
 export function createPublicListener(opts: PublicListenerOptions): PublicListener {
@@ -51,6 +57,8 @@ export function createPublicListener(opts: PublicListenerOptions): PublicListene
   const store = opts.store ?? new OAuthStore(config.dbPath);
   const audit = opts.audit ?? createAuditSink(config.auditLogPath);
   const resourceServer = new ResourceServer(config, store);
+  // Optional second resource server for the /ops/mcp endpoint (Tulvin Ops profile).
+  const opsResourceServer = opts.opsConfig ? new ResourceServer(opts.opsConfig, store) : null;
   const authServer = new AuthorizationServer({ config, store, audit, now, ...opts.authServerDeps });
   const mcpLimiter = new RateLimiter(config.rateLimitPerMinute);
   // Sign-in, token and registration endpoints: per address, much tighter.
@@ -78,8 +86,14 @@ export function createPublicListener(opts: PublicListenerOptions): PublicListene
     if (request.method === 'GET' && (path === '/.well-known/oauth-protected-resource' || path === '/.well-known/oauth-protected-resource/mcp')) {
       return json(200, resourceServer.metadata());
     }
+    if (request.method === 'GET' && path === '/.well-known/oauth-protected-resource/ops/mcp' && opsResourceServer) {
+      return json(200, opsResourceServer.metadata());
+    }
 
-    if (path === '/mcp') return serveMcp(request, ip);
+    if (path === '/mcp') return serveMcp(request, ip, resourceServer, sharedStoreOk);
+    if (path === '/ops/mcp' && opsResourceServer) {
+      return serveMcp(request, ip, opsResourceServer, sharedStoreOk);
+    }
 
     if (path === '/probe' && opts.probe?.key) {
       if (!asLimiter.take(`probe:${ip}`, now())) return new Response('Too Many Requests', { status: 429 });
@@ -97,14 +111,14 @@ export function createPublicListener(opts: PublicListenerOptions): PublicListene
     return new Response('Not Found', { status: 404 });
   };
 
-  async function serveMcp(request: Request, ip: string): Promise<Response> {
+  async function serveMcp(request: Request, ip: string, rs: ResourceServer, tenantOk: boolean): Promise<Response> {
     const t0 = now();
-    const outcome = resourceServer.authenticate(request, t0);
+    const outcome = rs.authenticate(request, t0);
     if (!outcome.ok) {
       const sent = /^Bearer\s+(\S+)/i.exec(request.headers.get('authorization') ?? '')?.[1];
       const reason = opts.staticToken && sent === opts.staticToken ? 'static_token_on_public_listener' : outcome.reason;
       if (reason !== 'missing_token') audit({ event: 'mcp.unauthorized', result: 'denied', reason, ip, status: 401 });
-      return resourceServer.unauthorized(outcome.reason === 'missing_token' ? 'missing_token' : 'invalid_token');
+      return rs.unauthorized(outcome.reason === 'missing_token' ? 'missing_token' : 'invalid_token');
     }
     const auth = outcome.auth;
     const who = { subject: auth.extra.subject, client_id: auth.clientId, client_name: auth.extra.clientName, ip };
@@ -132,14 +146,14 @@ export function createPublicListener(opts: PublicListenerOptions): PublicListene
       if (needed && !auth.scopes.includes(needed)) {
         const what = m.method === 'tools/call' ? `the tool ${m.params?.name}` : `the resource ${m.params?.uri}`;
         audit({ event: 'mcp.call', ...who, tool: rpcLabel(m), scope: needed, result: 'denied', status: 403, reason: 'insufficient_scope' });
-        return resourceServer.insufficientScope(needed, what);
+        return rs.insufficientScope(needed, what);
       }
     }
 
     const granted = new Set<Scope>(auth.scopes);
     const response = await opts.mcp.handleAuthenticated(request, {
       authInfo: auth,
-      allowTool: (name) => granted.has(scopeForTool(name)) && (sharedStoreOk || TENANT_AWARE_TOOLS.has(name)),
+      allowTool: (name) => granted.has(scopeForTool(name)) && (tenantOk || TENANT_AWARE_TOOLS.has(name)),
     });
     for (const m of messages) {
       if (typeof m?.method !== 'string' || m.method.startsWith('notifications/')) continue;
@@ -170,7 +184,13 @@ export function createPublicListener(opts: PublicListenerOptions): PublicListene
 }
 
 /** Tools that scope their reads and writes to the calling subject. */
-export const TENANT_AWARE_TOOLS = new Set(['load_identity', 'remember']);
+export const TENANT_AWARE_TOOLS = new Set([
+  'load_identity',
+  'remember',
+  'connectome_quarantine_list',
+  'connectome_quarantine_promote',
+  'connectome_quarantine_reject',
+]);
 
 function rpcLabel(m: any): string | undefined {
   if (m?.method === 'tools/call') return String(m.params?.name ?? '');

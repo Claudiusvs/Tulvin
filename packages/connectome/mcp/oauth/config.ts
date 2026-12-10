@@ -34,6 +34,21 @@ export interface OAuthSubject {
   namespace?: string;
 }
 
+/**
+ * Scope profiles for the two OAuth connector flavours.
+ *
+ *   'tulvin'      — standard public connector: identity:read, memory:read, memory:write.
+ *                   All writes via this profile are quarantined pending review.
+ *   'tulvin-ops'  — ops connector: all scopes including admin. Writes are NOT quarantined.
+ *                   Disabled by default; enable with CONNECTOME_OAUTH_OPS_ENABLED=on.
+ */
+export type ConnectorProfile = 'tulvin' | 'tulvin-ops';
+
+export const SCOPE_PROFILE: Record<ConnectorProfile, Scope[]> = {
+  'tulvin':     ['identity:read', 'memory:read', 'memory:write'],
+  'tulvin-ops': ['identity:read', 'memory:read', 'memory:write', 'admin'],
+};
+
 export interface OAuthConfig {
   /** Public origin, no trailing slash: the authorization server's issuer. */
   issuer: string;
@@ -58,6 +73,12 @@ export interface OAuthConfig {
   trustProxy: boolean;
   /** Display name on the sign-in page. */
   serviceName: string;
+  /**
+   * Which connector profile this listener represents. Propagated into every
+   * token's CallerExtra so write tools can decide whether to quarantine.
+   * Default: 'tulvin' (quarantine on).
+   */
+  connectorProfile?: ConnectorProfile;
 }
 
 export function canonicalOrigin(url: string): string {
@@ -100,15 +121,20 @@ export function buildOAuthConfig(input: {
   auditLogPath?: string;
   trustProxy?: boolean;
   serviceName?: string;
+  connectorProfile?: ConnectorProfile;
+  /** Override the resource URI suffix (default '/mcp'). Used for the ops endpoint ('/ops/mcp'). */
+  resourcePath?: string;
 }): OAuthConfig {
   const issuer = canonicalOrigin(input.publicUrl);
+  const profile = input.connectorProfile ?? 'tulvin';
   const grantable = input.grantableScopes?.length
     ? input.grantableScopes
-    : (['identity:read', 'memory:read', 'memory:write'] as Scope[]);
+    : SCOPE_PROFILE[profile];
   if (input.subjects.length === 0) throw new Error('OAuth needs at least one subject (CONNECTOME_OAUTH_SUBJECTS)');
+  const resourcePath = input.resourcePath ?? '/mcp';
   return {
     issuer,
-    resource: `${issuer}/mcp`,
+    resource: `${issuer}${resourcePath}`,
     dbPath: input.dbPath,
     subjects: input.subjects,
     grantableScopes: grantable,
@@ -123,6 +149,7 @@ export function buildOAuthConfig(input: {
     auditLogPath: input.auditLogPath,
     trustProxy: input.trustProxy ?? false,
     serviceName: input.serviceName ?? 'Connectome',
+    connectorProfile: profile,
   };
 }
 

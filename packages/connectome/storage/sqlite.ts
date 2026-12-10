@@ -581,6 +581,34 @@ export class SqliteAdapter {
     return rows.map(hydrateEngram);
   }
 
+  /**
+   * All engrams that carry the given tag (exact JSON value match).
+   * Uses json_each so "quarantine" does not accidentally match "quarantine:rejected".
+   */
+  listTagged(tag: string, limit = 100): Engram[] {
+    const rows = this.db
+      .prepare(
+        `SELECT e.* FROM engrams e WHERE e.tags IS NOT NULL AND EXISTS (
+           SELECT 1 FROM json_each(e.tags) jt WHERE jt.value = $tag
+         ) ORDER BY e.created_at DESC LIMIT $limit`,
+      )
+      .all({ $tag: tag, $limit: limit }) as EngramRow[];
+    return rows.map(hydrateEngram);
+  }
+
+  /**
+   * In-place tag patch: updates the tags and updated_at fields for an existing
+   * engram WITHOUT creating a new versioned copy. Admin-only operation used by
+   * the quarantine promote/reject flow.
+   * Returns true when the row existed and was updated; false when id not found.
+   */
+  patchTags(id: string, tags: string[], now = Date.now()): boolean {
+    const result = this.db
+      .prepare(`UPDATE engrams SET tags = $tags, updated_at = $updated_at WHERE id = $id`)
+      .run({ $id: id, $tags: JSON.stringify(tags), $updated_at: now });
+    return (result.changes ?? 0) > 0;
+  }
+
   // ─── Embeddings ───────────────────────────────────────────────────────
 
   /**

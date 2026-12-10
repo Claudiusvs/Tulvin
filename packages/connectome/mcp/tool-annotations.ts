@@ -328,7 +328,7 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotationEntry> = {
     _meta: { 'anthropic/requiresUserInteraction': true },
   },
 
-  // ── Identity / Remember ───────────────────────────────────────────────────
+  // ── Identity / Remember / Quarantine ─────────────────────────────────────
   load_identity: {
     title: 'Load identity',
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -336,6 +336,18 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotationEntry> = {
   remember: {
     title: 'Remember (write to identity)',
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
+  connectome_quarantine_list: {
+    title: 'List quarantined engrams',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  connectome_quarantine_promote: {
+    title: 'Promote quarantined engram',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  connectome_quarantine_reject: {
+    title: 'Reject quarantined engram',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
 
   // ── Probe ─────────────────────────────────────────────────────────────────

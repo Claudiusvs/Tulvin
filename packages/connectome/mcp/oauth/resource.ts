@@ -22,6 +22,13 @@ export interface CallerExtra {
   groupId: string;
   namespace?: string;
   clientName: string;
+  /**
+   * Which connector profile this token was issued against.
+   *   'tulvin'      — standard public connector (identity:read, memory:read, memory:write; writes quarantined)
+   *   'tulvin-ops'  — ops connector (all scopes, writes NOT quarantined); off by default
+   * When undefined the caller is on the tailnet static-token listener (always trusted).
+   */
+  connectorProfile?: 'tulvin' | 'tulvin-ops';
   [k: string]: unknown;
 }
 
@@ -81,6 +88,7 @@ export class ResourceServer {
           groupId: subject.groupId,
           namespace: subject.namespace,
           clientName: client?.client_name ?? rec.client_id,
+          connectorProfile: this.config.connectorProfile,
         },
       },
     };

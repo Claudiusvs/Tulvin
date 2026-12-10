@@ -142,10 +142,18 @@ function registerEpisodicTools(server: McpServer, connectome: Connectome): void 
   server.registerTool(
     'connectome_episodic_search',
     {
-      description: 'KNN search over episodic engrams via bge-m3.',
-      inputSchema: { query: z.string(), k: z.number().int().min(1).max(100).optional() },
+      description: 'KNN search over episodic engrams via bge-m3. Quarantined engrams are excluded by default.',
+      inputSchema: {
+        query: z.string(),
+        k: z.number().int().min(1).max(100).optional(),
+        include_quarantine: z.boolean().optional().describe('Include quarantined engrams (admin use only; default false)'),
+      },
     },
-    async ({ query, k }) => ok(await connectome.episodic.search(query, k ?? 10)),
+    async ({ query, k, include_quarantine }) => {
+      const results = await connectome.episodic.search(query, k ?? 10);
+      const filtered = include_quarantine ? results : results.filter((r) => !r.engram.tags?.includes('quarantine') && !r.engram.tags?.includes('quarantine:rejected'));
+      return ok(filtered);
+    },
   );
 
   server.registerTool(
@@ -160,10 +168,17 @@ function registerEpisodicTools(server: McpServer, connectome: Connectome): void 
   server.registerTool(
     'connectome_episodic_recent',
     {
-      description: 'N most-recently-created Episodics.',
-      inputSchema: { limit: z.number().int().min(1).max(100).optional() },
+      description: 'N most-recently-created Episodics. Quarantined engrams are excluded by default.',
+      inputSchema: {
+        limit: z.number().int().min(1).max(100).optional(),
+        include_quarantine: z.boolean().optional().describe('Include quarantined engrams (admin use only; default false)'),
+      },
     },
-    async ({ limit }) => ok(connectome.episodic.recent(limit)),
+    async ({ limit, include_quarantine }) => {
+      const results = connectome.episodic.recent(limit);
+      const filtered = include_quarantine ? results : results.filter((e) => !e.tags?.includes('quarantine') && !e.tags?.includes('quarantine:rejected'));
+      return ok(filtered);
+    },
   );
 
   server.registerTool(
@@ -318,10 +333,18 @@ function registerSemanticTools(server: McpServer, connectome: Connectome): void 
   server.registerTool(
     'connectome_semantic_search',
     {
-      description: 'KNN search over Semantic engrams via bge-m3.',
-      inputSchema: { query: z.string(), k: z.number().int().min(1).max(100).optional() },
+      description: 'KNN search over Semantic engrams via bge-m3. Quarantined engrams are excluded by default.',
+      inputSchema: {
+        query: z.string(),
+        k: z.number().int().min(1).max(100).optional(),
+        include_quarantine: z.boolean().optional().describe('Include quarantined engrams (admin use only; default false)'),
+      },
     },
-    async ({ query, k }) => ok(await connectome.semantic.search(query, k ?? 10)),
+    async ({ query, k, include_quarantine }) => {
+      const results = await connectome.semantic.search(query, k ?? 10);
+      const filtered = include_quarantine ? results : results.filter((r) => !r.engram.tags?.includes('quarantine') && !r.engram.tags?.includes('quarantine:rejected'));
+      return ok(filtered);
+    },
   );
 
   server.registerTool(
@@ -601,7 +624,7 @@ function registerCompositeTools(server: McpServer, connectome: Connectome): void
   server.registerTool(
     'connectome_retrieve',
     {
-      description: 'Composite cross-type retrieval. Runs the full plasticity + decay + scoring pipeline.',
+      description: 'Composite cross-type retrieval. Runs the full plasticity + decay + scoring pipeline. Quarantined engrams are excluded by default.',
       inputSchema: {
         text: z.string().optional(),
         engramId: z.string().optional(),
@@ -615,9 +638,14 @@ function registerCompositeTools(server: McpServer, connectome: Connectome): void
         asOf: z.number().int().optional(),
         mood: z.object({ polarity: z.number().min(-1).max(1), intensity: z.number().min(0).max(1) }).optional(),
         session_id: z.string().optional(),
+        include_quarantine: z.boolean().optional().describe('Include quarantined engrams (admin use only; default false)'),
       },
     },
-    async (args) => ok(await connectome.retrieve(args as any)),
+    async ({ include_quarantine, ...args }) => {
+      const results = await connectome.retrieve(args as any);
+      const filtered = include_quarantine ? results : results.filter((e) => !e.tags?.includes('quarantine') && !e.tags?.includes('quarantine:rejected'));
+      return ok(filtered);
+    },
   );
 
   server.registerTool(

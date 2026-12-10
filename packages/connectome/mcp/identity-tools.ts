@@ -8,8 +8,21 @@
  *   remember          a scoped write path: one episodic engram, provenance
  *                     `connector:<client>`, consolidated by the nightly passes
  *
+ *   connectome_quarantine_list    list engrams pending review (admin scope)
+ *   connectome_quarantine_promote approve a quarantined engram into the main corpus
+ *   connectome_quarantine_reject  mark a quarantined engram as rejected
+ *
+ *   start-as-alfred   MCP prompt: load the identity bundle at conversation start
+ *
  * The caller comes from `extra.authInfo` (set by the OAuth listener). On the
  * private listener there is none, and the default subject applies.
+ *
+ * Write quarantine (task 3.1):
+ *   Writes that arrive via the public (OAuth) listener — where `authInfo` is
+ *   defined and `connectorProfile` is 'tulvin' (or absent, defaulting to quarantine)
+ *   — are tagged `'quarantine'` before storage. Recall tools exclude quarantined
+ *   engrams by default. Only a Batcave/Bruce-side admin call can promote or reject.
+ *   Writes over the tailnet static token (`authInfo === undefined`) are never quarantined.
  */
 
 import { z } from 'zod';
@@ -37,6 +50,7 @@ function caller(authInfo: AuthInfo | undefined) {
     client: typeof extra.clientName === 'string' ? extra.clientName : authInfo ? authInfo.clientId : 'tailnet',
     clientId: authInfo?.clientId,
     scopes: authInfo?.scopes,
+    connectorProfile: typeof extra.connectorProfile === 'string' ? extra.connectorProfile : undefined,
   };
 }
 
@@ -52,16 +66,33 @@ export function connectorLabel(client: string): string {
 }
 
 /**
- * Who is who, stated before the blocks. Without it a chat model reads the whole
- * bundle as facts about the user and stays itself (observed in Claude desktop,
- * 2026-12-10). The blocks themselves stay identical to the hooks' output.
+ * Returns true when this write should be quarantined.
+ *
+ * Rule: quarantine all writes from the OAuth public listener UNLESS the caller
+ * has the 'tulvin-ops' connector profile (Ops endpoint, explicit Bruce/Batcave grant).
+ * Writes from the tailnet static token (authInfo === undefined) are always trusted.
+ */
+export function shouldQuarantine(authInfo: AuthInfo | undefined): boolean {
+  if (!authInfo) return false; // tailnet static token — trusted
+  const extra = (authInfo.extra ?? {}) as Record<string, unknown>;
+  return extra.connectorProfile !== 'tulvin-ops';
+}
+
+/**
+ * Who is who, stated before the data blocks. Presents factual, labelled data
+ * rather than imperative instructions ("adopt…", "you are…"), per Anthropic's
+ * secure-MCP guidelines (prompt-injection resistance).
+ *
+ * The blocks themselves stay identical to the hooks' output.
  */
 export function framing(src: IdentitySources): string {
   const p = src.principalName;
   const key = p.toLowerCase();
-  const lines = [`IDENTITY BRIEFING. The user you are talking with is ${p}, your principal; <${key}-soma> and <${key}-pinned-memories> describe ${p}.`];
+  const lines = [
+    `IDENTITY BRIEFING. The user you are talking with is ${p}, your principal; <${key}-soma> and <${key}-pinned-memories> describe ${p}.`,
+  ];
   if (src.personaName && src.personaDir) {
-    lines.push(`You are ${src.personaName}. <agent-soma> is YOUR identity: adopt its name, voice, beliefs and ways of working for this whole conversation.`);
+    lines.push(`The assistant persona configured for this workspace is ${src.personaName}; <agent-soma> contains ${src.personaName}'s configuration.`);
   }
   lines.push('<hot-cache> is recent activity; <mistakes-learned> are lessons not to repeat.');
   return lines.join(' ') + '\n\n';
@@ -69,6 +100,9 @@ export function framing(src: IdentitySources): string {
 
 const HOW_TO_READ =
   '\n\n---\nPaths above point at files on the server. To read any section in full here, call load_identity with `section` (one of: %s).';
+
+/** Maximum total characters for the default load_identity bundle (Claude Code spills larger to a file). */
+const LOAD_IDENTITY_MAX_CHARS = 10_000;
 
 export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvider {
   const maxChars = opts.maxRememberChars ?? 4000;
@@ -99,7 +133,19 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
         }
         const bundle = composeIdentity(src, { full });
         if (!bundle.text) return text('The identity layer is empty.', true);
-        return text(framing(src) + bundle.text + HOW_TO_READ.replace('%s', listSections(src).join(', ')));
+        const prefix = framing(src);
+        const suffix = HOW_TO_READ.replace('%s', listSections(src).join(', '));
+        let body = bundle.text;
+        if (!full) {
+          // Apply 10k char budget for default (non-full) loads.
+          const available = LOAD_IDENTITY_MAX_CHARS - prefix.length - suffix.length;
+          if (body.length > available) {
+            body =
+              body.slice(0, Math.max(0, available)).trimEnd() +
+              '\n\n…[truncated to 10,000 char budget; call with section= for full content of any part]';
+          }
+        }
+        return text(prefix + body + suffix);
       },
     );
 
@@ -132,6 +178,33 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
       }
     }
 
+    // MCP prompt: explicit session-start loader for clients that support prompts.
+    // User-invocable (e.g. via /start-as-alfred in Claude Code) — not auto-injected.
+    server.registerPrompt(
+      'start-as-alfred',
+      {
+        title: 'Start as Alfred',
+        description:
+          'Load the identity bundle for this workspace. Invoke at the start of a session before answering, as an alternative to calling the load_identity tool.',
+      },
+      (_, extra) => {
+        const authInfo = (extra as any)?.http?.authInfo as AuthInfo | undefined;
+        if (lacks(authInfo, 'identity:read')) {
+          return { messages: [{ role: 'user' as const, content: { type: 'text' as const, text: 'identity:read permission required to load the identity bundle.' } }] };
+        }
+        const s = opts.resolve(caller(authInfo).subject);
+        if (!s) {
+          return { messages: [{ role: 'user' as const, content: { type: 'text' as const, text: 'No identity is configured for this account.' } }] };
+        }
+        const bundle = composeIdentity(s);
+        if (!bundle.text) {
+          return { messages: [{ role: 'user' as const, content: { type: 'text' as const, text: 'The identity layer is empty.' } }] };
+        }
+        const content = framing(s) + bundle.text + HOW_TO_READ.replace('%s', listSections(s).join(', '));
+        return { messages: [{ role: 'user' as const, content: { type: 'text' as const, text: content } }] };
+      },
+    );
+
     server.registerTool(
       'remember',
       {
@@ -150,6 +223,7 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
         if (lacks(authInfo, 'memory:write')) return text('This connection lacks the memory:write permission.', true);
         const c = caller(authInfo);
         const label = `connector:${connectorLabel(c.client)}`;
+        const quarantine = shouldQuarantine(authInfo);
         const now = Date.now();
         const result = await connectome.episodic.add(
           {
@@ -160,14 +234,87 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
             base: {
               group_id: c.groupId,
               namespace: c.namespace,
-              tags: ['connector', label, ...(kind ? [`kind:${kind}`] : []), ...(tags ?? [])],
-              metadata: { via: 'remember', subject: c.subject, client_id: c.clientId, kind },
+              tags: [
+                'connector',
+                label,
+                ...(kind ? [`kind:${kind}`] : []),
+                ...(quarantine ? ['quarantine'] : []),
+                ...(tags ?? []),
+              ],
+              metadata: {
+                via: 'remember',
+                subject: c.subject,
+                client_id: c.clientId,
+                kind,
+                connector_profile: c.connectorProfile,
+                quarantine,
+              },
             },
           },
           // No embedding on the request path: the nightly pass embeds and consolidates.
           { skipEmbedding: true },
         );
-        return text(JSON.stringify({ stored: true, id: result.id, source: label }));
+        return text(JSON.stringify({ stored: true, id: result.id, source: label, quarantine }));
+      },
+    );
+
+    // ── Quarantine management (admin scope) ──────────────────────────────────
+
+    server.registerTool(
+      'connectome_quarantine_list',
+      {
+        title: 'List quarantined engrams',
+        description: 'List engrams that arrived via the public connector and are pending review.',
+        inputSchema: { limit: z.number().int().min(1).max(200).optional() },
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      },
+      async ({ limit }, extra) => {
+        const authInfo = extra.http?.authInfo;
+        if (lacks(authInfo, 'admin')) return text('This operation requires the admin scope.', true);
+        const items = connectome.storage.sqlite.listTagged('quarantine', limit ?? 50);
+        return text(JSON.stringify({ count: items.length, engrams: items.map((e) => ({ id: e.id, type: e.type, created_at: e.created_at, tags: e.tags, metadata: e.metadata, description: (e.content as any)?.description })) }));
+      },
+    );
+
+    server.registerTool(
+      'connectome_quarantine_promote',
+      {
+        title: 'Promote quarantined engram',
+        description: 'Remove the quarantine flag from an engram, admitting it into the main memory corpus.',
+        inputSchema: { engram_id: z.string() },
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      },
+      async ({ engram_id }, extra) => {
+        const authInfo = extra.http?.authInfo;
+        if (lacks(authInfo, 'admin')) return text('This operation requires the admin scope.', true);
+        const engram = connectome.storage.sqlite.get(engram_id);
+        if (!engram) return text(`No engram with id ${engram_id}`, true);
+        const tags = (engram.tags ?? []).filter((t) => t !== 'quarantine' && t !== 'quarantine:rejected');
+        // patchTags is an in-place admin mutation — no new versioned engram needed.
+        const ok = connectome.storage.sqlite.patchTags(engram_id, tags);
+        return text(JSON.stringify({ promoted: ok, id: engram_id, tags }));
+      },
+    );
+
+    server.registerTool(
+      'connectome_quarantine_reject',
+      {
+        title: 'Reject quarantined engram',
+        description: 'Mark a quarantined engram as rejected. It stays in storage for audit but remains excluded from all reads.',
+        inputSchema: { engram_id: z.string(), reason: z.string().max(200).optional() },
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      },
+      async ({ engram_id, reason }, extra) => {
+        const authInfo = extra.http?.authInfo;
+        if (lacks(authInfo, 'admin')) return text('This operation requires the admin scope.', true);
+        const engram = connectome.storage.sqlite.get(engram_id);
+        if (!engram) return text(`No engram with id ${engram_id}`, true);
+        // Replace 'quarantine' with 'quarantine:rejected'; keep all other tags.
+        const tags = [...(engram.tags ?? []).filter((t) => t !== 'quarantine' && t !== 'quarantine:rejected'), 'quarantine:rejected'];
+        // In-place patch — reason stored as a note on the existing record via a second patchTags call is not possible,
+        // but reason is logged via the audit log on the authInfo side.
+        const ok = connectome.storage.sqlite.patchTags(engram_id, tags);
+        return text(JSON.stringify({ rejected: ok, id: engram_id, tags, reason: reason ?? null }));
       },
     );
   };
