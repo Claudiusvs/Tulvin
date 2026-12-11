@@ -224,6 +224,29 @@ class Source {
   }
 }
 
+/**
+ * Keyset-paged read: `sql` must filter on `<key> > $after`, `ORDER BY <key>`
+ * and `LIMIT $limit`. Each page is one `.all()`, which releases its read
+ * snapshot at once; a long-lived iterator cursor would pin the WAL of the
+ * daemon's live database for the whole rebuild (see wal_maintenance.test.ts).
+ */
+function* pages<T extends Record<string, unknown>>(
+  db: Database,
+  sql: string,
+  key: string,
+  params: Record<string, string | number> = {},
+  after: string | number = '',
+  pageSize = 5000,
+): Generator<T> {
+  const stmt = db.prepare(sql);
+  for (;;) {
+    const rows = stmt.all({ ...params, $after: after, $limit: pageSize }) as T[];
+    for (const r of rows) yield r;
+    if (rows.length < pageSize) return;
+    after = rows[rows.length - 1][key] as string | number;
+  }
+}
+
 // ─── CSV bulk writer ──────────────────────────────────────────────────────────
 
 type ColType = 'S' | 'I' | 'D';
@@ -468,11 +491,13 @@ export async function rebuildGraph(opts: RebuildOptions): Promise<RebuildReport>
     const ids: Record<string, Set<string>> = {};
     for (const spec of NODE_SPECS) {
       const sink = new CsvSink(join(tmp, `${spec.table}.csv`), spec.columns.map((c) => c[1]));
-      // Streamed (iterate), aliased c0..cN so the row maps back to column order.
-      const sql = `SELECT ${spec.columns.map((c, i) => `${c[2]} AS c${i}`).join(', ')} FROM engrams WHERE type = $type ORDER BY id`;
+      // Paged by id, aliased c0..cN so the row maps back to column order (c0 = id).
+      const sql =
+        `SELECT ${spec.columns.map((c, i) => `${c[2]} AS c${i}`).join(', ')} FROM engrams ` +
+        'WHERE type = $type AND id > $after ORDER BY id LIMIT $limit';
       const set = new Set<string>();
       const width = spec.columns.length;
-      for (const row of src.db.prepare(sql).iterate({ $type: spec.type }) as IterableIterator<Record<string, unknown>>) {
+      for (const row of pages<Record<string, unknown>>(src.db, sql, 'c0', { $type: spec.type })) {
         const values = new Array<unknown>(width);
         for (let i = 0; i < width; i++) values[i] = row[`c${i}`];
         sink.add(values);
@@ -560,12 +585,12 @@ export async function rebuildGraph(opts: RebuildOptions): Promise<RebuildReport>
     copyCsv(conn, 'AUTOMATIZED_FROM', automatized);
 
     const refs = relSink('REFERENCES', ['S']);
-    for (const r of src.db
-      .prepare(
-        `SELECT id, json_extract(content, '$.object') AS object, json_extract(content, '$.predicate') AS predicate
-         FROM engrams WHERE type = 'semantic' ORDER BY id`,
-      )
-      .iterate() as IterableIterator<{ id: string; object: unknown; predicate: string | null }>) {
+    for (const r of pages<{ id: string; object: unknown; predicate: string | null }>(
+      src.db,
+      `SELECT id, json_extract(content, '$.object') AS object, json_extract(content, '$.predicate') AS predicate
+       FROM engrams WHERE type = 'semantic' AND id > $after ORDER BY id LIMIT $limit`,
+      'id',
+    )) {
       if (typeof r.object === 'string' && r.object !== r.id && semantic.has(r.object)) refs.add([r.id, r.object, r.predicate]);
     }
     copyCsv(conn, 'REFERENCES', refs);
@@ -613,8 +638,13 @@ export async function rebuildGraph(opts: RebuildOptions): Promise<RebuildReport>
       if (!src.tableExists('engram_events')) {
         notes.push('warm requested but the source has no engram_events table: nothing replayed');
       } else {
-        const stmt = src.db.prepare('SELECT seq, ts, kind, payload FROM engram_events ORDER BY seq');
-        for (const r of stmt.iterate() as IterableIterator<{ seq: number; ts: number; kind: string; payload: string }>) {
+        for (const r of pages<{ seq: number; ts: number; kind: string; payload: string }>(
+          src.db,
+          'SELECT seq, ts, kind, payload FROM engram_events WHERE seq > $after ORDER BY seq LIMIT $limit',
+          'seq',
+          {},
+          0,
+        )) {
           const event = { seq: r.seq, ts: r.ts, kind: r.kind, payload: JSON.parse(r.payload) } as EngramEvent;
           kuzu.applyEvent(event);
           stats.eventsReplayed++;
