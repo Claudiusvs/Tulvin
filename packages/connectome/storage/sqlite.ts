@@ -33,6 +33,12 @@ import { resolve } from 'node:path';
 import { buildFtsMatchExpr } from './fts-query';
 export { buildFtsMatchExpr } from './fts-query';
 import {
+  ENGRAM_EVENTS_DDL,
+  isEngramEventKind,
+  type EngramEvent,
+  type EngramEventInput,
+} from './engram-events';
+import {
   EMBEDDING_DIM,
   embeddingToBytes,
   bytesToEmbedding,
@@ -308,6 +314,7 @@ export class SqliteAdapter {
     this.createFtsTable();
     this.createP3ShadowLogTable();
     this.migrateLocusColumn();
+    this.migrateEngramEventsTable();
   }
 
   /**
@@ -815,6 +822,67 @@ export class SqliteAdapter {
     const r = this.db
       .prepare(`SELECT COUNT(*) AS n FROM p3_shadow_log`)
       .get() as { n: number };
+    return r.n;
+  }
+
+  // ─── Graph event log (#112) ─────────────────────────────────────────
+
+  /**
+   * Migration: create the append-only `engram_events` table + its no-update /
+   * no-delete triggers on databases that pre-date it (or were opened with a
+   * custom schema). Idempotent.
+   */
+  private migrateEngramEventsTable(): void {
+    this.db.exec(ENGRAM_EVENTS_DDL);
+  }
+
+  private appendEventStmt: ReturnType<Database['prepare']> | null = null;
+
+  /**
+   * Append one event to the graph event log and return its `seq`. One INSERT
+   * through a cached prepared statement; it joins any transaction the caller
+   * has open. Only the daemon (the Kùzu writer) appends.
+   */
+  appendEngramEvent(event: EngramEventInput): number {
+    if (!isEngramEventKind(event.kind)) {
+      throw new Error(`appendEngramEvent: unknown kind '${event.kind}'`);
+    }
+    this.appendEventStmt ??= this.db.prepare(
+      'INSERT INTO engram_events (ts, kind, payload) VALUES ($ts, $kind, $payload)',
+    );
+    const r = this.appendEventStmt.run({
+      $ts: Math.trunc(event.ts),
+      $kind: event.kind,
+      $payload: JSON.stringify(event.payload),
+    });
+    return Number(r.lastInsertRowid);
+  }
+
+  /** Append several events in one transaction (one commit for the batch). */
+  appendEngramEvents(events: EngramEventInput[]): number[] {
+    if (events.length === 0) return [];
+    if (this.db.inTransaction) return events.map((e) => this.appendEngramEvent(e));
+    return this.transaction(() => events.map((e) => this.appendEngramEvent(e)));
+  }
+
+  /** Events with `seq > afterSeq`, in `seq` order (the replay order). */
+  listEngramEvents(opts: { afterSeq?: number; limit?: number } = {}): EngramEvent[] {
+    const rows = this.db
+      .prepare(
+        `SELECT seq, ts, kind, payload FROM engram_events
+         WHERE seq > $after ORDER BY seq LIMIT $limit`,
+      )
+      .all({ $after: opts.afterSeq ?? 0, $limit: opts.limit ?? -1 }) as Array<{
+        seq: number;
+        ts: number;
+        kind: string;
+        payload: string;
+      }>;
+    return rows.map((r) => ({ seq: r.seq, ts: r.ts, kind: r.kind, payload: JSON.parse(r.payload) }) as EngramEvent);
+  }
+
+  countEngramEvents(): number {
+    const r = this.db.prepare('SELECT COUNT(*) AS n FROM engram_events').get() as { n: number };
     return r.n;
   }
 

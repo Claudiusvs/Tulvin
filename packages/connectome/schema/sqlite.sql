@@ -174,3 +174,27 @@ CREATE TABLE IF NOT EXISTS p3_shadow_log (
   prior_engram_id TEXT NOT NULL,       -- id of the PRIOR engram (stays active)
   namespace       TEXT                 -- namespace scope (NULL = unscoped)
 );
+
+-- ───────────────────────────────────────────────────────────────────────────
+-- Append-only graph event log (#112)
+--
+-- The Kùzu graph is a rebuildable projection of this database, except for
+-- what the daemon learns at runtime: plasticity weight changes on RELATED
+-- edges, edges added by hand, edges removed by hand. Each applied change is
+-- appended here so a warm rebuild can replay it after the cold projection.
+-- Append-only (triggers abort UPDATE/DELETE); written only by the daemon.
+-- Mirrored in storage/engram-events.ts (ENGRAM_EVENTS_DDL) for older DBs.
+-- ───────────────────────────────────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS engram_events (
+  seq     INTEGER PRIMARY KEY,
+  ts      INTEGER NOT NULL,           -- epoch ms of the change (replayed as last_updated)
+  kind    TEXT NOT NULL CHECK (kind IN ('edge_weight_delta', 'edge_manual_add', 'edge_remove')),
+  payload TEXT NOT NULL CHECK (json_valid(payload))   -- JSON; shape per kind (engram-events.ts)
+);
+CREATE TRIGGER IF NOT EXISTS engram_events_no_update
+  BEFORE UPDATE ON engram_events
+  BEGIN SELECT RAISE(ABORT, 'engram_events is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS engram_events_no_delete
+  BEFORE DELETE ON engram_events
+  BEGIN SELECT RAISE(ABORT, 'engram_events is append-only'); END;

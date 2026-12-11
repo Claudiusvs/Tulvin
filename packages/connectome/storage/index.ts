@@ -174,6 +174,14 @@ export class Storage implements EngramWriter {
   constructor(config: StorageConfig = {}) {
     this.sqlite = new SqliteAdapter(config.sqlite);
     this.kuzu = new KuzuAdapter(config.kuzu);
+    // #112: journal the graph changes a rebuild cannot derive (plasticity
+    // deltas, manual edge adds/removes) into SQLite's append-only event log.
+    // The daemon is the single writer of both stores.
+    if (!this.kuzu.readOnly) {
+      this.kuzu.eventSink = (event) => {
+        this.sqlite.appendEngramEvent(event);
+      };
+    }
     this.embedding = config.embeddingAdapterOverride ?? new OllamaEmbeddingAdapter(config.embedding);
     const envMode = process.env.CONNECTOME_EMBEDDING_MODE as EmbeddingMode | undefined;
     this.embeddingMode = config.embeddingMode ?? envMode ?? 'eager';

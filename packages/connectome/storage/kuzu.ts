@@ -34,6 +34,7 @@ import {
   type ImplicitEngram,
 } from '../types';
 import type { TypedNode, TypedEdge } from '../plugin';
+import type { EngramEventInput, EngramEventSink } from './engram-events';
 
 const SCHEMA_PATH = resolve(import.meta.dir, '..', 'schema', 'kuzu.cypher');
 
@@ -144,6 +145,13 @@ export class KuzuAdapter {
   readonly path: string;
   readonly readOnly: boolean;
   private schemaApplied = false;
+  /**
+   * Where applied, non-derivable edge changes are journaled (#112): plasticity
+   * weight deltas, manual edge adds, manual edge removals. Storage wires this
+   * to the SQLite `engram_events` log. Unset (a bare adapter, or a rebuild
+   * target replaying the log) means nothing is journaled.
+   */
+  eventSink: EngramEventSink | null = null;
 
   constructor(config: KuzuAdapterConfig = {}) {
     this.path = config.path ?? process.env.CONNECTOME_KUZU_PATH ?? ':memory:';
@@ -431,22 +439,49 @@ export class KuzuAdapter {
   // ─── Edge CRUD ─────────────────────────────────────────────────────────
 
   /**
+   * Hand an applied change to the event sink. A failing sink must never undo
+   * or fail the graph write it describes: the edge change already happened,
+   * so the error is logged and swallowed (the change is then missing from the
+   * log, which only costs a warm rebuild that one delta).
+   */
+  private journal(event: EngramEventInput): void {
+    if (!this.eventSink) return;
+    try {
+      this.eventSink(event);
+    } catch (err) {
+      console.warn(`[connectome/kuzu] event log append failed (${event.kind}): ${(err as Error).message}`);
+    }
+  }
+
+  /**
    * Increment (or create) an LTP edge between two semantic engrams
    * (Bliss & Lømo 1973 co-activation strengthening).
+   *
+   * `at` is the timestamp written as `last_updated` (default now); the warm
+   * rebuild passes the journaled time so replay is deterministic. The change is
+   * journaled only when an edge was actually written (both endpoints exist).
    */
-  strengthenEdge(fromId: string, toId: string, delta = 0.1, edgeType = 'ltp'): void {
-    this.conn.querySync(`
+  strengthenEdge(fromId: string, toId: string, delta = 0.1, edgeType = 'ltp', at = Date.now()): void {
+    const rows = rowsOf(this.conn.querySync(`
       MATCH (a:SemanticEngram {id: ${cy(fromId)}}), (b:SemanticEngram {id: ${cy(toId)}})
       MERGE (a)-[r:RELATED]->(b)
       ON CREATE SET r.weight = ${cy(1.0 + delta)},
                     r.edge_type = ${cy(edgeType)},
-                    r.last_updated = ${cy(Date.now())},
+                    r.last_updated = ${cy(at)},
                     r.retrieval_count = 1
       ON MATCH  SET r.weight = r.weight + ${cy(delta)},
                     r.edge_type = ${cy(edgeType)},
-                    r.last_updated = ${cy(Date.now())},
+                    r.last_updated = ${cy(at)},
                     r.retrieval_count = r.retrieval_count + 1
-    `);
+      RETURN count(r) AS n
+    `));
+    if (rows.length > 0 && Number(rows[0].n) > 0) {
+      this.journal({
+        kind: 'edge_weight_delta',
+        ts: at,
+        payload: { from: fromId, to: toId, op: 'strengthen', delta, edge_type: edgeType },
+      });
+    }
   }
 
   /**
@@ -457,8 +492,10 @@ export class KuzuAdapter {
    * (verified: `SET w = CASE WHEN w - 0.5 < 0 THEN 0 ELSE
    * w - 0.5 END` zeros the column instead of preserving the positive
    * branch). Floor + write in JS until the upstream is fixed.
+   *
+   * No-op (and nothing journaled) when the edge does not exist.
    */
-  weakenEdge(fromId: string, toId: string, delta = 0.1): void {
+  weakenEdge(fromId: string, toId: string, delta = 0.1, at = Date.now()): void {
     const current = this.getEdgeWeight(fromId, toId);
     if (current === null) return;
     const next = Math.max(0, current - delta);
@@ -466,8 +503,75 @@ export class KuzuAdapter {
       MATCH (a:SemanticEngram {id: ${cy(fromId)}})-[r:RELATED]->(b:SemanticEngram {id: ${cy(toId)}})
       SET r.weight = ${cy(next)},
           r.edge_type = 'ltd',
-          r.last_updated = ${cy(Date.now())}
+          r.last_updated = ${cy(at)}
     `);
+    this.journal({
+      kind: 'edge_weight_delta',
+      ts: at,
+      payload: { from: fromId, to: toId, op: 'weaken', delta, edge_type: 'ltd' },
+    });
+  }
+
+  /**
+   * Create (or overwrite) a RELATED edge by hand, `edge_type = 'manual'`.
+   * Manual edges exist only in the graph, so the add is journaled.
+   * Returns false when an endpoint is missing (nothing written, nothing logged).
+   */
+  addManualEdge(fromId: string, toId: string, weight = 1.0, at = Date.now()): boolean {
+    const rows = rowsOf(this.conn.querySync(`
+      MATCH (a:SemanticEngram {id: ${cy(fromId)}}), (b:SemanticEngram {id: ${cy(toId)}})
+      MERGE (a)-[r:RELATED]->(b)
+      ON CREATE SET r.weight = ${cy(weight)},
+                    r.edge_type = 'manual',
+                    r.last_updated = ${cy(at)},
+                    r.retrieval_count = 0
+      ON MATCH  SET r.weight = ${cy(weight)},
+                    r.edge_type = 'manual',
+                    r.last_updated = ${cy(at)}
+      RETURN count(r) AS n
+    `));
+    const written = rows.length > 0 && Number(rows[0].n) > 0;
+    if (written) {
+      this.journal({ kind: 'edge_manual_add', ts: at, payload: { from: fromId, to: toId, weight } });
+    }
+    return written;
+  }
+
+  /**
+   * Delete the RELATED edge from → to by hand. Journaled when an edge was
+   * removed, so a rebuild (which re-derives similarity edges) can delete it
+   * again. Returns false when there was no such edge.
+   */
+  removeEdge(fromId: string, toId: string, at = Date.now()): boolean {
+    if (this.getEdgeWeight(fromId, toId) === null) return false;
+    this.conn.querySync(`
+      MATCH (a:SemanticEngram {id: ${cy(fromId)}})-[r:RELATED]->(b:SemanticEngram {id: ${cy(toId)}})
+      DELETE r
+    `);
+    this.journal({ kind: 'edge_remove', ts: at, payload: { from: fromId, to: toId } });
+    return true;
+  }
+
+  /**
+   * Apply one journaled event to this graph (warm rebuild). Uses the same
+   * write paths as the live daemon with the event's own timestamp. Call it on
+   * an adapter WITHOUT an event sink, or the replay would journal itself.
+   */
+  applyEvent(event: EngramEventInput): void {
+    switch (event.kind) {
+      case 'edge_weight_delta': {
+        const p = event.payload;
+        if (p.op === 'strengthen') this.strengthenEdge(p.from, p.to, p.delta, p.edge_type, event.ts);
+        else this.weakenEdge(p.from, p.to, p.delta, event.ts);
+        return;
+      }
+      case 'edge_manual_add':
+        this.addManualEdge(event.payload.from, event.payload.to, event.payload.weight, event.ts);
+        return;
+      case 'edge_remove':
+        this.removeEdge(event.payload.from, event.payload.to, event.ts);
+        return;
+    }
   }
 
   deriveSemanticFromEpisodic(semId: string, epId: string, clusterScore = 1.0): void {
