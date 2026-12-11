@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **CITATION.cff** at repo root (generic authorship; title: "Tulvin: A Self-Hosted AI Memory System").
+- **docs: README simplification pass** — ≤8 screens, 7 panels (hero + 6 PNGs), neuroscience content moved to Markdown `<details>`, `what-is-here` panel replacing `capabilities`, status labels (live / planned / off by default) on every feature claim. Removes extra panels: engram, memory-lifecycle, glossary, make-it-yours, engineering.
+
 - **docs: README overhaul (#111 parity work)**
   - Engram anatomy section: what an engram is (Semon 1904; Tonegawa), and every field in the schema explained with its neuroscience citation.
   - Memory lifecycle section: encode → consolidate → retrieve → reconsolidate/forget with file paths.

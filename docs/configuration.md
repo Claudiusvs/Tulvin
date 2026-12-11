@@ -96,16 +96,18 @@ The public listener is **off by default**. Enable it to reach Connectome from Cl
 
 | Variable | Default | Effect |
 |---|---|---|
-| `CONNECTOME_GATEWAY_READS` | `off` | Set to `on` to enable vault and findings read tools (phase 5.1). Requires `TULVIN_VAULT`. |
-| `TULVIN_VAULT` | *(none)* | Vault root path. Required for gateway reads and ops. (Your instance may export this under a different name; point this at the same directory.) |
-| `CONNECTOME_HARNESS_FINDINGS_DIR` | `$TULVIN_VAULT/harness/findings` | Findings directory for the autonomous harness. |
+| `CONNECTOME_GATEWAY_READS` | `off` | Set to `on` to enable vault and findings read tools (phase 5.1). Requires `CONNECTOME_VAULT_ROOT`. |
+| `CONNECTOME_VAULT_ROOT` | *(none)* | Vault root path. Required for gateway reads and ops. |
+| `CONNECTOME_FINDINGS_DIR` | `$CONNECTOME_VAULT_ROOT/findings` | Findings directory of the autonomous harness. |
 | `CONNECTOME_GATEWAY_OPS` | `off` | Set to `on` to enable vault write and harness run tools (phase 5.2). |
-| `CONNECTOME_HARNESS_REQUESTS_DIR` | `$TULVIN_VAULT/harness/requests` | Requests directory for dispatching harness jobs. |
+| `CONNECTOME_JOBS_DIR` | *(none)* | Directory where `ops_run` writes job requests for the autonomous harness. Required when ops tools are on. |
 | `CONNECTOME_OPS_AUDIT_LOG` | *(none)* | JSON-lines audit log for ops writes. |
 | `CONNECTOME_PROXY_CONFIG` | *(none)* | Path to or inline JSON for the upstream proxy config (phase 5.2b). |
 | `CONNECTOME_DELEGATE` | `off` | Set to `on` to enable the delegate job-dispatch tools (`delegate_start`, `delegate_status`, `delegate_result`). |
 | `CONNECTOME_DELEGATE_URL` | *(none)* | Dispatch URL (docker-network only). Required when delegate is enabled. |
 | `CONNECTOME_DELEGATE_TOKEN` | *(none)* | Static token for the dispatch URL. |
+| `CONNECTOME_DELEGATE_TOOL_PREFIX` | `delegate` | Prefix of the job tools (`<prefix>_start/_status/_result`). |
+| `CONNECTOME_DELEGATE_MAX_CONCURRENT` / `_MAX_DAILY` / `_JOB_TIMEOUT_MS` | 2 / 30 / 300000 | Job limits. |
 | `CONNECTOME_DELEGATE_DB` | `./data/delegate.db` | SQLite job table. |
 | `CONNECTOME_DELEGATE_MAX_CONCURRENT` | `2` | Maximum concurrent delegate jobs. |
 | `CONNECTOME_DELEGATE_MAX_DAILY` | `30` | Maximum delegate jobs per day. |

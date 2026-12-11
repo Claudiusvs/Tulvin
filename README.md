@@ -11,13 +11,15 @@
 
 *Your memory, architected. Recalled in full, and yours alone.*
 
-**[→ Start in 2 minutes](#quickstart)** &nbsp;·&nbsp; [Architecture](#architecture) · [Connectome](#connectome) · [Memory science](#memory-science) · [Remote connector](#remote-connector) · [Agents and skills](#agents-and-skills) · [Security](#security) · [FAQ](#faq)
+Tulvin is a self-hosted AI operating system: a team of agents that shares a long-term memory, your identity, and a set of tools that work on every surface you use. The memory engine, identity layer, agent roles and skills are here and runnable today.
+
+**[Start in 2 minutes →](#quickstart)** · **[Architecture](#architecture)** · **[Connectome](#connectome)** · **[Remote connector](#remote-connector)** · **[Security](#security)** · **[FAQ](#faq)**
 
 </div>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/intro.png"><img src="docs/assets/intro.png" alt="Tulvin is a self-hosted AI operating system: a team of AI agents that works for you, one you talk to, one that runs scheduled tasks overnight, and specialists for research, engineering, writing and analysis. They share a long-term memory — Connectome — and a written model of who you are and what you are working toward — Soma. The memory engine, identity layer, agent roles and skills are here and runnable today." width="100%"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/stats.png"><img src="docs/assets/stats.png" alt="1,607 tests passing · 73 core MCP tools, 103 with plugins · 6 memory types · 10 agent roles · 33 skills · Apache-2.0" width="100%"></picture></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/capabilities.png"><img src="docs/assets/capabilities.png" alt="1,607 tests passing · 73 core MCP tools · 6 memory types · 10 agent roles. Remembers like a mind: six memory types that decay, consolidate and compete during recall — not a vector store. Knows who it works for: Soma holds your mission, goals and working style in plain text, loaded at every session start. A team, not a chatbot: an orchestrator delegates to ten specialists, each with a role, a model and boundaries. Works while you sleep: the harness engine runs scheduled stations overnight (live). Speaks MCP: 73 core memory tools for Claude Code, Claude apps, ChatGPT, Gemini or any MCP client. Yours, end to end: self-hosted, local embeddings, your data on your server, nothing personal baked in. Benchmark on LongMemEval: planned." width="100%"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/what-is-here.png"><img src="docs/assets/what-is-here.png" alt="What's here and running today. Connectome (live): six neuroscience-grounded memory types, 73 MCP tools, local embeddings. Soma (live): mission, goals and working style in plain Markdown, loaded at session start. Agents + skills (live): ten roles and 33 skills, plain Markdown for Claude Code. Harness engine (live): scheduled stations with failure isolation. OAuth connector (live): Claude Desktop, iOS, Web connected today; writes quarantined pending review. More surfaces (planned): ChatGPT native MCP, Gemini native MCP, LongMemEval benchmark." width="100%"></picture></p>
 
 ## Architecture
 
@@ -28,7 +30,7 @@
 | Claude Code | All 33 | All 6 events | 73 core + plugins | Live |
 | Claude apps (Desktop / iOS / Web) | Plugin skills | With unified Claude | 73 core (writes quarantined) | Live |
 | Chat harness (Discord etc.) | All 33 | Native | 73 core + plugins | Live |
-| ChatGPT | Agent Plugins 1.0 | None | 73 core (Business/Enterprise/Edu, web) | Planned |
+| ChatGPT | Agent Plugins 1.0 | None | 73 core (Business/Enterprise/Edu, web only) | Planned |
 | Gemini | CLI extension | CLI only | 73 core (US, personal, web setup) | Planned |
 
 Per-host setup guides: [Claude Code](docs/hosts/claude-code.md) · [Claude apps](docs/hosts/claude-apps.md) · [Chat harness](docs/hosts/chat-harness.md) · [ChatGPT](docs/hosts/chatgpt.md) · [Gemini](docs/hosts/gemini.md)
@@ -37,45 +39,61 @@ Per-host setup guides: [Claude Code](docs/hosts/claude-code.md) · [Claude apps]
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/memory.png"><img src="docs/assets/memory.png" alt="Six memory types, not one vector store. Episodic: what happened, when. Episodic groups: the Conway (2005) Self-Memory System hierarchy — events nest into periods, themes and life stories. Semantic: what is true, as subject-predicate-object triples versioned in time. Working: what matters now, session-scoped. Implicit: how you like it done, promoted from semantic facts after repeated access. Prospective: what to do later, surfaced when its trigger appears." width="100%"></picture></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/mechanisms.png"><img src="docs/assets/mechanisms.png" alt="Mechanisms, implemented. Forgetting curves (Ebbinghaus 1885). Spaced review — SM-2, FSRS, Leitner. Retrieval-induced forgetting (Anderson, Bjork & Bjork 1994). Pattern separation: near-duplicate writes linked as new versions. Consolidation: related events grouped into lasting semantic facts overnight. Reconsolidation: revisions create linked child versions. Hebbian plasticity / LTP / LTD / STDP (Hebb 1949; Bliss & Lømo 1973; Ito 1989; Markram et al. 1997). Spreading activation and cell assemblies with daily PageRank hub detection (Lorente de Nó). Conway Self-Memory System hierarchy — four levels (Conway 2005). Bartlett schema meta-facts (Bartlett 1932). Automatization Semantic to Implicit (Schneider & Shiffrin 1977). Cognitive map with UMAP loci and place-cell analogy (O'Keefe & Nadel 1978). Community detection (Leiden/Louvain). Eligibility traces and temporal-difference feedback (Sutton & Barto 1998)." width="100%"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/mechanisms.png"><img src="docs/assets/mechanisms.png" alt="Fourteen cognitive mechanisms implemented. Forgetting curves (Ebbinghaus 1885). Spaced review — SM-2, FSRS, Leitner. Retrieval-induced forgetting (Anderson, Bjork & Bjork 1994). Pattern separation: near-duplicate writes linked as new versions. Consolidation: related events grouped into lasting semantic facts overnight. Reconsolidation: revisions create linked child versions. Hebbian plasticity / LTP / LTD / STDP (Hebb 1949; Bliss & Lømo 1973; Ito 1989; Markram et al. 1997). Spreading activation and cell assemblies with daily PageRank hub detection (Lorente de Nó). Conway Self-Memory System hierarchy — four levels (Conway 2005). Bartlett schema meta-facts (Bartlett 1932). Automatization Semantic to Implicit (Schneider & Shiffrin 1977). Cognitive map with UMAP loci and place-cell analogy (O'Keefe & Nadel 1978). Community detection (Leiden/Louvain). Eligibility traces and temporal-difference feedback (Sutton & Barto 1998)." width="100%"></picture></p>
 
-## Memory science
+<details>
+<summary><b>Engram anatomy</b> — the atom of memory (Semon 1904 · Tonegawa 2012)</summary>
 
-Connectome models memory as the brain sciences describe it — not as a lookup table or a similarity search.
+Richard Semon coined *engram* in 1904: the physical trace a memory leaves in the brain. Susumu Tonegawa's lab confirmed engram cells in 2012 — specific hippocampal neurons that encode, store and reinstate an experience. Connectome stores every memory as one engram: a typed, versioned record carrying everything the brain sciences tell us an accessible memory needs. Schema: [`packages/connectome/schema/sqlite.sql`](packages/connectome/schema/sqlite.sql).
 
-### What is an engram?
-
-Richard Semon coined *engram* in 1904: the physical trace a memory leaves in the brain. Susumu Tonegawa's lab confirmed engram cells in 2012 — specific hippocampal neurons that encode, store and reinstate an experience. Connectome stores every memory as one engram: a typed, versioned record carrying everything the brain sciences tell us an accessible memory needs.
-
-Each engram carries: identity and type (`episodic / episodic_group / semantic / implicit / working / prospective`), content, tags, namespace; decay fields (`activation_strength`, `decay_rate`, `decay_floor`, `retrieval_count` — Ebbinghaus 1885; Bahrick 1984); metamemory scores (`content_confidence`, `source_confidence`, `feeling_of_knowing_score`, `uncertainty` — Nelson & Narens 1990); provenance (`source_provenance` with kind, ref, time, method; `salience_score`; `emotional_valence`); spaced-review state and an eligibility trace; graph fields (`parent_id`, `parent_group_id`, `locus` UMAP place field); and bi-temporal validity (Semon 1904; Hebb 1949). The full schema lives at [`packages/connectome/schema/sqlite.sql`](packages/connectome/schema/sqlite.sql) — every field carries a citation to the neuroscience that motivated it.
-
-### Memory's life
-
-**Encode** (`storage/index.ts`) — a tool call writes an engram; pattern separation links near-duplicates as new versions rather than overwriting them.  
-**Consolidate** (`transitions/consolidation.ts`) — a nightly maintenance pass groups related episodes and extracts lasting semantic facts, mirroring hippocampal-to-neocortical consolidation during sleep.  
-**Retrieve** (`retrieval/engine.ts`) — hybrid recall: keyword + vector, filtered by decay, widened through the graph, reranked. Retrieval strengthens the engram (Hebbian LTP) and weakens close competitors (retrieval-induced forgetting, Anderson et al. 1994).  
-**Reconsolidate** (`retrieval/reconsolidation.ts`) — a recalled engram enters a labile window; new information writes a linked child version, never overwrites.  
-**Forget / Automatize** (`transitions/automatization.ts`) — activation decays exponentially; a semantic fact accessed 5+ times becomes an implicit pattern (Schneider & Shiffrin 1977).
-
-### Why the names
-
-| Name | Brain source | What it is here |
+| Field group | Fields | Grounded in |
 |---|---|---|
-| **Connectome** | The complete wiring diagram of a brain | The memory engine: everything you know, as a graph of engrams |
-| **Engram** | Semon 1904: physical trace of a memory | The atom of memory — one typed, versioned record |
-| **Soma** | The neuron's cell body — its core | Your identity layer: mission, goals, working style |
-| **Cortex** | Outer brain layer, seat of reasoning | Academic knowledge layer: Zotero papers in the same substrate |
-| **Myelin** | Insulating sheath that speeds signal transmission | Spaced-repetition bridge to Anki — reinforcing well-used paths |
-| **Hippocampus** | Named for its seahorse shape; encodes new episodic memories | The footer seahorse — mirroring encode-before-consolidate |
+| Identity and type | `id`, `type` (episodic / episodic_group / semantic / implicit / working / prospective), `content`, `tags`, `namespace` | — |
+| Plasticity and decay | `activation_strength`, `decay_rate`, `decay_floor`, `retrieval_count` | Hebb 1949; Ebbinghaus 1885; Bahrick 1984 |
+| Metamemory | `content_confidence`, `source_confidence`, `feeling_of_knowing_score`, `uncertainty` | Nelson & Narens 1990; Johnson et al. 1993 |
+| Provenance | `source_provenance` (kind, ref, time, method), `salience_score`, `emotional_valence` | — |
+| Spaced review | `review_state`, `eligibility_trace` | — |
+| Graph and structure | `parent_id`, `parent_group_id`, `locus` (UMAP place field), bi-temporal fields | O'Keefe & Nadel 1978 |
+
+</details>
+
+<details>
+<summary><b>Memory lifecycle</b> — encode → consolidate → retrieve → reconsolidate → forget</summary>
+
+| Stage | What happens | Implementation |
+|---|---|---|
+| **Encode** | A tool call writes an engram; pattern separation links near-duplicates as new versions | `storage/index.ts` |
+| **Consolidate** | A nightly pass groups related episodes and extracts lasting semantic facts, mirroring hippocampal-to-neocortical transfer during sleep | `transitions/consolidation.ts` |
+| **Retrieve** | Hybrid recall — keyword + vector, filtered by decay, blended with graph proximity, reranked — with Hebbian strengthening, LTP co-activation and RIF inhibition as plastic side effects | `retrieval/engine.ts` |
+| **Reconsolidate** | A recalled engram enters a labile window; new information writes a linked child version, never overwrites | `retrieval/reconsolidation.ts` |
+| **Forget / Automatize** | Activation decays exponentially; a semantic fact retrieved ≥5 times becomes an implicit pattern (Schneider & Shiffrin 1977) | `transitions/automatization.ts` |
+
+</details>
+
+<details>
+<summary><b>Why the names</b> — Connectome, Soma, Cortex, Myelin, hippocampus</summary>
+
+| Name | Brain origin | Role in Tulvin |
+|---|---|---|
+| **Connectome** | The complete map of neural connections in a brain | The memory engine: everything stored as a graph of engrams |
+| **Engram** | Semon 1904 — the physical trace of a memory | The atom of memory in Connectome |
+| **Soma** | The cell body, the neuron's core | Your identity layer: mission, goals, working style |
+| **Cortex** | The outer layer of the brain, seat of reasoning | The academic knowledge layer (Zotero papers in the same substrate as personal notes) |
+| **Myelin** | The insulating sheath that speeds neural transmission | The spaced-repetition bridge to Anki, reinforcing well-used pathways |
+| **Hippocampus** (the seahorse) | The brain region named for its shape; encodes new episodic memories before consolidation | Mirrors how Connectome encodes before the nightly consolidation pass |
+
+</details>
 
 ## Quickstart
 
-**With Docker** (memory server plus local models):
+> **First run pulls `bge-m3` and `qwen3:8b` — about 6 GB combined.** Have space and patience the first time. Set `CONNECTOME_LLM_PROVIDER=claude` with `ANTHROPIC_API_KEY` to skip the local LLM.
+
+**With Docker:**
 
 ```bash
 git clone https://github.com/Claudiusvs/Tulvin.git && cd Tulvin
 cp .env.example .env      # set CONNECTOME_MCP_TOKEN, e.g.: openssl rand -hex 32
-docker compose up -d      # ⚠ first run pulls bge-m3 + qwen3:8b (~6 GB)
+docker compose up -d
 ```
 
 **From source** (needs [Bun](https://bun.sh) ≥ 1.3 and [Ollama](https://ollama.com)):
@@ -118,7 +136,7 @@ Add to `~/.claude/settings.json`:
 
 Try it: tell Claude *"remember that we chose Postgres for billing because we need transactions"*, then in a new session ask *"what database did we pick for billing, and why?"*
 
-Prefer to let Claude do the setup? See [docs/hosts/claude-code.md](docs/hosts/claude-code.md) for the full walkthrough, or paste into Claude Code:
+Prefer guided setup? See [docs/hosts/claude-code.md](docs/hosts/claude-code.md) for the full walkthrough, or paste this into Claude Code:
 
 ```text
 Clone https://github.com/Claudiusvs/Tulvin, follow its README Quickstart with Docker, and connect it to Claude Code.
@@ -126,83 +144,46 @@ Clone https://github.com/Claudiusvs/Tulvin, follow its README Quickstart with Do
 
 ## Remote connector
 
-Claude Desktop, iOS and Web, ChatGPT and Gemini connect through a **public OAuth listener** — a separate port from the token-protected local server, so the static `CONNECTOME_MCP_TOKEN` is never accepted from the internet.
+Claude Desktop, iOS and Web connect through a **public OAuth listener** — a separate port from the token-protected local server, so the static `CONNECTOME_MCP_TOKEN` is never accepted from the internet.
 
-**What it ships:**
+What it ships: OAuth 2.1 (MCP 2026-07-28 spec), passkey sign-in (Face ID / Touch ID / security key), write quarantine (all writes from the standard connector land in a pending queue), tool annotations (`requiresUserInteraction` on irreversible operations), and `CONNECTOME_IDENTITY_FRAMING` for directive or factual identity framing.
 
-- **OAuth 2.1** per the [MCP authorization spec](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization): protected-resource metadata, PKCE (S256 only), Client ID Metadata Documents (2026-07-28 era) and optional Dynamic Client Registration (older era); audience-bound access tokens and rotating refresh tokens.
-- **Passkey sign-in** — Face ID, Touch ID, security key. No passwords.
-- **Two connector profiles:** `tulvin` (standard: `identity:read memory:read memory:write`, writes quarantined) and `tulvin-ops` (all scopes, no quarantine, off by default via `CONNECTOME_OAUTH_OPS_ENABLED`).
-- **Write quarantine:** all writes from the standard connector land in a pending queue; `connectome_quarantine_*` tools let you review, promote or reject them.
-- **Tool annotations:** every tool carries `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint` and, for irreversible operations, `_meta["anthropic/requiresUserInteraction"]: true`.
-- **`CONNECTOME_IDENTITY_FRAMING`:** `directive` (default — "You are …, adopt its name, voice …") or `factual` (labelled-data preamble per Anthropic secure-MCP guidelines).
-- **`load_identity`:** serves Soma identity and `identity://…` resources over MCP without a session-start hook.
-- **`remember`:** one episodic write per call, tagged with the calling client, for surfaces where the hook does not run.
-- **Audit log** and per-client rate limits (120 MCP calls / client / minute; 30 auth requests / address / minute).
+**Setup** (4 steps):
 
-**Setup:**
+1. Give the server an HTTPS address — for example with Tailscale Funnel: `tailscale funnel --bg --https=443 http://127.0.0.1:8767`
+2. Enable in `.env`: `CONNECTOME_OAUTH_ENABLED=on`, `CONNECTOME_PUBLIC_URL=https://your-host.example.com`
+3. Enroll a passkey: `bun packages/connectome/mcp/oauth/cli.ts enroll your-username`
+4. Add the connector: *Settings → Connectors → Add custom connector*, URL `https://your-host.example.com/mcp`
 
-1. Give the server an HTTPS address. With [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel):
-
-   ```bash
-   tailscale funnel --bg --https=443 http://127.0.0.1:8767
-   ```
-
-2. Enable in `.env` (see [docs/configuration.md](docs/configuration.md) for every setting):
-
-   ```bash
-   CONNECTOME_OAUTH_ENABLED=on
-   CONNECTOME_PUBLIC_URL=https://your-host.example.com
-   CONNECTOME_OAUTH_SUBJECTS=your-username:your-group-id
-   CONNECTOME_OAUTH_REDIRECT_HOSTS=claude.ai,claude.com
-   CONNECTOME_OAUTH_AUDIT_LOG=./data/oauth-audit.jsonl
-   ```
-
-3. Enroll a passkey in a regular browser (not the embedded pane inside a Claude app):
-
-   ```bash
-   bun packages/connectome/mcp/oauth/cli.ts enroll your-username
-   ```
-
-4. Add the connector in the Claude app: *Settings → Connectors → Add custom connector*, URL `https://your-host.example.com/mcp`.
-
-Full setup guide: [docs/hosts/claude-apps.md](docs/hosts/claude-apps.md). For ChatGPT and Gemini: [docs/hosts/chatgpt.md](docs/hosts/chatgpt.md) · [docs/hosts/gemini.md](docs/hosts/gemini.md).
-
-Manage access: `bun packages/connectome/mcp/oauth/cli.ts grants` · `revoke <id>` · `passkeys` · `remove-passkey <id>`.
+Full guide: [docs/hosts/claude-apps.md](docs/hosts/claude-apps.md). For ChatGPT and Gemini: [docs/hosts/chatgpt.md](docs/hosts/chatgpt.md) · [docs/hosts/gemini.md](docs/hosts/gemini.md). Every setting: [docs/configuration.md](docs/configuration.md).
 
 ## Optional plugins
 
-Three plugins ship with the server. Each is off until its flag in `.env` is set to `on`; see [docs/configuration.md](docs/configuration.md) for every setting.
+Three plugins ship off by default. Enable each with its flag in `.env`.
 
 <details>
-<summary><b>Cortex: a Zotero library as memory</b> (<code>packages/cortex</code>)</summary>
+<summary><b>Cortex: a Zotero library as memory</b> (<code>packages/cortex</code>) — <code>CORTEX_ENABLED=on</code></summary>
 
-Brings a Zotero library into Connectome. Parses each paper's PDF with Docling, stores chunks as engrams under a `papers` source, and adds 17 `cortex_*` tools: search (optionally within one collection), summarize, related papers over the graph, export to Markdown or BibTeX, and Zotero collection/tag/note management. Reads either a local `zotero.sqlite` or the Zotero Web API. Set `CORTEX_ENABLED=on` and `CORTEX_INGEST=on` to run the ingest daemon. Parsing needs an optional Python environment; see [packages/cortex/README.md](./packages/cortex/README.md).
+Brings a Zotero library into Connectome. Parses each paper's PDF with Docling, stores chunks as engrams under a `papers` source, and adds 17 `cortex_*` tools: search (optionally within one collection), summarize, related papers over the graph, export to Markdown or BibTeX, and Zotero collection/tag/note management. See [packages/cortex/README.md](./packages/cortex/README.md).
 </details>
 
 <details>
-<summary><b>Myelin: spaced repetition through Anki</b> (<code>packages/myelin</code>)</summary>
+<summary><b>Myelin: spaced repetition through Anki</b> (<code>packages/myelin</code>) — <code>MYELIN_ENABLED=on</code></summary>
 
-Turns engrams into Anki cards and keeps review history in Connectome. Needs Anki desktop with [AnkiConnect](https://ankiweb.net/shared/info/2055492159). Set `MYELIN_ENABLED=on`. Five tools: `myelin_enrol` (make a card), `myelin_suggest` (propose cards ranked by salience and recall frequency), `myelin_promote` (keep suggestions), `myelin_sync` (copy Anki review outcomes back to engrams), `myelin_status` (deck counts, Anki reachability). Cards route to topic decks via `MYELIN_TOPIC_DECKS`, to `Connectome::Papers` for `source:papers` engrams, or `Connectome::Notes` otherwise; suggestions wait in `Connectome::Suggested`. With `MYELIN_ANKIWEB_SYNC=on`, the nightly pass syncs with AnkiWeb before and after.
+Turns engrams into Anki cards and keeps review history in Connectome. Needs Anki desktop with [AnkiConnect](https://ankiweb.net/shared/info/2055492159). Five tools: `myelin_enrol`, `myelin_suggest`, `myelin_promote`, `myelin_sync`, `myelin_status`.
 </details>
 
 <details>
-<summary><b>Code graph</b> (<code>packages/connectome-code</code>)</summary>
+<summary><b>Code graph</b> (<code>packages/connectome-code</code>) — <code>CONNECTOME_CODE_ENABLED=on</code></summary>
 
-Indexes source repositories into the same knowledge graph as your memories: files, symbols, imports and calls for TypeScript/JavaScript (cross-file resolution via ts-morph), Python, R and Quarto/R Markdown. Set `CONNECTOME_CODE_ENABLED=on` and list repos in `CONNECTOME_CODE_REPOS`. Eight tools: `code_search`, `code_neighbors` (callers/callees), `code_path` (shortest call chain), `code_explain`, `code_ingest_changed` (re-index changed files), `code_crosslink_backfill_async_{start,status,results}` (link symbols to related notes). Tools only read repositories listed in `CONNECTOME_CODE_REPOS`.
+Indexes source repositories into the same knowledge graph as your memories: files, symbols, imports and calls for TypeScript/JavaScript, Python, R and Quarto/R Markdown. Eight tools: `code_search`, `code_neighbors`, `code_path`, `code_explain`, and async ingest/crosslink tools.
 </details>
-
-## Harness engine and hooks
-
-**Harness engine** (`packages/harness`). The scheduler behind an always-on agent: interval, daily and weekly stations with catch-up for missed runs, failure isolation, retry with backoff, a circuit breaker, a findings store and an env loader. `bun packages/harness/examples/runner.ts` runs a memory-health station and a daily digest end to end. See [packages/harness/README.md](packages/harness/README.md).
-
-**Hooks** (`packages/hooks`). Six Claude Code hooks: capture sessions into Connectome as episodic engrams, cap oversized tool output, warn before risky operations, and suggest relevant skills. See [packages/hooks/docs/hooks.md](packages/hooks/docs/hooks.md).
 
 ## Agents and skills
 
-Plain markdown for Claude Code. Copy into `~/.claude/agents/` and `~/.claude/skills/` (see [Quickstart](#quickstart)). Memory-aware ones use Connectome automatically when the server is connected.
+Plain Markdown for Claude Code. Copy into `~/.claude/agents/` and `~/.claude/skills/` (see [Quickstart](#quickstart)).
 
-**Agent roles** (`agents/`)
+**Agent roles** (`agents/`) — 10 total
 
 | Role | Use it for |
 |---|---|
@@ -218,92 +199,29 @@ Plain markdown for Claude Code. Copy into `~/.claude/agents/` and `~/.claude/ski
 | `autonomous` | Scheduled stations and a short daily brief |
 
 <details>
-<summary><b>Skills</b> (<code>skills/</code>) — 33 total</summary>
+<summary><b>Skills</b> (<code>skills/</code>) — 33 total; see <a href="docs/skills.md">docs/skills.md</a> for the full table</summary>
 
-*Memory and knowledge*
+*Memory and knowledge:* `recall`, `remember`, `document-session`, `context-search`, `notes`, `flashcards`, `patterns`
 
-| Skill | Use it for |
-|---|---|
-| `recall` | Answer from long-term memory, with a source for every claim |
-| `remember` | Store a fact, event, intention or habit as the right memory type |
-| `document-session` | Save a session's decisions and rationale before it is compacted |
-| `context-search` | Reconstruct past work from session history and git |
-| `notes` | A Zettelkasten in a folder of markdown, optionally ingested into Connectome |
-| `flashcards` | Quality-scored study cards, exported for Anki or scheduled spaced review |
-| `patterns` | Find similar past implementations, extract reusable patterns |
+*Research and writing:* `research`, `cite`, `content-analysis`, `academic`, `writing`, `revise`, `fabric`
 
-*Research and writing*
+*Empirical research lifecycle:* `ideate`, `design`, `prereg`, `analyze`, `diagnose`, `harden`, `manuscript-pipeline`, `study-pipeline`, `submit`
 
-| Skill | Use it for |
-|---|---|
-| `research` | End-to-end research: plan, parallel search, quality gates, cited synthesis |
-| `cite` | Format a reference list, or verify each source exists and supports its claim |
-| `content-analysis` | Pull the ideas worth keeping out of an article, paper or transcript |
-| `academic` | Systematic reviews, meta-analyses, empirical studies |
-| `writing` | Full writing workflow — draft, edit, optionally peer-review |
-| `revise` | Prose-improvement pass: clarity, concision, flow, strip AI-isms |
-| `fabric` | Smart pattern selection for the Fabric CLI — 242+ prompts |
+*Analysis and thinking:* `thinking`, `first-principles`, `red-team`, `global-economics`
 
-*Empirical research lifecycle*
+*Engineering and security:* `workflow-optimizer`, `security`, `scraping`, `investigation`, `ffuf`
 
-| Skill | Use it for |
-|---|---|
-| `ideate` | Turn a research interest into a testable gap question |
-| `design` | Operationalize variables, power analysis, pre-specified plan |
-| `prereg` | Freeze the analysis plan into a registry-ready pre-registration |
-| `analyze` | QC data, run pre-registered and exploratory analyses |
-| `diagnose` | Triage a research artifact: what does it need next |
-| `harden` | Defense-proof a manuscript: citation integrity, stat traps, objections |
-| `manuscript-pipeline` | Orchestrate the full authoring arc |
-| `study-pipeline` | Orchestrate the full empirical arc |
-| `submit` | Package for a specific journal or registry |
-
-*Analysis and thinking*
-
-| Skill | Use it for |
-|---|---|
-| `thinking` | Structured modes: multiple lenses, council debate, hypothesis loop |
-| `first-principles` | Separate hard constraints from assumptions, then rebuild |
-| `red-team` | Steelman, counter-case and the weakness most likely to sink a plan |
-| `global-economics` | Live economic indicators (US: 68 live via FRED; EU/UK stubs) |
-
-*Engineering and security*
-
-| Skill | Use it for |
-|---|---|
-| `workflow-optimizer` | Analyze workflow patterns and suggest optimizations |
-| `security` | Security assessment: recon, web app testing, prompt injection |
-| `scraping` | Web scraping via Firecrawl + Bright Data + Apify |
-| `investigation` | OSINT and people-finding: company intel, due diligence |
-| `ffuf` | Expert guidance for ffuf web fuzzing (contributed by @rez0) |
-
-*Meta*
-
-| Skill | Use it for |
-|---|---|
-| `create-skill` | Write a new skill that triggers reliably and degrades gracefully |
+*Meta:* `create-skill`
 
 </details>
 
-## Make it yours
-
-Tulvin ships with no names and no personal data.
-
-- **Identity:** copy `templates/soma/` somewhere private and fill in your mission, goals and working style. These files never enter the repository.
-- **Team:** the ten roles in `agents/` are defined by function; rename them, give them a voice, swap models.
-- **Knowledge graph:** register your own node and edge kinds; `extraction/research-schema.ts` is a worked example.
-
-## Engineering
-
-1,607 tests, each file in its own isolated process, about 40 seconds total. Recall evaluation with Recall@K, nDCG and MRR — a retrieval change is measured, not assumed. The server refuses to start without a real token and listens on `127.0.0.1` only. Bun pinned at 1.3.13 with a frozen lockfile, in CI and in the Docker image. Every push runs the test suite and builds the Docker image; an annotation-coverage test verifies every MCP tool has an entry in `tool-annotations.ts`.
-
 ## Security
 
-Connectome stores whatever your agents remember. See [SECURITY.md](SECURITY.md) for the full policy. In brief:
+Connectome stores whatever your agents remember. See [SECURITY.md](SECURITY.md) for the full policy.
 
-- **Local by default.** Binds to `127.0.0.1`. No data leaves the machine; storage, embeddings and consolidation run locally. Claude API for consolidation is opt-in.
-- **OAuth public listener is off by default.** Enable with `CONNECTOME_OAUTH_ENABLED=on`.
-- **Write quarantine.** All writes from the standard connector are quarantined pending review. The Ops profile (no quarantine) is off by default.
+- **Local by default.** Binds to `127.0.0.1`. No data leaves the machine; storage, embeddings and consolidation run locally.
+- **OAuth public listener is off by default.** Enable with `CONNECTOME_OAUTH_ENABLED=on`. *(off by default)*
+- **Write quarantine.** All writes from the standard connector are quarantined pending review. The Ops profile (no quarantine) is off by default. *(off by default)*
 - **No passwords.** Passkeys only: Face ID, Touch ID or a hardware security key.
 - **No token passthrough.** The gateway proxy routes calls to upstream MCP servers using its own credentials — the caller never sees upstream tokens.
 - **Tool annotations.** Irreversible tools carry `requiresUserInteraction: true`; this forces a confirmation prompt in Claude Code even in auto-approve mode.
@@ -314,7 +232,7 @@ Connectome stores whatever your agents remember. See [SECURITY.md](SECURITY.md) 
 <details>
 <summary><b>Is Connectome just a vector database?</b></summary>
 
-No. It uses vectors (sqlite-vec) for similarity, but recall weighs memory type, decay, keyword matches and graph distance. The store changes as it is used: a recalled memory is Hebbian-strengthened; retrieving one memory weakens its close competitors (retrieval-induced forgetting); a contradicted fact is superseded when the new one is written. Slower processes — consolidation, automatization, decay — run on a schedule or on demand.
+No. It uses vectors (sqlite-vec) for similarity, but recall weighs memory type, decay, keyword matches and graph distance. The store changes as it is used: a recalled memory is Hebbian-strengthened; retrieving one memory weakens its close competitors (retrieval-induced forgetting); a contradicted fact is superseded when the new one is written.
 </details>
 
 <details>
@@ -334,7 +252,7 @@ Yes. Connectome is a standalone MCP server that any MCP client can use. Agents, 
 
 **Claude's built-in memory** (claude.ai) stores facts automatically in a simple list, only for claude.ai conversations, and cannot be queried or inspected programmatically. Tulvin is self-hosted, queryable across all surfaces, and stores six typed memory kinds with provenance, decay and graph structure.
 
-**mem0** is a hosted service with a client library that extracts facts using an LLM and stores them in a vector database. Tulvin is self-hosted and local-first; Connectome also models decay, plasticity, episodic groups, spaced review and the knowledge graph — not just vector similarity.
+**mem0** is a hosted service with a client library that extracts facts using an LLM and stores them in a vector database. Tulvin is self-hosted and local-first; Connectome also models decay, plasticity, episodic groups, spaced review and the knowledge graph.
 
 **Letta** (formerly MemGPT) is an agent framework with a paging model that swaps context in and out. Tulvin is a memory substrate, not an agent framework; it integrates with Claude Code's native agents and hooks.
 
@@ -348,7 +266,7 @@ An independent head-to-head on the LongMemEval benchmark is planned.
 <details>
 <summary><b>What does it need?</b></summary>
 
-Docker, or Bun ≥ 1.3 with Ollama: `bge-m3` for embeddings and `qwen3:8b` for consolidation and graph extraction (or the Claude API instead, with `ANTHROPIC_API_KEY`). Claude Code for agents, skills and the identity hook. The OAuth public listener additionally needs an HTTPS address.
+Docker, or Bun ≥ 1.3 with Ollama: `bge-m3` for embeddings and `qwen3:8b` for consolidation and graph extraction (or the Claude API instead, with `ANTHROPIC_API_KEY` and `CONNECTOME_LLM_PROVIDER=claude`). Claude Code for agents, skills and the identity hook. The OAuth public listener additionally needs an HTTPS address.
 </details>
 
 <br>

@@ -1,22 +1,23 @@
 cff-version: 1.2.0
-message: "If you use Tulvin in research or build on it, please cite it as below."
-title: "Tulvin: A Self-Hosted AI Memory System with Neuroscience-Grounded Engram Storage"
+message: "If you use this software, please cite it using the metadata below."
+title: "Tulvin: A Self-Hosted AI Memory System"
 type: software
-version: "0.1.0"
-date-released: "2026-01-01"
-url: "https://github.com/Claudiusvs/Tulvin"
+year: 2026
+repository-code: "https://github.com/Claudiusvs/Tulvin"
 license: Apache-2.0
 abstract: >
-  Tulvin is a self-hosted AI operating system providing a long-term memory engine
-  (Connectome) modelled on the brain sciences: typed engrams with provenance, decay,
-  spaced review, Hebbian plasticity, pattern separation, consolidation, reconsolidation
-  and graph-based retrieval. It connects to Claude Code, Claude apps, ChatGPT and Gemini
-  via MCP, with OAuth 2.1 passkey sign-in and write quarantine.
+  Tulvin is a self-hosted AI operating system with a neuroscience-grounded
+  long-term memory engine (Connectome), an identity layer (Soma), and a team
+  of agent roles and skills for Claude Code. Connectome implements six memory
+  types (episodic, episodic groups, semantic, implicit, working, prospective)
+  with 73 MCP tools, hybrid retrieval (keyword + vector + graph), and
+  biological mechanisms including forgetting curves, Hebbian plasticity,
+  consolidation, reconsolidation and spaced review.
 keywords:
-  - memory
-  - AI agents
+  - AI memory
+  - long-term memory
   - MCP
-  - engram
-  - knowledge graph
-  - spaced repetition
-  - cognitive architecture
+  - Model Context Protocol
+  - self-hosted
+  - personal AI
+  - agents
