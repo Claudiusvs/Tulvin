@@ -28,7 +28,7 @@ claude mcp add --transport http --scope user connectome http://127.0.0.1:8766/mc
   --header "Authorization: Bearer $CONNECTOME_MCP_TOKEN"
 ```
 
-Verify: `claude mcp list` should show `connectome` with 73+ tools.
+Verify: `claude mcp list` should show `connectome` with 72 or more tools.
 
 ## 2. Install agent roles and skills
 
@@ -79,7 +79,7 @@ Call load_identity to load your identity and working context before proceeding.
 
 | Feature | Status |
 |---|---|
-| Memory tools (all 73 core) | Live |
+| Memory tools (all 72 core) | Live |
 | Soma at session start (hook) | Live |
 | Agent roles | Live |
 | Skills | Live |

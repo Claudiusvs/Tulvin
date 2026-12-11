@@ -10,7 +10,7 @@ Custom MCP connections ("plugins") in ChatGPT require **Business, Enterprise, or
 
 | Feature | Status |
 |---|---|
-| Memory tools (73 core, via MCP connector) | Planned — requires Business/Enterprise/Edu + web |
+| Memory tools (72 core, via MCP connector) | Planned — requires Business/Enterprise/Edu + web |
 | `load_identity` and `remember` | Planned |
 | `instructions` field from server | **Used** — keep first 512 chars self-contained |
 | Skills (via Agent Plugins 1.0) | Planned — format documented below |

@@ -1,18 +1,19 @@
 #!/usr/bin/env bun
 /**
- * Panel render script.
+ * Renders the README panels in docs/panels/src/panels.html to docs/assets/<id>.png.
  *
- * Renders each panel in docs/panels/src/panel-template.html to PNG at 2024px
- * wide, writing both light (docs/assets/) and dark (docs/assets/dark/) variants.
+ * Each panel is 1012 CSS px wide (GitHub's README column) and is captured at
+ * deviceScaleFactor 2, so on GitHub its text shows at the size it was designed
+ * for and stays sharp on high-density screens. The height comes from the
+ * content: the element itself is screenshotted, so there is no dead space.
+ * Corners outside the rounded panel stay transparent, so one file works on
+ * GitHub's light and dark themes alike.
  *
  * Usage:
- *   bun docs/panels/src/render.ts                   # render all panels
- *   bun docs/panels/src/render.ts stats engram       # render specific panels
- *   bun docs/panels/src/render.ts --dry-run          # list panels without rendering
+ *   bun docs/panels/src/render.ts                 # all panels
+ *   bun docs/panels/src/render.ts mechanisms      # one panel
  *
- * Requirements:
- *   bunx playwright install chromium --with-deps
- *   (or: npx playwright install chromium)
+ * Needs Playwright's Chromium:  bunx playwright install chromium
  */
 
 import { chromium } from 'playwright';
@@ -20,93 +21,29 @@ import { mkdirSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const __dir = dirname(fileURLToPath(import.meta.url));
-const root = resolve(__dir, '../../..');
-const templatePath = resolve(__dir, 'panel-template.html');
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, '../../..');
+const source = `file://${resolve(here, 'panels.html')}`;
+const outDir = resolve(root, 'docs/assets');
 
-// Seven panels rendered into the README (hero.webp + these 6 PNGs).
-// Panels removed in the simplification pass (intro, engram, memory-lifecycle,
-// repo, make-it-yours, engineering, glossary) stay in the template for reference
-// but are no longer rendered or referenced in the README.
-const PANELS = [
-  { id: 'stats',         width: 2024, height: 300  },
-  { id: 'what-is-here',  width: 2024, height: 912  },
-  { id: 'architecture',  width: 2024, height: 1200 },
-  { id: 'memory',        width: 2024, height: 900  },
-  { id: 'mechanisms',    width: 2024, height: 1400 },
-  { id: 'footer',        width: 2024, height: 400  },
-];
+const PANELS = ['architecture', 'mechanisms', 'footer'];
+const requested = process.argv.slice(2).filter(a => !a.startsWith('--'));
+const panels = requested.length ? PANELS.filter(p => requested.includes(p)) : PANELS;
 
-const args = process.argv.slice(2);
-const dryRun = args.includes('--dry-run');
-const requested = args.filter(a => !a.startsWith('--'));
-const panels = requested.length > 0
-  ? PANELS.filter(p => requested.includes(p.id))
-  : PANELS;
-
-if (dryRun) {
-  console.log('Panels to render:');
-  panels.forEach(p => console.log(`  ${p.id}  (${p.width}×${p.height})`));
-  process.exit(0);
-}
-
-const lightDir = resolve(root, 'docs/assets');
-const darkDir  = resolve(root, 'docs/assets/dark');
-mkdirSync(lightDir, { recursive: true });
-mkdirSync(darkDir,  { recursive: true });
-
-const templateUrl = `file://${templatePath}`;
-
-console.log(`Rendering ${panels.length} panels…`);
-
+mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch({ headless: true });
-
 try {
-  for (const panel of panels) {
-    const lightOut = join(lightDir, `${panel.id}.png`);
-    const darkOut  = join(darkDir,  `${panel.id}.png`);
-
-    // ── Light variant ─────────────────────────────────────────────────────
-    {
-      const page = await browser.newPage();
-      await page.setViewportSize({ width: panel.width, height: panel.height });
-      await page.goto(`${templateUrl}#${panel.id}`, { waitUntil: 'networkidle' });
-      // Wait for fonts to load
-      await page.waitForTimeout(500);
-      const el = await page.$(`#${panel.id}`);
-      if (!el) {
-        console.warn(`  ⚠ panel #${panel.id} not found in template`);
-        await page.close();
-        continue;
-      }
-      await el.screenshot({ path: lightOut, omitBackground: false });
-      await page.close();
-      console.log(`  ✓ ${panel.id}  light → ${lightOut}`);
-    }
-
-    // ── Dark variant (same look, slightly deeper background) ─────────────
-    {
-      const page = await browser.newPage();
-      await page.setViewportSize({ width: panel.width, height: panel.height });
-      await page.goto(`${templateUrl}#${panel.id}`, { waitUntil: 'networkidle' });
-      // Override CSS custom properties for the dark variant
-      await page.addStyleTag({ content: `
-        :root {
-          --bg:  #0a1220;
-          --bg2: #0d1a2a;
-          --border: #162840;
-        }
-      `});
-      await page.waitForTimeout(500);
-      const el = await page.$(`#${panel.id}`);
-      if (!el) { await page.close(); continue; }
-      await el.screenshot({ path: darkOut, omitBackground: false });
-      await page.close();
-      console.log(`  ✓ ${panel.id}  dark  → ${darkOut}`);
-    }
+  const page = await browser.newPage({ viewport: { width: 1012, height: 800 }, deviceScaleFactor: 2 });
+  for (const id of panels) {
+    await page.goto(`${source}?p=${id}`, { waitUntil: 'networkidle' });
+    await page.evaluate(() => document.fonts.ready);
+    const el = await page.$(`#${id}`);
+    if (!el) throw new Error(`panel #${id} not found in panels.html`);
+    const out = join(outDir, `${id}.png`);
+    await el.screenshot({ path: out, omitBackground: true });
+    const box = await el.boundingBox();
+    console.log(`✓ ${id}  ${box?.width}×${Math.round(box?.height ?? 0)} CSS px → ${out}`);
   }
 } finally {
   await browser.close();
 }
-
-console.log('\nDone.');

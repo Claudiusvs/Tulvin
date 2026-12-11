@@ -1,18 +1,18 @@
 # Tulvin on Claude Desktop, iOS, and Web
 
-Claude apps (Desktop, iOS, claude.ai) connect to Connectome through the OAuth 2.1 public listener. This is Tier B: skills load on every surface; hooks and agents run where the account has the unified Claude experience.
+Claude apps (Desktop, iOS, claude.ai) connect to Connectome through the OAuth 2.1 public listener. You get memory and identity in every chat. Hooks, agents and plugin skills are not available in the apps yet.
 
 ## What you get
 
 | Feature | Status |
 |---|---|
-| Memory read and write (all 73 core tools) | Live — writes quarantined pending review by default |
-| `load_identity` and `remember` tools | Live |
-| Plugin skills (load on web, desktop and mobile) | Live |
-| Hooks and agents | With unified Claude only (see note below) |
+| Memory read and write (about 50 tools through the standard connector) | Live |
+| `load_identity` and `remember` tools | Live — `remember` writes wait in a review queue |
+| Plugin skills | Planned — no Tulvin plugin is published yet |
+| Hooks and agents | Not available — a test found plugin hooks do not fire in desktop or iOS chats |
 | `instructions` field from server | **Not injected on claude.ai for remote servers** — see doorbell section |
 
-**Unified Claude note:** hooks and agents in chat require the unified Claude experience. If you see separate "Chat" and "Cowork" tabs in the message box, your account does not have it yet. Skills load regardless.
+Because hooks don't run in the apps, nothing loads your identity automatically. Ask Claude to call `load_identity` at the start of a chat, or put that request in your Claude profile instructions (see the doorbell section).
 
 ## 1. Give your server a public HTTPS address
 
@@ -44,7 +44,7 @@ Restart the server. It now serves:
 - `https://your-host.example.com/authorize` and `/token` — OAuth 2.1 endpoints
 - `https://your-host.example.com/enroll` — passkey enrollment
 
-The standard connector (`tulvin` profile) grants scopes `identity:read memory:read memory:write`. All writes are quarantined pending review. The Ops connector (all scopes, no quarantine) is a separate profile disabled by default — set `CONNECTOME_OAUTH_OPS_ENABLED=on`.
+The standard connector (`tulvin` profile) grants scopes `identity:read memory:read memory:write`. Writes made with `remember` are quarantined pending review; the raw memory tools write directly for the signed-in owner. The Ops connector (all scopes, no quarantine) is a separate profile disabled by default — set `CONNECTOME_OAUTH_OPS_ENABLED=on`.
 
 ## 3. Enroll a passkey
 
@@ -90,6 +90,6 @@ Skills installed via the plugin bundle include a doorbell skill that does this a
 ## 7. Known limits
 
 - **`instructions` field:** not injected on claude.ai for remote MCP servers (confirmed). It is injected on Claude Code (capped at 4,096 chars). Keep critical identity in Account preferences or Project instructions instead.
-- **Hooks in chat:** only run where the account has the unified Claude experience (staged rollout). Check whether your account shows a single message box or separate Chat/Cowork options.
+- **Hooks in chat:** a probe plugin found that plugin hooks did not fire in Claude desktop or iOS chats (December 2026). Cloud tasks are untested.
 - **Mobile hooks:** where hook commands execute on iPhone (local vs. cloud VM) is not publicly documented. Test before relying on them.
 - **Multiple subjects:** when `CONNECTOME_OAUTH_SUBJECTS` lists more than one person, only `load_identity` and `remember` are offered over the public listener — the core memory tools do not yet separate people.

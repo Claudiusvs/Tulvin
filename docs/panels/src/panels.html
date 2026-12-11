@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tulvin README panels</title>
+<!--
+  README panels, Tulvin design system v6 (the same tokens as docs/assets/hero.webp):
+  background #00000c · cyan #55d5ec · ice #99ebff · ink #ddf0f6 · Newsreader + IBM Plex Mono.
+  Every panel is exactly 1012 CSS px wide (GitHub's README column) and is rendered at
+  deviceScaleFactor 2, so text appears on GitHub at its designed size. Heights are
+  content-driven: the renderer screenshots the element, so there is no dead space.
+  Render: bun docs/panels/src/render.ts
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=IBM+Plex+Mono:wght@300;400;500;700&display=swap">
+<style>
+  :root{--bg:#00000c;--cyan:#55d5ec;--ice:#99ebff;--ink:#ddf0f6;--body:#a9cfdc;--muted:#8fbccc;--faint:#5f8fa3;
+        --line:rgba(79,212,236,.16);--line2:rgba(79,212,236,.45);--serif:'Newsreader',Georgia,serif;--mono:'IBM Plex Mono',monospace}
+  html,body{margin:0;background:transparent}
+  .panel{width:1012px;box-sizing:border-box;padding:34px 40px 36px;background:var(--bg);border-radius:16px;
+         font-family:var(--mono);color:var(--ink);display:none}
+  .panel.on{display:block}
+  .head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:22px}
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.22em;color:var(--ink);margin-bottom:10px}
+  .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+  h2{margin:0;font:400 30px/1.1 var(--serif)}
+  h2 em{color:var(--ice);text-shadow:0 0 24px rgba(153,235,255,.35)}
+  .src{font-size:12px;color:var(--faint)}
+  .sub{font-size:12.5px;line-height:1.6;color:var(--body);max-width:760px;margin:-8px 0 22px}
+  .chip{display:inline-block;font-size:9.5px;letter-spacing:.14em;padding:2px 7px;border-radius:4px;vertical-align:2px}
+  .live{color:var(--cyan);border:1px solid var(--line2);background:rgba(85,213,236,.08)}
+  .plan{color:var(--muted);border:1px dashed rgba(143,188,204,.5)}
+  .off{color:var(--muted);border:1px solid rgba(143,188,204,.35)}
+
+  /* ── architecture ── */
+  .arch{display:grid;grid-template-columns:262px 34px 1fr 34px 196px;align-items:stretch}
+  .col-label{font-size:10.5px;letter-spacing:.14em;color:var(--muted);margin-bottom:10px}
+  .col-label.c{color:var(--cyan)}
+  .stack{display:flex;flex-direction:column;gap:10px}
+  .card{box-sizing:border-box;padding:13px 15px;border:1px solid var(--line2);border-radius:10px;background:#07101f}
+  .card.dash{border-style:dashed;border-color:rgba(143,188,204,.45);background:transparent}
+  .card b{display:block;font:400 17px/1.25 var(--serif);margin-bottom:5px}
+  .card p{margin:0;font-size:11.5px;line-height:1.55;color:var(--body)}
+  .core{box-sizing:border-box;padding:14px;border:1px solid var(--cyan);border-radius:14px;background:rgba(79,212,236,.03);
+        display:flex;flex-direction:column;gap:10px;flex:1}
+  .core .card{background:#0a1424}
+  .core .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tiny{font-size:10.5px;line-height:1.5;color:var(--muted)}
+  .arrow{display:flex;align-items:center;justify-content:center}
+  .arrow svg{overflow:visible}
+  .legend{display:flex;gap:26px;margin-top:20px;font-size:11px;color:var(--muted)}
+
+  /* ── mechanisms ── */
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .m{box-sizing:border-box;padding:15px 18px;border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;gap:7px}
+  .m b{font:400 19px/1.2 var(--serif)}
+  .m p{margin:0;font-size:12px;line-height:1.55;color:var(--body);flex:1}
+  .m s{text-decoration:none;font-size:10.5px;color:var(--faint)}
+  .m s code{font-family:var(--mono);color:var(--cyan)}
+
+  /* ── footer ── */
+  .foot{display:flex;align-items:center;gap:28px}
+  .foot img{height:104px;filter:drop-shadow(0 0 1px rgba(221,240,246,.85)) drop-shadow(0 0 9px rgba(85,213,236,.28))}
+  .word{font-size:22px;font-weight:700;letter-spacing:.16em}
+  .rule{height:1.5px;width:420px;margin:7px 0 12px;background:linear-gradient(to right,rgba(85,213,236,.75),rgba(85,213,236,.45) 28%,rgba(85,213,236,0))}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════ ARCHITECTURE ═══════════════════════ -->
+<div class="panel" id="architecture">
+  <div class="head">
+    <div><div class="eyebrow"><i></i>ARCHITECTURE</div>
+      <h2>One memory, <em>every surface.</em></h2></div>
+    <div class="src">§ packages/connectome</div>
+  </div>
+  <p class="sub">Everything stateful runs once, on a machine you control. Each AI you use connects to the same MCP endpoint, so it recalls the same memories and knows the same you.</p>
+
+  <div class="arch">
+    <div>
+      <div class="col-label">WHERE YOU WORK</div>
+      <div class="stack">
+        <div class="card"><b>Claude Code <span class="chip live">LIVE</span></b>
+          <p>The full system: memory, identity at session start, hooks, 10 agent roles, 33 skills.</p></div>
+        <div class="card"><b>Claude apps <span class="chip live">LIVE</span></b>
+          <p>Desktop, iOS and web. Memory and identity through the OAuth connector, passkey sign-in.</p></div>
+        <div class="card dash"><b>ChatGPT · Gemini <span class="chip plan">PLANNED</span></b>
+          <p>Any MCP client can already connect. Ready-made host packs are next.</p></div>
+      </div>
+    </div>
+
+    <div class="arrow"><svg width="34" height="40" viewBox="0 0 34 40"><path d="M2 14 H28 M22 9 L29 14 L22 19" stroke="#55d5ec" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M32 26 H6 M12 21 L5 26 L12 31" stroke="#55d5ec" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".55"/></svg></div>
+
+    <div style="display:flex;flex-direction:column">
+      <div class="col-label c">YOUR SERVER · THE CORE</div>
+      <div class="core">
+        <div class="card"><b>Connectome — the memory engine</b>
+          <p>Six memory types, hybrid recall, overnight consolidation, forgetting and review. 72 MCP tools.</p></div>
+        <div class="card"><b>Soma — your identity</b>
+          <p>Mission, goals and working style in plain Markdown, served to every host with <span style="color:var(--cyan)">load_identity</span>.</p></div>
+        <div class="row">
+          <div class="card"><b style="font-size:14.5px">Local listener</b><p class="tiny">127.0.0.1, bearer token.<br>For this machine.</p></div>
+          <div class="card"><b style="font-size:14.5px">Public listener</b><p class="tiny">OAuth 2.1, passkeys.<br>Opt-in, for the apps.</p></div>
+        </div>
+        <div class="tiny" style="padding:2px 2px 0">SQLite · Kùzu graph · Ollama embeddings — all local</div>
+      </div>
+    </div>
+
+    <div class="arrow"><svg width="34" height="20" viewBox="0 0 34 20"><path d="M32 10 H6 M12 5 L5 10 L12 15" stroke="#8fbccc" stroke-width="1.5" stroke-dasharray="3 3" fill="none" stroke-linecap="round"/></svg></div>
+
+    <div>
+      <div class="col-label">ADD-ONS · OFF BY DEFAULT</div>
+      <div class="stack">
+        <div class="card dash"><b>Cortex</b><p>Your Zotero library, searchable as memory.</p></div>
+        <div class="card dash"><b>Myelin</b><p>Spaced review through Anki.</p></div>
+        <div class="card dash"><b>Code graph</b><p>Repositories in the same graph.</p></div>
+        <div class="card dash"><b>Gateway</b><p>Notes, findings, delegation.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend"><span><span class="chip live">LIVE</span>&nbsp; works today</span><span><span class="chip plan">PLANNED</span>&nbsp; not shipped yet</span><span>dashed · optional or planned</span></div>
+</div>
+
+<!-- ═══════════════════════ MECHANISMS ═══════════════════════ -->
+<div class="panel" id="mechanisms">
+  <div class="head">
+    <div><div class="eyebrow"><i></i>MECHANISMS</div>
+      <h2>Modelled on memory science, <em>implemented in code.</em></h2></div>
+    <div class="src">§ packages/connectome</div>
+  </div>
+  <div class="grid">
+    <div class="m"><b>Forgetting curves</b><p>Unused memories fade at a rate set per memory type. Well-learned ones level off instead of vanishing.</p><s>Ebbinghaus 1885 · <code>retrieval/decay.ts</code></s></div>
+    <div class="m"><b>Spaced review</b><p>Memories worth keeping come back for review at growing intervals: SM-2, FSRS or Leitner.</p><s>Ebbinghaus · <code>retrieval/spacing.ts</code></s></div>
+    <div class="m"><b>Retrieval-induced forgetting</b><p>Recalling one memory slightly weakens its close competitors, so the next recall is sharper.</p><s>Anderson et al. 1994 · <code>retrieval/forgetting.ts</code></s></div>
+    <div class="m"><b>Pattern separation</b><p>A near-duplicate write is linked to the existing memory as a new version, not left to compete with it.</p><s>Hippocampal DG · <code>storage/index.ts</code></s></div>
+    <div class="m"><b>Consolidation</b><p>Overnight, clusters of related events are distilled into lasting facts, the way sleep turns episodes into knowledge.</p><s>McClelland et al. 1995 · <code>transitions/consolidation.ts</code></s></div>
+    <div class="m"><b>Reconsolidation</b><p>A recalled memory can be revised. The revision is a new, linked version; the original is never overwritten.</p><s>Nader et al. 2000 · <code>retrieval/reconsolidation.ts</code></s></div>
+    <div class="m"><b>Facts with a timeline</b><p>A contradicted fact is superseded, not deleted, so you can ask what was believed at any point in time.</p><s>Bi-temporal facts · <code>engram/semantic.ts</code></s></div>
+    <div class="m"><b>Hybrid recall</b><p>Keyword and vector search are fused, widened through the knowledge graph, then weighed by recency and strength.</p><s><code>retrieval/engine.ts</code></s></div>
+    <div class="m"><b>Strengthening with use</b><p>Memories recalled together grow linked; links that keep failing to help weaken over time.</p><s>Hebb 1949 · LTP/LTD · <code>retrieval/plasticity.ts</code></s></div>
+    <div class="m"><b>Spreading activation</b><p>Recall spreads from the best matches to their neighbours; daily hub detection marks the memories that hold others together.</p><s>Hebb 1949 · Lorente de Nó · <code>integration/cell_assembly.ts</code></s></div>
+    <div class="m"><b>A life-story hierarchy</b><p>Single episodes nest into events, periods and themes, so recall can move between detail and the bigger picture.</p><s>Conway 2005 · <code>engram/episodic_group.ts</code></s></div>
+    <div class="m"><b>Habits from repetition</b><p>A fact used often in the same situation becomes a standing preference, applied without being looked up.</p><s>Schneider &amp; Shiffrin 1977 · <code>transitions/automatization.ts</code></s></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ FOOTER ═══════════════════════ -->
+<div class="panel" id="footer" style="padding:30px 40px">
+  <div class="foot">
+    <img src="seahorse-mark.png" alt="">
+    <div style="flex:1">
+      <div class="word">TULVIN</div><div class="rule"></div>
+      <div style="font-size:12.5px;line-height:1.6;color:var(--body)">The seahorse is for the <i style="font-family:var(--serif);font-size:15px;color:var(--ice)">hippocampus</i>, named for its shape: the brain region that encodes new episodic memories.</div>
+    </div>
+    <div style="text-align:right;font-size:11px;line-height:1.8;color:var(--muted)">Apache-2.0<br>© 2026 Claudius von Schröder</div>
+  </div>
+</div>
+
+<script>
+  const id = new URLSearchParams(location.search).get("p") || location.hash.slice(1);
+  document.querySelectorAll('.panel').forEach(el => el.classList.toggle('on', el.id === id || !id));
+</script>
+</body>
+</html>
