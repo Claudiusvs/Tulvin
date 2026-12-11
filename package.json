@@ -32,7 +32,7 @@
     "connectome:start": "bun packages/connectome/mcp/start.ts",
     "connectome:ingest": "bun packages/connectome/ingest/cli.ts",
     "typecheck": "tsc --noEmit -p .",
-    "docs:figures": "bun docs/panels/src/export.ts && python3 docs/panels/src/hero.py && python3 docs/panels/src/traces.py"
+    "docs:figures": "bun docs/panels/src/export.ts && python3 docs/panels/src/hero.py"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.81.0",
