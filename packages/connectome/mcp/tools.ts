@@ -1391,7 +1391,7 @@ function registerStatusTools(server: McpServer, connectome: Connectome): void {
   server.registerTool(
     'connectome_status',
     {
-      description: 'Health snapshot: vector index, engram count, embedding model.',
+      description: 'Health snapshot: vector index, engram count, embedding model, SQLite WAL size.',
       inputSchema: {},
     },
     async () =>
@@ -1402,6 +1402,7 @@ function registerStatusTools(server: McpServer, connectome: Connectome): void {
         embedding_model: connectome.storage.embedding.model,
         embedding_mode: connectome.storage.embeddingMode,
         pattern_separation_threshold: connectome.storage.patternSeparationThreshold,
+        wal: connectome.storage.walStatus(),
       }),
   );
 

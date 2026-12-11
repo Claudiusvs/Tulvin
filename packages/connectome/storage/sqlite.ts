@@ -18,6 +18,9 @@
  *
  * Configurable via env:
  *   CONNECTOME_SQLITE_PATH — DB file path (default: in-memory ':memory:')
+ *   CONNECTOME_WAL_SIZE_LIMIT_BYTES — `PRAGMA journal_size_limit`: the size the
+ *     WAL file is cut back to each time SQLite restarts it after a complete
+ *     checkpoint (default 256 MiB; -1 = never shrink, SQLite's own default).
  */
 
 // Bootstrap MUST be imported before bun:sqlite Database to set the custom
@@ -25,7 +28,7 @@
 import './_sqlite-bootstrap';
 import { Database } from 'bun:sqlite';
 import * as sqliteVec from 'sqlite-vec';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { buildFtsMatchExpr } from './fts-query';
 export { buildFtsMatchExpr } from './fts-query';
@@ -54,6 +57,40 @@ export interface SqliteAdapterConfig {
   path?: string;
   /** Pre-loaded schema SQL. If omitted, read from the canonical schema file. */
   schemaSql?: string;
+  /**
+   * `PRAGMA journal_size_limit` in bytes. Overrides CONNECTOME_WAL_SIZE_LIMIT_BYTES.
+   * -1 keeps SQLite's default (the WAL file never shrinks).
+   */
+  walSizeLimitBytes?: number;
+}
+
+// ─── WAL housekeeping ──────────────────────────────────────────────────────
+
+/** Default WAL size limit: 256 MiB. */
+export const DEFAULT_WAL_SIZE_LIMIT_BYTES = 256 * 1024 * 1024;
+
+export type WalCheckpointMode = 'PASSIVE' | 'FULL' | 'RESTART' | 'TRUNCATE';
+
+export interface WalCheckpointResult {
+  mode: WalCheckpointMode;
+  /** 1 when a blocking mode could not finish (a reader or writer held it off). */
+  busy: number;
+  /** Frames in the WAL when the checkpoint ran (-1 when not in WAL mode). */
+  logFrames: number;
+  /** Frames copied back into the database file (-1 when not in WAL mode). */
+  checkpointedFrames: number;
+  durationMs: number;
+}
+
+/**
+ * Parse a non-negative byte count (or -1) from an env value. Anything else
+ * falls back to `fallback`, so a typo never disables the limit by accident.
+ */
+export function parseByteLimit(raw: string | undefined, fallback: number): number {
+  if (raw === undefined || raw.trim() === '') return fallback;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < -1) return fallback;
+  return n;
 }
 
 // ─── Row → Engram hydration ────────────────────────────────────────────────
@@ -239,6 +276,8 @@ function extractColumns(engram: Engram): {
 export class SqliteAdapter {
   readonly db: Database;
   readonly path: string;
+  /** The journal_size_limit applied to this connection, in bytes (-1 = none). */
+  readonly walSizeLimitBytes: number;
   private vecLoaded = false;
 
   constructor(config: SqliteAdapterConfig = {}) {
@@ -250,6 +289,17 @@ export class SqliteAdapter {
     // synchronous=NORMAL is the recommended safe+fast setting; busy_timeout
     // lets concurrent writers wait instead of erroring.
     this.db.exec('PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;');
+    // journal_size_limit: SQLite never shrinks the WAL file on its own — it
+    // reuses it from the start after each complete checkpoint, so one large
+    // transaction leaves the file at its high-water mark for good (#112: a
+    // 1.17 GB WAL holding ~4 MB of live frames). With a limit set, SQLite cuts
+    // the file back to the limit every time it restarts the log.
+    const limit = Math.trunc(
+      config.walSizeLimitBytes ??
+        parseByteLimit(process.env.CONNECTOME_WAL_SIZE_LIMIT_BYTES, DEFAULT_WAL_SIZE_LIMIT_BYTES),
+    );
+    this.walSizeLimitBytes = limit < -1 ? DEFAULT_WAL_SIZE_LIMIT_BYTES : limit;
+    this.db.exec(`PRAGMA journal_size_limit = ${this.walSizeLimitBytes};`);
     this.applySchema(config.schemaSql);
     this.tryLoadSqliteVec();
     if (this.vecLoaded) {
@@ -859,6 +909,89 @@ export class SqliteAdapter {
 
   // ─── Lifecycle ────────────────────────────────────────────────────────
 
+  /** True when the adapter is backed by a file (not an in-memory DB). */
+  isFileBacked(): boolean {
+    return this.path !== '' && this.path !== ':memory:' && !this.path.startsWith('file::memory:');
+  }
+
+  /** Current size of the `-wal` file in bytes (0 when absent or in-memory). */
+  walFileBytes(): number {
+    if (!this.isFileBacked()) return 0;
+    try {
+      return statSync(`${this.path}-wal`).size;
+    } catch {
+      return 0;
+    }
+  }
+
+  /** Current size of the main database file in bytes (0 when in-memory). */
+  dbFileBytes(): number {
+    if (!this.isFileBacked()) return 0;
+    try {
+      return statSync(this.path).size;
+    } catch {
+      return 0;
+    }
+  }
+
+  /**
+   * A cheap marker that changes whenever this database is written: our own
+   * connection's `total_changes()` plus `PRAGMA data_version` (bumped by
+   * commits from other connections). Two equal markers taken some time apart
+   * mean nothing was written in between.
+   */
+  activityMarker(): string {
+    try {
+      const dv = this.db.prepare('PRAGMA data_version').get() as { data_version: number };
+      const tc = this.db.prepare('SELECT total_changes() AS n').get() as { n: number };
+      return `${dv.data_version}:${tc.n}`;
+    } catch {
+      return '';
+    }
+  }
+
+  /**
+   * Run `PRAGMA wal_checkpoint(<mode>)`. PASSIVE never waits on locks. For
+   * the blocking modes pass `busyTimeoutMs` to bound how long the call may
+   * wait for readers/writers; the connection's busy_timeout is restored
+   * afterwards. Returns null when the pragma fails (e.g. the DB is closed).
+   */
+  walCheckpoint(
+    mode: WalCheckpointMode,
+    opts: { busyTimeoutMs?: number } = {},
+  ): WalCheckpointResult | null {
+    let restoreTimeout: number | null = null;
+    const started = performance.now();
+    try {
+      if (opts.busyTimeoutMs !== undefined) {
+        const cur = this.db.prepare('PRAGMA busy_timeout').get() as { timeout: number } | undefined;
+        restoreTimeout = cur?.timeout ?? 5000;
+        this.db.exec(`PRAGMA busy_timeout = ${Math.max(0, Math.trunc(opts.busyTimeoutMs))};`);
+      }
+      const row = this.db.prepare(`PRAGMA wal_checkpoint(${mode})`).get() as
+        | { busy: number; log: number; checkpointed: number }
+        | undefined;
+      if (!row) return null;
+      return {
+        mode,
+        busy: row.busy,
+        logFrames: row.log,
+        checkpointedFrames: row.checkpointed,
+        durationMs: Math.round((performance.now() - started) * 10) / 10,
+      };
+    } catch {
+      return null;
+    } finally {
+      if (restoreTimeout !== null) {
+        try {
+          this.db.exec(`PRAGMA busy_timeout = ${restoreTimeout};`);
+        } catch {
+          // DB closed underneath us — nothing to restore.
+        }
+      }
+    }
+  }
+
   /**
    * Flush the WAL back into the main DB file and truncate it
    * (`PRAGMA wal_checkpoint(TRUNCATE)`). Used by the graceful-shutdown
@@ -870,15 +1003,9 @@ export class SqliteAdapter {
    * can raise, so shutdown never fails on the checkpoint.
    */
   walCheckpointTruncate(): { busy: number; logFrames: number; checkpointedFrames: number } | null {
-    try {
-      const row = this.db.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get() as
-        | { busy: number; log: number; checkpointed: number }
-        | undefined;
-      if (!row) return null;
-      return { busy: row.busy, logFrames: row.log, checkpointedFrames: row.checkpointed };
-    } catch {
-      return null;
-    }
+    const r = this.walCheckpoint('TRUNCATE');
+    if (!r) return null;
+    return { busy: r.busy, logFrames: r.logFrames, checkpointedFrames: r.checkpointedFrames };
   }
 
   close(): void {

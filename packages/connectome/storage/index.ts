@@ -22,6 +22,7 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Index, MetricKind, type IndexConfig } from 'usearch';
 import { SqliteAdapter, type SqliteAdapterConfig } from './sqlite';
+import { WalMaintainer, walMaintenanceOptionsFromEnv, type WalMaintenanceOptions } from './wal-maintenance';
 import { KuzuAdapter, type KuzuAdapterConfig } from './kuzu';
 import {
   OllamaEmbeddingAdapter,
@@ -52,6 +53,12 @@ export type EmbeddingMode = 'eager' | 'lazy';
 
 export interface StorageConfig {
   sqlite?: SqliteAdapterConfig;
+  /**
+   * Periodic WAL checkpointing (#112). Default: on for file-backed stores,
+   * configured from CONNECTOME_WAL_* env (see storage/wal-maintenance.ts).
+   * `false` disables it; an object overrides individual options.
+   */
+  walMaintenance?: Partial<WalMaintenanceOptions> | false;
   kuzu?: KuzuAdapterConfig;
   embedding?: EmbeddingAdapterConfig;
   embeddingMode?: EmbeddingMode;
@@ -139,6 +146,8 @@ const ANN_WRITE_FLUSH_INTERVAL = 50;
 export class Storage implements EngramWriter {
   readonly sqlite: SqliteAdapter;
   readonly kuzu: KuzuAdapter;
+  /** WAL checkpoint timer; null for in-memory stores or when disabled. */
+  readonly walMaintainer: WalMaintainer | null = null;
   readonly embedding: EmbeddingAdapter;
   readonly embeddingMode: EmbeddingMode;
   readonly patternSeparationThreshold: number;
@@ -174,6 +183,24 @@ export class Storage implements EngramWriter {
     this.inject = config.injectFailure ?? {};
     this.sourceRegistry = config.sourceRegistry;
     this.initAnn();
+    if (config.walMaintenance !== false && this.sqlite.isFileBacked()) {
+      const env = walMaintenanceOptionsFromEnv();
+      // An explicit options object turns it on even when env disables it.
+      if (env.enabled || config.walMaintenance) {
+        this.walMaintainer = new WalMaintainer(this.sqlite, config.walMaintenance || {});
+        this.walMaintainer.start();
+      }
+    }
+  }
+
+  /** WAL size + maintenance snapshot (cheap: two stat calls). */
+  walStatus(): Record<string, unknown> {
+    return {
+      wal_bytes: this.sqlite.walFileBytes(),
+      db_bytes: this.sqlite.dbFileBytes(),
+      wal_size_limit_bytes: this.sqlite.walSizeLimitBytes,
+      maintenance: this.walMaintainer?.status() ?? null,
+    };
   }
 
   // ─── ANN sidecar initialisation ─────────────────────────────────────────────
@@ -549,6 +576,7 @@ export class Storage implements EngramWriter {
   // ─── Lifecycle ─────────────────────────────────────────────────────────
 
   async close(): Promise<void> {
+    this.walMaintainer?.stop();
     await this.kuzu.close();
     this.sqlite.close();
   }
