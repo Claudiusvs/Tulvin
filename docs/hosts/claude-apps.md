@@ -6,7 +6,7 @@ Claude apps (Desktop, iOS, claude.ai) connect to Connectome through the OAuth 2.
 
 | Feature | Status |
 |---|---|
-| Memory read and write (about 50 tools through the standard connector) | Live |
+| Memory: recall, plus state changes such as reminders and review (about 40 tools through the standard connector) | Live |
 | `load_identity` and `remember` tools | Live — `remember` writes wait in a review queue |
 | Plugin skills | Planned — no Tulvin plugin is published yet |
 | Hooks and agents | Not available — a test found plugin hooks do not fire in desktop or iOS chats |
@@ -44,7 +44,7 @@ Restart the server. It now serves:
 - `https://your-host.example.com/authorize` and `/token` — OAuth 2.1 endpoints
 - `https://your-host.example.com/enroll` — passkey enrollment
 
-The standard connector (`tulvin` profile) grants scopes `identity:read memory:read memory:write`. Writes made with `remember` are quarantined pending review; the raw memory tools write directly for the signed-in owner. The Ops connector (all scopes, no quarantine) is a separate profile disabled by default — set `CONNECTOME_OAUTH_OPS_ENABLED=on`.
+The standard connector (`tulvin` profile) grants scopes `identity:read memory:read memory:write`. New memories are stored only through `remember`, and its writes are quarantined pending review. Tools that create or rewrite memories directly need the Ops connector. The Ops connector (all scopes, no quarantine) is a separate profile disabled by default — set `CONNECTOME_OAUTH_OPS_ENABLED=on`.
 
 ## 3. Enroll a passkey
 
