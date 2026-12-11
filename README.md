@@ -30,15 +30,12 @@ It gives Claude Code, the Claude apps and any MCP client one long-term memory an
 
 ## In practice
 
-An example of the experience, two days and two devices apart:
-
-```text
-Claude Code, Tuesday   ›  remember that billing moved to Postgres, because we need transactions
-                          ✓ remembered  (engram 7f3a9c2e)
-
-Claude on iPhone, Wed  ›  what database does billing use, and why?
-                          Postgres. You moved it on Tuesday because billing needs transactions.
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/practice.png">
+    <img src="docs/assets/practice.png" alt="An example, two days and two devices apart. In Claude Code on Tuesday: 'remember that billing moved to Postgres, because we need transactions', answered with 'remembered, engram 7f3a9c2e'. The memory goes to Connectome on your server. In Claude on iPhone on Wednesday: 'what database does billing use, and why?', answered with 'Postgres. You moved it on Tuesday because billing needs transactions.'" width="100%">
+  </picture>
+</p>
 
 ## Quickstart
 
@@ -248,10 +245,9 @@ Issues and pull requests are welcome; start with [CONTRIBUTING.md](CONTRIBUTING.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/seahorse.png">
-    <img src="docs/assets/seahorse.png" alt="The Tulvin seahorse" height="56">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/footer.png">
+    <img src="docs/assets/footer.png" alt="Tulvin. Architecture is recollection." width="100%">
   </picture>
-  <br>
-  <sub><b>Tulvin</b> · Architecture is recollection<br>
-  <a href="./LICENSE">Apache-2.0</a> · <a href="./NOTICE">NOTICE</a> · <a href="./SECURITY.md">Security</a> · <a href="./CHANGELOG.md">Changelog</a> · <a href="./docs/configuration.md">Configuration</a></sub>
 </p>
+
+<p align="center"><sub><a href="./LICENSE">Apache-2.0</a> · <a href="./NOTICE">NOTICE</a> · <a href="./SECURITY.md">Security</a> · <a href="./CHANGELOG.md">Changelog</a> · <a href="./docs/configuration.md">Configuration</a></sub></p>

@@ -8,6 +8,10 @@ Writes, per theme:
   hero.webp  the animation (img2webp, lossy, 120 ms a frame, endless loop)
   hero.png   frame 0, the still for readers who prefer reduced motion
 
+Also composites a still seahorse (frame 0) into every other board that has
+a seahorse slot: footer (both themes) and social-preview (GitHub's link
+preview, dark only; upload it under Settings → General → Social preview).
+
 Run after export.ts:  python3 docs/panels/src/hero.py
 Needs Pillow, NumPy and img2webp (libwebp).
 """
@@ -39,3 +43,21 @@ for theme, sub in (('light', ''), ('dark', 'dark')):
         subprocess.run(['img2webp', '-loop', '0', '-kmin', '29', '-kmax', '30', '-lossy', '-q', '68', '-m', '6', '-d', '120', *paths, '-o', webp],
                        check=True, capture_output=True)
     print(f'{theme}: {webp} {os.path.getsize(webp) // 1024} KB')
+
+def still(board, themes):
+    b = json.load(open(os.path.join(HERE, f'{board}.box.json')))
+    s = b['scale']
+    for theme, sub in themes:
+        out_dir = os.path.join(ROOT, 'docs/assets', sub)
+        path = os.path.join(out_dir, f'{board}.png')
+        img = Image.open(path).convert('RGBA')
+        sea = next(frames(theme, round(b['h'] * s)))
+        img.alpha_composite(sea, (round(b['x'] * s), round(b['y'] * s)))
+        img.save(path)
+        print(f'{theme}: {path}')
+
+still('footer', (('light', ''), ('dark', 'dark')))
+still('social-preview', (('dark', ''),))
+dark_copy = os.path.join(ROOT, 'docs/assets/dark/social-preview.png')
+if os.path.exists(dark_copy):
+    os.remove(dark_copy)

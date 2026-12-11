@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Example · two days, two devices</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#0d1117}
+:root{--bg-dot:#0d1117;--ink:#e6edf3;--body:#a9c4cf;--muted:#8fa9b5;--faint:#6b8794;--cyan:#55d5ec;--ice:#99ebff;--line:rgba(85,213,236,.42);--rule:rgba(143,169,181,.35);--grid:rgba(143,169,181,.16);--card:rgba(85,213,236,.05);--dead:#6f8591;--glow:0 0 24px rgba(153,235,255,.35)}
+</style>
+</helmet>
+<div style="position: relative; width: 1012px; height: 300px; font-family: 'IBM Plex Mono', monospace; color: var(--ink); background-image: radial-gradient(var(--grid) 1px, transparent 1.3px); background-size: 16px 16px; background-position: 8px 8px">
+<div style="position: absolute; left: 16px; top: 10px; font-size: 16px; color: var(--faint)">+</div>
+<div style="position: absolute; left: 986px; top: 10px; font-size: 16px; color: var(--faint)">+</div>
+<div style="position: absolute; left: 16px; top: 268px; font-size: 16px; color: var(--faint)">+</div>
+<div style="position: absolute; left: 986px; top: 268px; font-size: 16px; color: var(--faint)">+</div>
+<div style="position: absolute; left: 40px; top: 16px; white-space: nowrap; font-size: 12px; letter-spacing: 0.18em; color: var(--muted)"><span style="margin-right: -0.18em">EXAMPLE</span></div>
+<div style="position: absolute; left: 672px; top: 16px; width: 300px; text-align: right; font-size: 12px; letter-spacing: 0.18em; color: var(--muted)"><span style="margin-right: -0.18em">TWO DAYS, TWO DEVICES</span></div>
+<svg aria-hidden="true" width="1012" height="300" viewBox="0 0 1012 300" style="position: absolute; left: 0; top: 0; overflow: visible; fill: none">
+<path d="M 364 160 H 440" stroke="var(--cyan)" stroke-width="2"></path>
+<path d="M 572 160 H 648" stroke="var(--cyan)" stroke-width="2"></path>
+<circle cx="364" cy="160" r="4" fill="var(--cyan)"></circle><circle cx="648" cy="160" r="4" fill="var(--cyan)"></circle>
+<rect x="440" y="156" width="6" height="8" rx="1" fill="var(--cyan)"></rect><rect x="566" y="156" width="6" height="8" rx="1" fill="var(--cyan)"></rect>
+<rect x="446" y="122" width="120" height="76" rx="10" fill="var(--bg-dot)" stroke="var(--cyan)" stroke-width="1.5"></rect>
+</svg>
+<div style="position: absolute; left: 364px; top: 132px; width: 82px; text-align: center; font-size: 11px; color: var(--cyan)">remember</div>
+<div style="position: absolute; left: 566px; top: 132px; width: 82px; text-align: center; font-size: 11px; color: var(--cyan)">recall</div>
+<div style="position: absolute; left: 446px; top: 122px; width: 120px; height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center"><div style="white-space: nowrap; font-size: 9.5px; letter-spacing: 0.16em; color: var(--cyan)"><span style="margin-right: -0.16em">YOUR SERVER</span></div><div style="margin-top: 4px; font-family: 'Newsreader', Georgia, serif; font-size: 18px; line-height: 22px">Connectome</div></div>
+
+<div style="position: absolute; left: 64px; top: 64px; width: 300px; height: 192px; box-sizing: border-box; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); display: flex; flex-direction: column">
+<div style="white-space: nowrap; font-size: 10.5px; letter-spacing: 0.16em; color: var(--muted)"><span style="margin-right: -0.16em">CLAUDE CODE · TUESDAY</span></div>
+<div style="margin-top: 14px; font-size: 12.5px; line-height: 19px"><span style="color: var(--cyan)">›</span> remember that billing moved to Postgres, because we need transactions</div>
+<div style="margin-top: auto; font-size: 12px; line-height: 18px; color: var(--cyan)">✓ remembered · engram 7f3a9c2e</div>
+</div>
+<div style="position: absolute; left: 648px; top: 64px; width: 300px; height: 192px; box-sizing: border-box; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); display: flex; flex-direction: column">
+<div style="white-space: nowrap; font-size: 10.5px; letter-spacing: 0.16em; color: var(--muted)"><span style="margin-right: -0.16em">CLAUDE ON IPHONE · WEDNESDAY</span></div>
+<div style="margin-top: 14px; font-size: 12.5px; line-height: 19px"><span style="color: var(--cyan)">›</span> what database does billing use, and why?</div>
+<div style="margin-top: auto; font-family: 'Newsreader', Georgia, serif; font-size: 17px; line-height: 23px; color: var(--ink)">Postgres. You moved it on Tuesday because billing needs transactions.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1012,"height":300}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
