@@ -86,7 +86,7 @@ Richard Semon named it in 1904: the physical trace an experience leaves in the b
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/engram.png">
-    <img src="docs/assets/engram.png" alt="FIG 01, every memory is an engram. One memory, 'Billing runs on Postgres, because it needs transactions', shown as a card with its fields, each labelled. Type: semantic, one of six kinds of memory. Version: v2; edits add versions and v1 stays. Strength 0.82: grows with use (Hebb, 1949). Confidence 0.90: how sure it is. Valid since 9 March 2026: superseded, never deleted. Source: Claude Code, session 41. Links: 4 engrams, wired to related memories. Review: in 6 days, before it fades." width="100%">
+    <img src="docs/assets/engram.png" alt="FIG 01, every memory is an engram, with a life of its own. One memory, 'Billing runs on Postgres, because it needs transactions', over three weeks, its strength on a timeline: written on 3 March as v1 at strength 0.40; recalled on 5 March, 0.58; revised on 9 March to v2, with v1 kept; recalled on 14 March, 0.74; reviewed on 20 March, 0.82. Between events the strength slowly decays. A dashed line shows the other fate: never recalled again, it fades below the recall threshold." width="100%">
   </picture>
 </p>
 
@@ -100,15 +100,6 @@ Engrams come in six kinds, each with its own rules for being written, recalled a
 <tr><td><b>Implicit</b></td><td>How you like things done</td><td><i>"Use British spelling in reports."</i></td></tr>
 <tr><td><b>Prospective</b></td><td>What to do later, when a trigger appears</td><td><i>"When the audit lands, update the risk register."</i></td></tr>
 </table>
-
-And each one changes with use:
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/engram-life.png">
-    <img src="docs/assets/engram-life.png" alt="FIG 02, each engram has a life of its own. The same memory over three weeks, its strength on a timeline: written on 3 March as v1 at strength 0.40; recalled on 5 March, 0.58; revised on 9 March to v2, with v1 kept; recalled on 14 March, 0.74; reviewed on 20 March, 0.82. Between events the strength slowly decays. A dashed line shows the other fate: never recalled again, it fades below the recall threshold." width="100%">
-  </picture>
-</p>
 
 <details>
 <summary><b>What happens to an engram</b>: twelve mechanisms, each modelled on memory research</summary>
@@ -137,7 +128,7 @@ These are engineering analogies, not claims that the software reproduces the bra
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/system.png">
-    <img src="docs/assets/system.png" alt="FIG 03, one memory, every surface, drawn as a circuit. Your server sits in the middle as a chip: Connectome and Soma, memory and identity, on SQLite, Kùzu and Ollama. Live traces connect it to Claude Code, Claude desktop, Claude iOS and Claude web; ChatGPT and Gemini are coming. Optional add-ons below: Cortex for Zotero papers, Myelin for Anki review, Code graph for repositories, Gateway for notes, jobs and a proxy." width="100%">
+    <img src="docs/assets/system.png" alt="FIG 02, one memory, every surface, drawn as a circuit. Your server sits in the middle as a chip: Connectome and Soma, memory and identity, on SQLite, Kùzu and Ollama. Live traces connect it to Claude Code, Claude desktop, Claude iOS and Claude web; ChatGPT and Gemini are coming. Optional add-ons below: Cortex for Zotero papers, Myelin for Anki review, Code graph for repositories, Gateway for notes, jobs and a proxy." width="100%">
   </picture>
 </p>
 
