@@ -1,0 +1,71 @@
+# Changelog
+
+All notable changes to Tulvin are documented here.
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+---
+
+## [Unreleased]
+
+### Added
+- **docs: README overhaul (#111 parity work)**
+  - Engram anatomy section: what an engram is (Semon 1904; Tonegawa), and every field in the schema explained with its neuroscience citation.
+  - Memory lifecycle section: encode → consolidate → retrieve → reconsolidate/forget with file paths.
+  - Mechanisms panel expanded to 14 mechanisms: adds Hebbian/LTP/LTD/STDP plasticity, cell assemblies and hubs, Conway Self-Memory System, Bartlett schemas, automatization, cognitive map, community detection, eligibility traces.
+  - "One core, every surface" architecture panel with Tier A/B/C host table.
+  - "Why the names" glossary panel: Connectome, Engram, Soma, Cortex, Myelin, hippocampus.
+  - Per-host setup guides in `docs/hosts/`: Claude Code, Claude apps (Desktop/iOS/Web), chat harness, ChatGPT, Gemini — with accurate capability tables and known limits.
+  - `docs/configuration.md`: complete env-var reference with defaults, effects, and default-off markers.
+  - Security section in README (linked to expanded SECURITY.md).
+  - Doorbell instruction texts for each host.
+  - FAQ entry: how Tulvin differs from Claude memory, mem0, Letta and Zep.
+  - Panel HTML template (`docs/panels/src/panel-template.html`) and render script (`docs/panels/src/render.ts`) for reproducible panel generation.
+
+### Changed
+- Test count badge updated: **1,607** (was 1,426).
+- MCP tool count badge updated: **73 core · 103 with all plugins** (was 66 · 96).
+- Remote connector section shortened; full OAuth setup detail moved to `docs/hosts/claude-apps.md`.
+- Intro and capabilities panels updated: harness engine described as shipping today; "coming" language qualified.
+- Skills tables collapsed into `<details>` to shorten the main page.
+- SECURITY.md expanded: write quarantine, server-side confirmation, no token passthrough, SSRF guard, memory poisoning mitigations, sandboxed delegate worker.
+
+---
+
+## Remote connector (#110)
+
+### Added
+- **OAuth 2.1 public listener** (`packages/connectome/mcp/oauth/`): separate port, never accepts the static bearer token from the internet.
+- **Passkey sign-in** (WebAuthn): Face ID, Touch ID, security key. No passwords.
+- **Scopes**: `identity:read`, `memory:read`, `memory:write`, `admin`. Two connector profiles: `tulvin` (standard, writes quarantined) and `tulvin-ops` (all scopes, no quarantine, off by default).
+- **Write quarantine**: all writes from the standard connector land in a pending queue; `connectome_quarantine_*` tools for review and promotion.
+- **Tool annotations**: every tool carries `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint`. Irreversible tools carry `_meta["anthropic/requiresUserInteraction"]: true`.
+- **`load_identity` tool**: serves Soma content and identity resources over MCP without a session-start hook; supports `CONNECTOME_IDENTITY_FRAMING` (`directive` or `factual`).
+- **`remember` tool**: single episodic write, tagged with the calling client, for surfaces where the session-start hook does not run.
+- **Audit log**: JSON-lines file of every token issued and every tool call, configurable via `CONNECTOME_OAUTH_AUDIT_LOG`.
+- **CLI for passkey management**: `enroll`, `grants`, `revoke`, `passkeys`, `remove-passkey`.
+- **`plugin_probe` tool**: lets a client verify the connection and check which optional profiles are active.
+
+---
+
+## Memory engine v1 (initial release)
+
+### Added
+- Six memory types: episodic, episodic_group, semantic, implicit, working, prospective.
+- Hybrid recall: keyword + vector + graph + decay + rerank.
+- Forgetting curves (Ebbinghaus), spaced review (SM-2 / FSRS / Leitner), retrieval-induced forgetting (Anderson et al. 1994), pattern separation, consolidation, reconsolidation.
+- Hebbian plasticity, LTP, LTD, STDP (retrieval/plasticity.ts).
+- Cell assemblies and hub detection (integration/cell_assembly.ts).
+- Conway Self-Memory System hierarchy (engram/episodic_group.ts).
+- Bartlett schema-meta single-layer validation (integration/schema_meta.ts).
+- Automatization Semantic → Implicit (transitions/automatization.ts).
+- Cognitive map with UMAP loci and place-field analogue (cognitive_map/).
+- Community detection, Leiden/Louvain (integration/community_detection.ts).
+- Eligibility traces and temporal-difference feedback (retrieval/eligibility.ts).
+- Cognitive map scheduler (integration/cognitive_map_scheduler.ts).
+- 1,607 tests; Recall@K / nDCG / MRR evaluation suite.
+- Docker image, Bun 1.3 source build, `bun run test` target.
+- Plugins: Cortex (Zotero), Myelin (Anki), code graph (TS/JS/Python/R).
+- Harness engine: interval, daily, weekly stations with catch-up, retry, circuit breaker.
+- Six Claude Code hooks: session capture, tool-output cap, risk warnings, skill suggestions.
+- Ten agent roles, 33 skills.
+- Soma identity templates.
