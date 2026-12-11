@@ -32,7 +32,13 @@
     "connectome:start": "bun packages/connectome/mcp/start.ts",
     "connectome:ingest": "bun packages/connectome/ingest/cli.ts",
     "typecheck": "tsc --noEmit -p .",
-    "docs:figures": "bun docs/panels/src/export.ts && python3 docs/panels/src/hero.py"
+    "docs:figures": "bun docs/panels/src/export.ts && python3 docs/panels/src/hero.py",
+    "doctor": "bun scripts/doctor.ts",
+    "soma:interview": "bun packages/soma/interview.ts",
+    "soma:wire": "bun packages/soma/wire-hook.ts"
+  },
+  "bin": {
+    "tulvin": "scripts/doctor.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.81.0",
