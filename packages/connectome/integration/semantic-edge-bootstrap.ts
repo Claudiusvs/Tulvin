@@ -160,6 +160,47 @@ export function qualifyNeighbors(
   return out;
 }
 
+export interface SeedNeighbors {
+  /** Neighbors to link seed→neighbor, best first, at most k. */
+  qualified: Array<{ id: string; cosine: number }>;
+  /** Shortlisted candidates (self excluded) that did not qualify. */
+  belowFloor: number;
+}
+
+/**
+ * The per-seed step of the bootstrap: shortlist k+1 candidates by kNN, compute
+ * TRUE cosine against each (see the metric note above), keep those at or above
+ * the floor, best first, at most k. Shared with the graph rebuild
+ * (scripts/rebuild-graph.ts) so both produce the same similarity edges.
+ * Throws when the kNN call throws.
+ */
+export function seedNeighbors(
+  deps: Pick<SemanticEdgeBootstrapDeps, 'getEmbedding' | 'knn'>,
+  seedId: string,
+  seedVec: Float32Array,
+  k: number,
+  cosineFloor: number,
+): SeedNeighbors {
+  // Over-fetch by one to absorb the self-hit, so that after dropping self +
+  // sub-floor we still have a shot at k real neighbors.
+  const candidateIds = deps.knn(seedVec, k + 1).map((h) => h.id);
+  const cosineCache = new Map<string, number | null>();
+  const cosineOf = (nid: string): number | null => {
+    if (cosineCache.has(nid)) return cosineCache.get(nid)!;
+    let v: Float32Array | null;
+    try {
+      v = deps.getEmbedding(nid);
+    } catch {
+      v = null;
+    }
+    const c = v ? cosineSimilarity(seedVec, v) : null;
+    cosineCache.set(nid, c);
+    return c;
+  };
+  const qualified = qualifyNeighbors(seedId, candidateIds, cosineOf, cosineFloor).slice(0, k);
+  return { qualified, belowFloor: Math.max(0, candidateIds.length - 1 - qualified.length) };
+}
+
 // ─── Task state ───────────────────────────────────────────────────────────────
 
 export interface EdgeBootstrapTaskState {
@@ -296,40 +337,18 @@ export async function runEdgeBootstrap(
           continue;
         }
 
-        // kNN shortlist (k+1 to absorb the self-hit). querySync under the hood
-        // for Kuzu, but knn is a sqlite-vec call — no Kuzu lock held here.
-        let candidateIds: string[] = [];
+        let shortlist: SeedNeighbors;
         try {
-          // Over-fetch slightly so that, after dropping self + sub-floor, we
-          // still have a shot at k real neighbors.
-          const hits = deps.knn(seedVec, opts.k + 1);
-          candidateIds = hits.map((h) => h.id);
+          shortlist = seedNeighbors(deps, seedId, seedVec, opts.k, opts.cosineFloor);
         } catch (err) {
           taskState.errors.push({ seedId, error: `knn failed: ${(err as Error).message}` });
           taskState.seedsProcessed++;
           continue;
         }
-
-        // Compute true cosine against the floor (metric-independent).
-        const cosineCache = new Map<string, number | null>();
-        const cosineOf = (nid: string): number | null => {
-          if (cosineCache.has(nid)) return cosineCache.get(nid)!;
-          let v: Float32Array | null;
-          try {
-            v = deps.getEmbedding(nid);
-          } catch {
-            v = null;
-          }
-          const c = v ? cosineSimilarity(seedVec!, v) : null;
-          cosineCache.set(nid, c);
-          return c;
-        };
-
-        const qualified = qualifyNeighbors(seedId, candidateIds, cosineOf, opts.cosineFloor)
-          .slice(0, opts.k);
+        const qualified = shortlist.qualified;
 
         // Diagnostic: count candidates that fell below the floor.
-        taskState.belowFloor += Math.max(0, (candidateIds.length - 1) - qualified.length);
+        taskState.belowFloor += shortlist.belowFloor;
 
         // In-run dedup so mutual neighbors within the shortlist aren't MERGE'd twice.
         const seenPairs = new Set<string>();

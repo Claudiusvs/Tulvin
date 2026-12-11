@@ -19,6 +19,7 @@ import {
   pairKey,
   cosineSimilarity,
   qualifyNeighbors,
+  seedNeighbors,
   runEdgeBootstrap,
   type EdgeBootstrapTaskState,
   type RunEdgeBootstrapOptions,
@@ -415,5 +416,32 @@ describe('runEdgeBootstrap — runner over fakes', () => {
     expect(mergeCy).toBeDefined();
     expect(mergeCy!).toContain("r.edge_type = 'similarity'");
     expect(mergeCy!).toContain('RETURN count(r) AS n');
+  });
+});
+
+// ─── seedNeighbors (shared with scripts/rebuild-graph.ts) ──────────────────
+
+describe('seedNeighbors — the per-seed step the graph rebuild reuses', () => {
+  const vecs: Record<string, number[]> = {
+    s: [1, 0, 0],
+    a: [0.9, 0.1, 0],
+    b: [0.7, 0.7, 0],
+    c: [0, 1, 0],
+  };
+  const deps = {
+    getEmbedding: (id: string) => (vecs[id] ? Float32Array.from(vecs[id]) : null),
+    knn: (_v: Float32Array, k: number) => ['s', 'a', 'b', 'c', 'gone'].slice(0, k).map((id, i) => ({ id, distance: i })),
+  };
+
+  test('asks for k+1, drops self and sub-floor candidates, best first, capped at k', () => {
+    const r = seedNeighbors(deps, 's', Float32Array.from(vecs.s), 3, 0.6);
+    expect(r.qualified.map((q) => q.id)).toEqual(['a', 'b']);
+    expect(r.qualified[0].cosine).toBeCloseTo(cosineSimilarity(Float32Array.from(vecs.s), Float32Array.from(vecs.a)), 12);
+    expect(r.belowFloor).toBe(1); // c
+    expect(seedNeighbors(deps, 's', Float32Array.from(vecs.s), 1, 0.6).qualified.map((q) => q.id)).toEqual(['a']);
+  });
+
+  test('a throwing kNN propagates (the runner records it per seed)', () => {
+    expect(() => seedNeighbors({ ...deps, knn: () => { throw new Error('boom'); } }, 's', Float32Array.from(vecs.s), 3, 0.6)).toThrow('boom');
   });
 });

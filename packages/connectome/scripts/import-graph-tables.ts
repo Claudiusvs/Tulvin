@@ -14,9 +14,13 @@
  * A rel table may point at a node table that is NOT in the dump (for example
  * chunk edges that end on engram nodes the core schema owns). That table must
  * already exist and hold the endpoint rows before this runs: load the core
- * projection first, then this dump. `--skip-missing-endpoints` drops edges whose
- * endpoint is absent (Kùzu `ignore_errors`) and reports how many were dropped,
- * instead of aborting.
+ * projection first, then this dump. If such a table is EMPTY while the dump has
+ * edges into it, the import refuses to start, with or without
+ * `--skip-missing-endpoints`: that is the wrong load order, and loading anyway
+ * would drop every one of those edges (the academic graph's 214,605 HAS_CHUNK
+ * edges end on SemanticEngram nodes). `--skip-missing-endpoints` drops edges
+ * whose endpoint is absent (Kùzu `ignore_errors`) and reports how many were
+ * dropped, instead of aborting.
  *
  * Stop any daemon that has the graph open before running this: Kùzu allows one
  * writer process.
@@ -42,7 +46,13 @@ import {
 } from './export-graph-tables';
 
 export interface ImportOptions {
+  /** Kùzu database to open. Ignored when `conn` is given. */
   dbPath: string;
+  /**
+   * Load through this existing connection instead of opening `dbPath`
+   * (the in-process graph rebuild: one writer, no second Database).
+   */
+  conn?: Connection;
   inDir: string;
   /** Subset of manifest tables to load; default all. */
   tables?: string[];
@@ -86,9 +96,12 @@ export async function importTables(opts: ImportOptions): Promise<ImportResult> {
   }
   log(`checksums ok for ${tables.reduce((s, t) => s + t.files.length, 0)} files`);
 
-  const db = new Database(opts.dbPath);
-  const conn = new Connection(db);
-  conn.initSync();
+  let conn = opts.conn;
+  if (!conn) {
+    const db = new Database(opts.dbPath);
+    conn = new Connection(db);
+    conn.initSync();
+  }
 
   // 2. Schema: nodes before rels so rel DDL can bind its endpoints.
   const nodes = tables.filter((t) => t.kind === 'NODE');
@@ -101,6 +114,24 @@ export async function importTables(opts: ImportOptions): Promise<ImportResult> {
       throw new Error(`rel ${t.name} needs node table(s) ${absent.join(', ')}; create and load them before this import`);
     }
     q(conn, t.ddl);
+  }
+
+  // 2b. Load-order rule: an endpoint table that is not in the dump must already
+  // hold its rows. Empty means "the core projection has not been loaded yet".
+  const inDump = new Set(nodes.map((t) => t.name));
+  for (const t of rels) {
+    for (const f of t.files) {
+      if (f.rows === 0) continue;
+      for (const end of [f.from!, f.to!]) {
+        if (inDump.has(end)) continue;
+        if (count(conn, `MATCH (n:${ident(end)}) RETURN count(n) AS n`) === 0) {
+          throw new Error(
+            `rel ${t.name} has ${f.rows} edges ending on ${end}, which is empty: load the ${end} ` +
+              `nodes (the engram projection) BEFORE this import, or every one of those edges is lost`,
+          );
+        }
+      }
+    }
   }
 
   // 3. Never merge into existing rows.
