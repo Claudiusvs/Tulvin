@@ -31,7 +31,7 @@ const THEMES = [
   { theme: 'dark', dir: join(outDir, 'dark') },
 ];
 
-const PANELS = ['architecture', 'mechanisms', 'footer'];
+const PANELS = ['hero', 'architecture', 'mechanisms', 'footer'];
 const requested = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const panels = requested.length ? PANELS.filter(p => requested.includes(p)) : PANELS;
 

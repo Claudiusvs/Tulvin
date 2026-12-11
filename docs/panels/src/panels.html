@@ -67,14 +67,30 @@
 
   /* ── footer ── */
   .foot{display:flex;align-items:center;gap:28px}
-  .foot img{height:104px}
+  .foot img{height:96px}
   .word{font-size:22px;font-weight:700;letter-spacing:.16em}
   .rule{height:1.5px;width:420px;margin:7px 0 12px;background:linear-gradient(to right,var(--cyan),transparent)}
 .dark .mark-light,.light .mark-dark{display:none}
-  .dark .foot img{filter:drop-shadow(0 0 1px rgba(221,240,246,.85)) drop-shadow(0 0 9px rgba(85,213,236,.28))}
+  .dark .foot img,.dark #hero .mark-dark{filter:drop-shadow(0 0 1px rgba(221,240,246,.85)) drop-shadow(0 0 9px rgba(85,213,236,.28))}
 </style>
 </head>
 <body>
+
+<!-- ═══════════════════════ HERO ═══════════════════════ -->
+<div class="panel" id="hero">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:24px">
+    <div style="flex:1;padding-left:8px">
+      <div style="display:flex;align-items:center;gap:14px">
+        <img class="mark-dark" src="seahorse-mark.png" alt="" style="height:44px">
+        <img class="mark-light" src="seahorse-mark-light.png" alt="" style="height:44px">
+        <div style="flex:1"><div class="word" style="font-size:17px">TULVIN</div><div class="rule" style="width:300px;margin:6px 0 0"></div></div>
+      </div>
+      <h1 style="margin:30px 0 0;font:400 62px/1.02 var(--serif);color:var(--ink)">Architecture<br>is <em style="color:var(--ice);text-shadow:var(--glow)">recollection.</em></h1>
+      <p style="margin:26px 0 0;font-size:14px;line-height:1.65;color:var(--body)">A self-hosted AI operating system<br>with a memory that works like one.</p>
+    </div>
+    <img src="crystal.png" alt="" style="height:372px;flex:none">
+  </div>
+</div>
 
 <!-- ═══════════════════════ ARCHITECTURE ═══════════════════════ -->
 <div class="panel" id="architecture">
