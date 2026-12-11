@@ -5,7 +5,8 @@
 <title>Tulvin README panels</title>
 <!--
   README panels, Tulvin design system v6 (the same tokens as docs/assets/hero.webp):
-  background #00000c · cyan #55d5ec · ice #99ebff · ink #ddf0f6 · Newsreader + IBM Plex Mono.
+  cyan #55d5ec · ice #99ebff · Newsreader + IBM Plex Mono; a light and a dark variant of each panel,
+  each with a transparent background, so it sits directly on GitHub's page in either theme.
   Every panel is exactly 1012 CSS px wide (GitHub's README column) and is rendered at
   deviceScaleFactor 2, so text appears on GitHub at its designed size. Heights are
   content-driven: the renderer screenshots the element, so there is no dead space.
@@ -13,45 +14,52 @@
 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=IBM+Plex+Mono:wght@300;400;500;700&display=swap">
 <style>
-  :root{--bg:#00000c;--cyan:#55d5ec;--ice:#99ebff;--ink:#ddf0f6;--body:#a9cfdc;--muted:#8fbccc;--faint:#5f8fa3;
-        --line:rgba(79,212,236,.16);--line2:rgba(79,212,236,.45);--serif:'Newsreader',Georgia,serif;--mono:'IBM Plex Mono',monospace}
+  /* Two themes, matched to GitHub's own page colours. Panels have no background
+     of their own: they sit directly on the README page in either mode. */
+  :root,.dark{--cyan:#55d5ec;--ice:#99ebff;--ink:#e6edf3;--body:#a9c4cf;--muted:#8fa9b5;--faint:#6b8794;
+        --line:rgba(85,213,236,.18);--line2:rgba(85,213,236,.42);--card:rgba(85,213,236,.045);--card2:rgba(85,213,236,.07);
+        --dash:rgba(143,169,181,.45);--glow:0 0 24px rgba(153,235,255,.35);--chip:rgba(85,213,236,.10)}
+  .light{--cyan:#0b88a6;--ice:#0a6f88;--ink:#1f2328;--body:#3f515b;--muted:#5a6d77;--faint:#6e8591;
+        --line:rgba(11,136,166,.22);--line2:rgba(11,136,166,.45);--card:rgba(11,136,166,.035);--card2:rgba(11,136,166,.06);
+        --dash:rgba(90,109,119,.45);--glow:none;--chip:rgba(11,136,166,.08)}
+  :root{--serif:'Newsreader',Georgia,serif;--mono:'IBM Plex Mono',monospace}
   html,body{margin:0;background:transparent}
-  .panel{width:1012px;box-sizing:border-box;padding:34px 40px 36px;background:var(--bg);border-radius:16px;
+  .panel{width:1012px;box-sizing:border-box;padding:6px 2px 8px;background:transparent;
          font-family:var(--mono);color:var(--ink);display:none}
   .panel.on{display:block}
   .head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:22px}
   .eyebrow{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.22em;color:var(--ink);margin-bottom:10px}
-  .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+  .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--cyan)}
   h2{margin:0;font:400 30px/1.1 var(--serif)}
-  h2 em{color:var(--ice);text-shadow:0 0 24px rgba(153,235,255,.35)}
+  h2 em{color:var(--ice);text-shadow:var(--glow)}
   .src{font-size:12px;color:var(--faint)}
   .sub{font-size:12.5px;line-height:1.6;color:var(--body);max-width:760px;margin:-8px 0 22px}
   .chip{display:inline-block;font-size:9.5px;letter-spacing:.14em;padding:2px 7px;border-radius:4px;vertical-align:2px}
-  .live{color:var(--cyan);border:1px solid var(--line2);background:rgba(85,213,236,.08)}
-  .plan{color:var(--muted);border:1px dashed rgba(143,188,204,.5)}
-  .off{color:var(--muted);border:1px solid rgba(143,188,204,.35)}
+  .live{color:var(--cyan);border:1px solid var(--line2);background:var(--chip)}
+  .plan{color:var(--muted);border:1px dashed var(--dash)}
+  .off{color:var(--muted);border:1px solid var(--dash)}
 
   /* ── architecture ── */
   .arch{display:grid;grid-template-columns:262px 34px 1fr 34px 196px;align-items:stretch}
   .col-label{font-size:10.5px;letter-spacing:.14em;color:var(--muted);margin-bottom:10px}
   .col-label.c{color:var(--cyan)}
   .stack{display:flex;flex-direction:column;gap:10px}
-  .card{box-sizing:border-box;padding:13px 15px;border:1px solid var(--line2);border-radius:10px;background:#07101f}
-  .card.dash{border-style:dashed;border-color:rgba(143,188,204,.45);background:transparent}
+  .card{box-sizing:border-box;padding:13px 15px;border:1px solid var(--line2);border-radius:10px;background:var(--card)}
+  .card.dash{border-style:dashed;border-color:var(--dash);background:transparent}
   .card b{display:block;font:400 17px/1.25 var(--serif);margin-bottom:5px}
   .card p{margin:0;font-size:11.5px;line-height:1.55;color:var(--body)}
-  .core{box-sizing:border-box;padding:14px;border:1px solid var(--cyan);border-radius:14px;background:rgba(79,212,236,.03);
+  .core{box-sizing:border-box;padding:14px;border:1px solid var(--cyan);border-radius:14px;background:transparent;
         display:flex;flex-direction:column;gap:10px;flex:1}
-  .core .card{background:#0a1424}
+  .core .card{background:var(--card2)}
   .core .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .tiny{font-size:10.5px;line-height:1.5;color:var(--muted)}
   .arrow{display:flex;align-items:center;justify-content:center}
   .arrow svg{overflow:visible}
-  .legend{display:flex;gap:26px;margin-top:20px;font-size:11px;color:var(--muted)}
+  .legend{display:flex;align-items:center;gap:26px;margin-top:20px;font-size:11px;color:var(--muted)}
 
   /* ── mechanisms ── */
-  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-  .m{box-sizing:border-box;padding:15px 18px;border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;gap:7px}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:36px;row-gap:22px}
+  .m{box-sizing:border-box;padding:14px 0 0;border-top:1px solid var(--line2);display:flex;flex-direction:column;gap:7px}
   .m b{font:400 19px/1.2 var(--serif)}
   .m p{margin:0;font-size:12px;line-height:1.55;color:var(--body);flex:1}
   .m s{text-decoration:none;font-size:10.5px;color:var(--faint)}
@@ -59,9 +67,11 @@
 
   /* ── footer ── */
   .foot{display:flex;align-items:center;gap:28px}
-  .foot img{height:104px;filter:drop-shadow(0 0 1px rgba(221,240,246,.85)) drop-shadow(0 0 9px rgba(85,213,236,.28))}
+  .foot img{height:104px}
   .word{font-size:22px;font-weight:700;letter-spacing:.16em}
-  .rule{height:1.5px;width:420px;margin:7px 0 12px;background:linear-gradient(to right,rgba(85,213,236,.75),rgba(85,213,236,.45) 28%,rgba(85,213,236,0))}
+  .rule{height:1.5px;width:420px;margin:7px 0 12px;background:linear-gradient(to right,var(--cyan),transparent)}
+.dark .mark-light,.light .mark-dark{display:none}
+  .dark .foot img{filter:drop-shadow(0 0 1px rgba(221,240,246,.85)) drop-shadow(0 0 9px rgba(85,213,236,.28))}
 </style>
 </head>
 <body>
@@ -88,7 +98,7 @@
       </div>
     </div>
 
-    <div class="arrow"><svg width="34" height="40" viewBox="0 0 34 40"><path d="M2 14 H28 M22 9 L29 14 L22 19" stroke="#55d5ec" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M32 26 H6 M12 21 L5 26 L12 31" stroke="#55d5ec" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".55"/></svg></div>
+    <div class="arrow" style="color:var(--cyan)"><svg width="34" height="40" viewBox="0 0 34 40"><path d="M2 14 H28 M22 9 L29 14 L22 19" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M32 26 H6 M12 21 L5 26 L12 31" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".55"/></svg></div>
 
     <div style="display:flex;flex-direction:column">
       <div class="col-label c">YOUR SERVER · THE CORE</div>
@@ -101,11 +111,11 @@
           <div class="card"><b style="font-size:14.5px">Local listener</b><p class="tiny">127.0.0.1, bearer token.<br>For this machine.</p></div>
           <div class="card"><b style="font-size:14.5px">Public listener</b><p class="tiny">OAuth 2.1, passkeys.<br>Opt-in, for the apps.</p></div>
         </div>
-        <div class="tiny" style="padding:2px 2px 0">SQLite · Kùzu graph · Ollama embeddings — all local</div>
+        <div class="tiny" style="padding:2px 2px 0;margin-top:auto">SQLite · Kùzu graph · Ollama embeddings — all local</div>
       </div>
     </div>
 
-    <div class="arrow"><svg width="34" height="20" viewBox="0 0 34 20"><path d="M32 10 H6 M12 5 L5 10 L12 15" stroke="#8fbccc" stroke-width="1.5" stroke-dasharray="3 3" fill="none" stroke-linecap="round"/></svg></div>
+    <div class="arrow" style="color:var(--muted)"><svg width="34" height="20" viewBox="0 0 34 20"><path d="M32 10 H6 M12 5 L5 10 L12 15" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3" fill="none" stroke-linecap="round"/></svg></div>
 
     <div>
       <div class="col-label">ADD-ONS · OFF BY DEFAULT</div>
@@ -145,9 +155,9 @@
 </div>
 
 <!-- ═══════════════════════ FOOTER ═══════════════════════ -->
-<div class="panel" id="footer" style="padding:30px 40px">
+<div class="panel" id="footer">
   <div class="foot">
-    <img src="seahorse-mark.png" alt="">
+    <img class="mark-dark" src="seahorse-mark.png" alt=""><img class="mark-light" src="seahorse-mark-light.png" alt="">
     <div style="flex:1">
       <div class="word">TULVIN</div><div class="rule"></div>
       <div style="font-size:12.5px;line-height:1.6;color:var(--body)">The seahorse is for the <i style="font-family:var(--serif);font-size:15px;color:var(--ice)">hippocampus</i>, named for its shape: the brain region that encodes new episodic memories.</div>
@@ -157,7 +167,9 @@
 </div>
 
 <script>
-  const id = new URLSearchParams(location.search).get("p") || location.hash.slice(1);
+  const q = new URLSearchParams(location.search);
+  const id = q.get("p") || location.hash.slice(1);
+  document.body.className = q.get("theme") === "light" ? "light" : "dark";
   document.querySelectorAll('.panel').forEach(el => el.classList.toggle('on', el.id === id || !id));
 </script>
 </body>
