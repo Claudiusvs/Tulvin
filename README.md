@@ -86,7 +86,7 @@ Richard Semon named it in 1904: the physical trace an experience leaves in the b
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/engram.png">
-    <img src="docs/assets/engram.png" alt="FIG 01, every memory is an engram, with a life of its own. One memory, 'Billing runs on Postgres, because it needs transactions', as a record with seven numbered fields and a numbered key. 1 Type: semantic, v2; one of six kinds, and edits add versions. 2 Strength 0.82: grows each time it is recalled. 3 Confidence 0.90: how sure it is, and of its source. 4 Valid since 3 March 2026: superseded when contradicted, never deleted. 5 Source: Claude Code, session 41: the tool, session and moment it came from. 6 Links: 4 engrams it is recalled with. 7 Review: in 6 days, before it fades. Below, two fates: recalled, it grows stronger every time; unused, it fades below recall." width="100%">
+    <img src="docs/assets/engram.png" alt="FIG 01, every memory is an engram, with a life of its own. One memory, 'Billing runs on Postgres, because it needs transactions', as a record with seven numbered fields and a key that explains each one on the same line. Content: the memory itself, searchable by meaning. 1 Type: semantic, v2; one of six kinds, and edits add versions. 2 Strength 0.82: grows each time it is recalled. 3 Confidence 0.90: how sure it is, and of its source. 4 Valid since 3 March 2026: superseded when contradicted, never deleted. 5 Source: Claude Code, session 41: the tool, session and moment it came from. 6 Links: 4 engrams it is recalled with. 7 Review: in 6 days, before it fades. Below, two fates: recalled, it grows stronger every time; unused, it fades below recall." width="100%">
   </picture>
 </p>
 
