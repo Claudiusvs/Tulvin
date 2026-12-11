@@ -369,6 +369,10 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotationEntry> = {
     title: 'List quarantined engrams',
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
+  connectome_kuzu_checkpoint: {
+    title: 'Checkpoint the graph WAL',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
   connectome_quarantine_promote: {
     title: 'Promote quarantined engram',
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },

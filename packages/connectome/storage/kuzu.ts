@@ -673,6 +673,23 @@ export class KuzuAdapter {
    * use `closed === true` to guard against post-close usage.
    */
   closed = false;
+
+  /**
+   * Fold the WAL into the main database file (Kùzu `CHECKPOINT`, #112 A4).
+   * Kùzu only auto-checkpoints when the WAL passes CHECKPOINT_THRESHOLD (16 MB)
+   * and close() never closes the DB, so a stopped daemon leaves up to 16 MB of
+   * WAL behind — exactly what a torn-WAL crash replays. Kùzu refuses to
+   * checkpoint while a transaction is active; this method does not retry —
+   * callers (the MCP tool) own the retry policy. Runs on the daemon's own
+   * connection: never open a second connection to checkpoint.
+   */
+  checkpoint(): { ok: true; durationMs: number } {
+    if (this.closed) throw new Error('KuzuAdapter is closed');
+    const t0 = Date.now();
+    this.conn.querySync('CHECKPOINT;');
+    return { ok: true, durationMs: Date.now() - t0 };
+  }
+
   async close(): Promise<void> {
     this.closed = true;
   }

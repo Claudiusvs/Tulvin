@@ -328,6 +328,32 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
     );
 
     server.registerTool(
+      'connectome_kuzu_checkpoint',
+      {
+        title: 'Checkpoint the graph WAL',
+        description: 'Fold the graph database write-ahead log into its main file (admin; used before backups and shutdown). Retries briefly while a transaction is active.',
+        inputSchema: {},
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      },
+      async (_args, extra) => {
+        const authInfo = extra.http?.authInfo;
+        if (lacks(authInfo, 'admin')) return text('This operation requires the admin scope.', true);
+        let lastErr = '';
+        for (let attempt = 1; attempt <= 5; attempt++) {
+          try {
+            const r = connectome.storage.kuzu.checkpoint();
+            return text(`CHECKPOINT_OK duration_ms=${r.durationMs} attempt=${attempt}`);
+          } catch (err) {
+            lastErr = (err as Error).message;
+            if (!/transaction/i.test(lastErr)) break;
+            await new Promise((res) => setTimeout(res, 200 * attempt));
+          }
+        }
+        return text(`CHECKPOINT_FAILED: ${lastErr}`, true);
+      },
+    );
+
+    server.registerTool(
       'connectome_quarantine_promote',
       {
         title: 'Promote quarantined engram',
