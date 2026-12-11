@@ -130,8 +130,8 @@ These are engineering analogies, not claims that the software reproduces the bra
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/system-circuit.png">
-    <img src="docs/assets/system-circuit.png" alt="FIG 02, one memory, every surface, drawn as a circuit. Your server sits in the middle as a chip: Connectome and Soma, memory and identity, on SQLite, Kùzu and Ollama. Live traces connect it to Claude Code, Claude desktop, Claude iOS and Claude web; ChatGPT and Gemini are coming. Optional add-ons below: Cortex for Zotero papers, Myelin for Anki review, Code graph for repositories, Gateway for notes, jobs and a proxy." width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/system.png">
+    <img src="docs/assets/system.png" alt="FIG 02, one memory, every surface, drawn as a circuit. Your server sits in the middle as a chip: Connectome and Soma, memory and identity, on SQLite, Kùzu and Ollama. Live traces connect it to Claude Code, Claude desktop, Claude iOS and Claude web; ChatGPT and Gemini are coming. Optional add-ons below: Cortex for Zotero papers, Myelin for Anki review, Code graph for repositories, Gateway for notes, jobs and a proxy." width="100%">
   </picture>
 </p>
 
