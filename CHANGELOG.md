@@ -24,10 +24,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - Test count badge updated: **1,607** (was 1,426).
 - MCP tool count badge updated: **73 core · 103 with all plugins** (was 66 · 96).
+- README badge count reduced from 8 to 4 (CI, tests, MCP tools, license).
+- README panel count reduced from 14 to 7 (removed engram, memory-lifecycle, glossary, stats, repo, make-it-yours, engineering panels; content kept as Markdown text).
 - Remote connector section shortened; full OAuth setup detail moved to `docs/hosts/claude-apps.md`.
-- Intro and capabilities panels updated: harness engine described as shipping today; "coming" language qualified.
+- Intro and capabilities panels updated: harness engine described as shipping today; "coming" language qualified; LongMemEval benchmark labelled as planned.
 - Skills tables collapsed into `<details>` to shorten the main page.
 - SECURITY.md expanded: write quarantine, server-side confirmation, no token passthrough, SSRF guard, memory poisoning mitigations, sandboxed delegate worker.
+
+### Planned
+- **Demo GIF** (to be recorded by the author): a 30–60 second screen capture showing recall across two sessions — tell Claude a fact in session 1, ask for it by context in session 2. Place at `docs/assets/demo.gif` and add above the Quickstart section. No synthetic GIF has been generated.
 
 ---
 

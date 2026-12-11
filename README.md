@@ -8,24 +8,16 @@
 [![Tests](https://img.shields.io/badge/tests-1607_passing-55d5ec?style=flat&labelColor=0b1626)](#engineering)
 [![MCP tools](https://img.shields.io/badge/MCP_tools-73_core_%C2%B7_103_with_plugins-55d5ec?style=flat&labelColor=0b1626)](#connectome)
 [![License](https://img.shields.io/badge/license-Apache_2.0-99ebff?style=flat&labelColor=0b1626)](./LICENSE)
-[![TypeScript](https://img.shields.io/badge/TypeScript-0b1626?style=flat&logo=typescript&logoColor=55d5ec)](https://www.typescriptlang.org/)
-[![Bun](https://img.shields.io/badge/Bun-0b1626?style=flat&logo=bun&logoColor=55d5ec)](https://bun.sh)
-[![MCP](https://img.shields.io/badge/Model_Context_Protocol-0b1626?style=flat&logo=modelcontextprotocol&logoColor=55d5ec)](https://modelcontextprotocol.io)
-[![Built on Claude](https://img.shields.io/badge/Built_on-Claude-0b1626?style=flat&logo=anthropic&logoColor=55d5ec)](https://claude.com/claude-code)
 
 *Your memory, architected. Recalled in full, and yours alone.*
 
-**[What it does](#what-it-does)** · **[Architecture](#architecture)** · **[Connectome](#connectome)** · **[Memory science](#memory-science)** · **[Quickstart](#quickstart)** · **[Remote connector](#remote-connector)** · **[Agents and skills](#agents-and-skills)** · **[Security](#security)** · **[FAQ](#faq)**
+**[→ Start in 2 minutes](#quickstart)** &nbsp;·&nbsp; [Architecture](#architecture) · [Connectome](#connectome) · [Memory science](#memory-science) · [Remote connector](#remote-connector) · [Agents and skills](#agents-and-skills) · [Security](#security) · [FAQ](#faq)
 
 </div>
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/intro.png"><img src="docs/assets/intro.png" alt="Tulvin is a self-hosted AI operating system: a team of AI agents that works for you, one you talk to, one that runs scheduled tasks overnight, and specialists for research, engineering, writing and analysis. They share a long-term memory — Connectome — and a written model of who you are and what you are working toward — Soma. The memory engine, identity layer, agent roles and skills are here and runnable today." width="100%"></picture></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/stats.png"><img src="docs/assets/stats.png" alt="1,607 tests passing. 0 failures on every push. 73 core MCP memory tools. 10 agent roles. 6 memory types." width="100%"></picture></p>
-
-## What it does
-
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/capabilities.png"><img src="docs/assets/capabilities.png" alt="What it does. Remembers like a mind: six memory types that decay, consolidate and compete during recall — not a vector store. Knows who it works for: Soma holds your mission, goals and working style in plain text, loaded at every session start. A team, not a chatbot: an orchestrator delegates to ten specialists, each with a role, a model and boundaries. Works while you sleep: the harness engine runs scheduled stations overnight, ships today. Speaks MCP: 73 core memory tools for Claude Code, Claude apps, ChatGPT, Gemini or any MCP client. Yours, end to end: self-hosted, local embeddings, your data on your server, nothing personal baked in." width="100%"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/capabilities.png"><img src="docs/assets/capabilities.png" alt="1,607 tests passing · 73 core MCP tools · 6 memory types · 10 agent roles. Remembers like a mind: six memory types that decay, consolidate and compete during recall — not a vector store. Knows who it works for: Soma holds your mission, goals and working style in plain text, loaded at every session start. A team, not a chatbot: an orchestrator delegates to ten specialists, each with a role, a model and boundaries. Works while you sleep: the harness engine runs scheduled stations overnight (live). Speaks MCP: 73 core memory tools for Claude Code, Claude apps, ChatGPT, Gemini or any MCP client. Yours, end to end: self-hosted, local embeddings, your data on your server, nothing personal baked in. Benchmark on LongMemEval: planned." width="100%"></picture></p>
 
 ## Architecture
 
@@ -41,8 +33,6 @@
 
 Per-host setup guides: [Claude Code](docs/hosts/claude-code.md) · [Claude apps](docs/hosts/claude-apps.md) · [Chat harness](docs/hosts/chat-harness.md) · [ChatGPT](docs/hosts/chatgpt.md) · [Gemini](docs/hosts/gemini.md)
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/repo.png"><img src="docs/assets/repo.png" alt="In this repository. Here now: Connectome the memory engine (packages/connectome); folder ingest (connectome/ingest); plugin seams with five extension points (connectome/plugin); Soma the identity layer (packages/soma); ten agent roles and 33 skills (agents/, skills/); Cortex a Zotero library as memory (packages/cortex); Myelin for Anki spaced repetition (packages/myelin); code graph for TS/JS/Python/R (packages/connectome-code); harness engine with interval/daily/weekly stations (packages/harness); six Claude Code hooks (packages/hooks); OAuth 2.1 public listener with passkey sign-in (packages/connectome/mcp/oauth/). Next: always-on interactive harness binary; Claude plugin for one-command install; ChatGPT and Gemini agent packs; LongMemEval benchmark head-to-head." width="100%"></picture></p>
-
 ## Connectome
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/memory.png"><img src="docs/assets/memory.png" alt="Six memory types, not one vector store. Episodic: what happened, when. Episodic groups: the Conway (2005) Self-Memory System hierarchy — events nest into periods, themes and life stories. Semantic: what is true, as subject-predicate-object triples versioned in time. Working: what matters now, session-scoped. Implicit: how you like it done, promoted from semantic facts after repeated access. Prospective: what to do later, surfaced when its trigger appears." width="100%"></picture></p>
@@ -57,19 +47,26 @@ Connectome models memory as the brain sciences describe it — not as a lookup t
 
 Richard Semon coined *engram* in 1904: the physical trace a memory leaves in the brain. Susumu Tonegawa's lab confirmed engram cells in 2012 — specific hippocampal neurons that encode, store and reinstate an experience. Connectome stores every memory as one engram: a typed, versioned record carrying everything the brain sciences tell us an accessible memory needs.
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/engram.png"><img src="docs/assets/engram.png" alt="Engram anatomy. Identity and type: id, type (episodic / episodic_group / semantic / implicit / working / prospective), content, tags, namespace. Plasticity and decay (Hebb 1949 / Ebbinghaus 1885 / Bahrick 1984): activation_strength, decay_rate, decay_floor, retrieval_count. Metamemory (Nelson & Narens 1990 / Johnson et al. 1993): content_confidence, source_confidence, feeling_of_knowing_score, uncertainty. Provenance: source_provenance (kind, ref, time, method), salience_score, emotional_valence. Spaced review: review_state, eligibility_trace. Graph and structure: parent_id, parent_group_id, locus (UMAP place field), bi-temporal fields." width="100%"></picture></p>
-
-The engram schema lives at [`packages/connectome/schema/sqlite.sql`](packages/connectome/schema/sqlite.sql). Every field carries a citation to the neuroscience that motivated it.
+Each engram carries: identity and type (`episodic / episodic_group / semantic / implicit / working / prospective`), content, tags, namespace; decay fields (`activation_strength`, `decay_rate`, `decay_floor`, `retrieval_count` — Ebbinghaus 1885; Bahrick 1984); metamemory scores (`content_confidence`, `source_confidence`, `feeling_of_knowing_score`, `uncertainty` — Nelson & Narens 1990); provenance (`source_provenance` with kind, ref, time, method; `salience_score`; `emotional_valence`); spaced-review state and an eligibility trace; graph fields (`parent_id`, `parent_group_id`, `locus` UMAP place field); and bi-temporal validity (Semon 1904; Hebb 1949). The full schema lives at [`packages/connectome/schema/sqlite.sql`](packages/connectome/schema/sqlite.sql) — every field carries a citation to the neuroscience that motivated it.
 
 ### Memory's life
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/memory-lifecycle.png"><img src="docs/assets/memory-lifecycle.png" alt="Memory lifecycle. Encode: a tool call writes an engram; pattern separation links near-duplicates as new versions. Consolidate: a nightly pass groups related episodes and extracts lasting semantic facts, mirroring hippocampal-to-neocortical transfer during sleep. Retrieve: hybrid recall — keyword + vector, filtered by decay, blended with graph proximity, reranked — with Hebbian strengthening, LTP co-activation and RIF inhibition as plastic side effects. Reconsolidate: a recalled engram enters a labile window; new information writes a linked child version, never overwrites. Forget / Automatize: activation decays exponentially; a semantic fact retrieved 5+ times becomes an implicit pattern (Schneider & Shiffrin 1977)." width="100%"></picture></p>
-
-**Encode** (`storage/index.ts`) → **Consolidate** (`transitions/consolidation.ts`) → **Retrieve** (`retrieval/engine.ts`) → **Reconsolidate** (`retrieval/reconsolidation.ts`) → **Forget / Automatize** (`transitions/automatization.ts`)
+**Encode** (`storage/index.ts`) — a tool call writes an engram; pattern separation links near-duplicates as new versions rather than overwriting them.  
+**Consolidate** (`transitions/consolidation.ts`) — a nightly maintenance pass groups related episodes and extracts lasting semantic facts, mirroring hippocampal-to-neocortical consolidation during sleep.  
+**Retrieve** (`retrieval/engine.ts`) — hybrid recall: keyword + vector, filtered by decay, widened through the graph, reranked. Retrieval strengthens the engram (Hebbian LTP) and weakens close competitors (retrieval-induced forgetting, Anderson et al. 1994).  
+**Reconsolidate** (`retrieval/reconsolidation.ts`) — a recalled engram enters a labile window; new information writes a linked child version, never overwrites.  
+**Forget / Automatize** (`transitions/automatization.ts`) — activation decays exponentially; a semantic fact accessed 5+ times becomes an implicit pattern (Schneider & Shiffrin 1977).
 
 ### Why the names
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/glossary.png"><img src="docs/assets/glossary.png" alt="Why the names are what they are. Connectome: the complete map of neural connections in a brain — Tulvin's memory engine stores everything you know as a graph of engrams. Engram: Semon 1904, the physical trace of a memory — the atom of memory in Connectome. Soma: the cell body, the neuron's core — your identity layer: mission, goals, working style. Cortex: the outer layer of the brain, the seat of reasoning — the academic knowledge layer, Zotero papers in the same substrate as personal notes. Myelin: the insulating sheath that speeds neural transmission — the spaced-repetition bridge to Anki, reinforcing well-used pathways. Hippocampus (the seahorse): the brain region that encodes new episodic memories, named for its shape — mirroring how Connectome encodes before consolidation." width="100%"></picture></p>
+| Name | Brain source | What it is here |
+|---|---|---|
+| **Connectome** | The complete wiring diagram of a brain | The memory engine: everything you know, as a graph of engrams |
+| **Engram** | Semon 1904: physical trace of a memory | The atom of memory — one typed, versioned record |
+| **Soma** | The neuron's cell body — its core | Your identity layer: mission, goals, working style |
+| **Cortex** | Outer brain layer, seat of reasoning | Academic knowledge layer: Zotero papers in the same substrate |
+| **Myelin** | Insulating sheath that speeds signal transmission | Spaced-repetition bridge to Anki — reinforcing well-used paths |
+| **Hippocampus** | Named for its seahorse shape; encodes new episodic memories | The footer seahorse — mirroring encode-before-consolidate |
 
 ## Quickstart
 
@@ -78,7 +75,7 @@ The engram schema lives at [`packages/connectome/schema/sqlite.sql`](packages/co
 ```bash
 git clone https://github.com/Claudiusvs/Tulvin.git && cd Tulvin
 cp .env.example .env      # set CONNECTOME_MCP_TOKEN, e.g.: openssl rand -hex 32
-docker compose up -d      # first run pulls bge-m3 and qwen3:8b (~6 GB)
+docker compose up -d      # ⚠ first run pulls bge-m3 + qwen3:8b (~6 GB)
 ```
 
 **From source** (needs [Bun](https://bun.sh) ≥ 1.3 and [Ollama](https://ollama.com)):
@@ -290,11 +287,15 @@ Plain markdown for Claude Code. Copy into `~/.claude/agents/` and `~/.claude/ski
 
 ## Make it yours
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/make-it-yours.png"><img src="docs/assets/make-it-yours.png" alt="Make it yours. Tulvin ships with no names and no personal data. Identity: copy templates/soma/ somewhere private and write your mission, goals and working style; it never enters the repository. Team: the ten roles in agents/ are defined by function; rename them, give them a voice, change their models. Knowledge graph: register your own node and edge kinds; extraction/research-schema.ts is a worked example." width="100%"></picture></p>
+Tulvin ships with no names and no personal data.
+
+- **Identity:** copy `templates/soma/` somewhere private and fill in your mission, goals and working style. These files never enter the repository.
+- **Team:** the ten roles in `agents/` are defined by function; rename them, give them a voice, swap models.
+- **Knowledge graph:** register your own node and edge kinds; `extraction/research-schema.ts` is a worked example.
 
 ## Engineering
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/engineering.png"><img src="docs/assets/engineering.png" alt="Engineering: built to run unattended. Measured: 1,607 tests, each file in its own process, about 40 seconds. Recall evaluation with Recall@K, nDCG and MRR — a retrieval change is measured, not assumed. Hardened: a plugin that throws is skipped; a per-file circuit breaker caps ingest retries; the server refuses to start without a real token and listens on localhost only; Bun is pinned with a frozen lockfile. CI: every push runs tests and builds the Docker image; annotation coverage test verifies every tool has an entry." width="100%"></picture></p>
+1,607 tests, each file in its own isolated process, about 40 seconds total. Recall evaluation with Recall@K, nDCG and MRR — a retrieval change is measured, not assumed. The server refuses to start without a real token and listens on `127.0.0.1` only. Bun pinned at 1.3.13 with a frozen lockfile, in CI and in the Docker image. Every push runs the test suite and builds the Docker image; an annotation-coverage test verifies every MCP tool has an entry in `tool-annotations.ts`.
 
 ## Security
 

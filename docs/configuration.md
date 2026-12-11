@@ -96,11 +96,11 @@ The public listener is **off by default**. Enable it to reach Connectome from Cl
 
 | Variable | Default | Effect |
 |---|---|---|
-| `CONNECTOME_GATEWAY_READS` | `off` | Set to `on` to enable vault and findings read tools (phase 5.1). Requires `GOTHAM_VAULT`. |
-| `GOTHAM_VAULT` | *(none)* | Vault root path. Required for gateway reads and ops. |
-| `CONNECTOME_BATCAVE_FINDINGS_DIR` | `$GOTHAM_VAULT/batcave/findings` | Findings directory for the autonomous harness. |
+| `CONNECTOME_GATEWAY_READS` | `off` | Set to `on` to enable vault and findings read tools (phase 5.1). Requires `TULVIN_VAULT`. |
+| `TULVIN_VAULT` | *(none)* | Vault root path. Required for gateway reads and ops. (Your instance may export this under a different name; point this at the same directory.) |
+| `CONNECTOME_HARNESS_FINDINGS_DIR` | `$TULVIN_VAULT/harness/findings` | Findings directory for the autonomous harness. |
 | `CONNECTOME_GATEWAY_OPS` | `off` | Set to `on` to enable vault write and harness run tools (phase 5.2). |
-| `CONNECTOME_BATCAVE_REQUESTS_DIR` | `$GOTHAM_VAULT/batcave/requests` | Requests directory for dispatching harness jobs. |
+| `CONNECTOME_HARNESS_REQUESTS_DIR` | `$TULVIN_VAULT/harness/requests` | Requests directory for dispatching harness jobs. |
 | `CONNECTOME_OPS_AUDIT_LOG` | *(none)* | JSON-lines audit log for ops writes. |
 | `CONNECTOME_PROXY_CONFIG` | *(none)* | Path to or inline JSON for the upstream proxy config (phase 5.2b). |
 | `CONNECTOME_DELEGATE` | `off` | Set to `on` to enable the delegate job-dispatch tools (`delegate_start`, `delegate_status`, `delegate_result`). |

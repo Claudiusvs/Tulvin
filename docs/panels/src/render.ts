@@ -24,20 +24,17 @@ const __dir = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dir, '../../..');
 const templatePath = resolve(__dir, 'panel-template.html');
 
+// Seven panels rendered into the README (hero.webp + these 6 PNGs).
+// Panels removed in the simplification pass (intro, engram, memory-lifecycle,
+// repo, make-it-yours, engineering, glossary) stay in the template for reference
+// but are no longer rendered or referenced in the README.
 const PANELS = [
-  { id: 'intro',              width: 2024, height: 600  },
-  { id: 'stats',              width: 2024, height: 300  },
-  { id: 'capabilities',       width: 2024, height: 912  },
-  { id: 'architecture',       width: 2024, height: 1200 },
-  { id: 'engram',             width: 2024, height: 1100 },
-  { id: 'memory-lifecycle',   width: 2024, height: 700  },
-  { id: 'memory',             width: 2024, height: 900  },
-  { id: 'mechanisms',         width: 2024, height: 1300 },
-  { id: 'repo',               width: 2024, height: 1948 },
-  { id: 'make-it-yours',      width: 2024, height: 620  },
-  { id: 'engineering',        width: 2024, height: 680  },
-  { id: 'glossary',           width: 2024, height: 900  },
-  { id: 'footer',             width: 2024, height: 400  },
+  { id: 'stats',         width: 2024, height: 300  },
+  { id: 'what-is-here',  width: 2024, height: 912  },
+  { id: 'architecture',  width: 2024, height: 1200 },
+  { id: 'memory',        width: 2024, height: 900  },
+  { id: 'mechanisms',    width: 2024, height: 1400 },
+  { id: 'footer',        width: 2024, height: 400  },
 ];
 
 const args = process.argv.slice(2);

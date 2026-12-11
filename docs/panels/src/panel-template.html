@@ -387,34 +387,34 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
      Panel: CAPABILITIES
      ═══════════════════════════════════════════════════════════════════════ -->
-<div class="panel" id="capabilities" style="min-height:912px; display:none;">
-  <span class="section-tag">§ README.md#what-it-does</span>
-  <div class="eyebrow">What it does</div>
-  <h1>Everything an operating system<br><em>needs to run your mind.</em></h1>
+<div class="panel" id="what-is-here" style="min-height:912px; display:none;">
+  <span class="section-tag">§ README.md#what-is-here</span>
+  <div class="eyebrow">What's here</div>
+  <h1>Memory engine, identity, agents —<br><em>running today.</em></h1>
   <div class="grid-2">
     <div class="card">
-      <div class="card-title">Remembers like a mind</div>
-      <p>Six memory types — episodic, semantic, implicit, working, prospective and episodic groups — that decay, consolidate and compete during recall. Not a vector store: a neuroscience-grounded substrate.</p>
+      <div class="card-title">Connectome <span class="badge badge-live">Live</span></div>
+      <p>Six neuroscience-grounded memory types. 73 core MCP tools. Local embeddings (bge-m3 via Ollama). SQLite + Kùzu graph. 1,607 tests.</p>
     </div>
     <div class="card">
-      <div class="card-title">Knows who it works for</div>
-      <p>Soma holds your mission, goals and working style in plain Markdown. Agents read it at the start of every session via a hook or the <code>load_identity</code> MCP tool.</p>
+      <div class="card-title">Soma <span class="badge badge-live">Live</span></div>
+      <p>Your mission, goals and working style in plain Markdown. Loaded at every session start by a hook; served by <code>load_identity</code> over MCP on every surface.</p>
     </div>
     <div class="card">
-      <div class="card-title">A team, not a chatbot</div>
-      <p>An orchestrator delegates to ten specialists — researcher, engineer, architect, analyst, writer, editor, reviewer, communicator, and an autonomous scheduler. Each has a role, a model and boundaries.</p>
+      <div class="card-title">Agents + skills <span class="badge badge-live">Live</span></div>
+      <p>Ten agent roles, 33 skills — plain Markdown for Claude Code. Copy into <code>~/.claude/</code>. Memory-aware ones use Connectome automatically when the server is connected.</p>
     </div>
     <div class="card">
-      <div class="card-title">Works while you sleep</div>
-      <p>The harness engine (<code>packages/harness</code>) runs scheduled daily, weekly and interval stations. Register your own or use the example memory-health and digest stations. Ships today.</p>
+      <div class="card-title">Harness engine <span class="badge badge-live">Live</span></div>
+      <p>Scheduled daily, weekly and interval stations. Failure isolation, circuit breaker, catch-up for missed runs. Run your own stations or the memory-health and digest examples.</p>
     </div>
     <div class="card">
-      <div class="card-title">Speaks MCP — every surface</div>
-      <p>73 core memory tools over Streamable HTTP. OAuth 2.1 + passkeys for Claude Desktop, iOS, Web, ChatGPT and Gemini. Hooks and agents wherever the platform supports them.</p>
+      <div class="card-title">OAuth connector <span class="badge badge-live">Live</span></div>
+      <p>OAuth 2.1 + passkeys. Claude Desktop, iOS, Web connect today. Writes quarantined pending review. ChatGPT and Gemini connectors built; native MCP requires Business/Enterprise/Edu or US-only plans.</p>
     </div>
     <div class="card">
-      <div class="card-title">Yours, end to end</div>
-      <p>Self-hosted. Local embeddings (bge-m3 via Ollama). Your data on your server. Nothing personal baked in. Swap any component: Claude API or local LLM for consolidation.</p>
+      <div class="card-title">More surfaces <span class="badge badge-plan">Planned</span></div>
+      <p>ChatGPT native MCP (Business/Enterprise/Edu, web-only), Gemini native MCP (US, web setup), LongMemEval benchmark, demo recordings, GUI for quarantine review.</p>
     </div>
   </div>
 </div>
@@ -634,11 +634,11 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
      Panel: MECHANISMS
      ═══════════════════════════════════════════════════════════════════════ -->
-<div class="panel" id="mechanisms" style="min-height:1300px; display:none;">
+<div class="panel" id="mechanisms" style="min-height:1400px; display:none;">
   <span class="section-tag">§ packages/connectome/retrieval/</span>
   <div class="eyebrow">Cognitive mechanisms, implemented</div>
   <h1>Memory that changes <em>as it is used.</em></h1>
-  <div class="grid-2">
+  <div class="grid-4">
     <div class="card">
       <div class="card-title">Forgetting curves</div>
       <p>Retrieval probability = exp(−λ × Δt) since last access, capped by a per-engram floor. Engrams below the threshold are gated out of recall.</p>
