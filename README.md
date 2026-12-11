@@ -89,7 +89,7 @@ Richard Semon named it in 1904: the physical trace an experience leaves in the b
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/engram.png">
-    <img src="docs/assets/engram.png" alt="FIG 01, anatomy of an engram. A semantic memory, version 2: 'Billing runs on Postgres, because it needs transactions', with its strength 0.82, confidence 0.90, validity since 3 March 2026, 4 linked engrams, its source and its next review in 6 days. Callouts: typed and versioned; strength grows with use (Hebb, 1949); validity, superseded but never deleted; links, recalled together and wired together; metamemory; provenance; spaced review. Two fates below: recalled, it grows stronger with each recall; unused, it fades along its forgetting curve until it drops out of recall." width="100%">
+    <img src="docs/assets/engram.png" alt="FIG 01, anatomy of an engram. A semantic memory, version 2: 'Billing runs on Postgres, because it needs transactions', with its strength 0.82, confidence 0.90, validity since 3 March 2026, 4 linked engrams, its source and its next review in 6 days. Callouts: typed and versioned; searchable by meaning and keyword; strength grows with use (Hebb, 1949); validity, superseded but never deleted; links, recalled together and wired together; metamemory; provenance; spaced review. Two fates below: recalled, it grows stronger with every recall; unused, it fades until it drops below recall." width="100%">
   </picture>
 </p>
 
