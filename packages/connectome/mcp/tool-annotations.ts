@@ -388,6 +388,12 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotationEntry> = {
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
 
+  // ── Setup (setup-tools.ts; CONNECTOME_SETUP_TOOLS=on) ────────────────────
+  setup_status: {
+    title: 'Setup status',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+
   // ── Gateway reads (phase 5.1) ─────────────────────────────────────────────
   vault_list: {
     title: 'List vault directory',

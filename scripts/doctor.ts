@@ -69,6 +69,17 @@ async function fetchWithTimeout(
   }
 }
 
+/** MCP streamable HTTP requires clients to accept both JSON and SSE. */
+const MCP_ACCEPT = 'application/json, text/event-stream';
+
+/** Parse an MCP response body that is either plain JSON or a single SSE `data:` event. */
+function parseMcpBody(body: string): unknown {
+  const trimmed = body.trim();
+  if (trimmed.startsWith('{')) return JSON.parse(trimmed);
+  const data = trimmed.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim()).join('');
+  return JSON.parse(data || '{}');
+}
+
 function pass(id: string, label: string, detail?: string): CheckResult {
   return { id, label, status: 'pass', detail };
 }
@@ -104,7 +115,7 @@ async function checkServerUp(): Promise<CheckResult> {
   try {
     const res = await fetchWithTimeout(`http://${host}:${port}/mcp`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: MCP_ACCEPT },
       body: JSON.stringify({ jsonrpc: '2.0', method: 'server/discover', id: 1 }),
     });
     if (res.status === 401) {
@@ -137,7 +148,7 @@ async function checkIdentityLoads(): Promise<CheckResult> {
   try {
     const res = await fetchWithTimeout(`http://${host}:${port}/mcp`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: MCP_ACCEPT },
       body: payload,
     });
     if (res.status === 404 || res.status === 405) {
@@ -146,12 +157,16 @@ async function checkIdentityLoads(): Promise<CheckResult> {
     if (res.status >= 400) {
       return fail(id, label, `HTTP ${res.status}`, 'Check CONNECTOME_IDENTITY_SOMA_DIR points to a readable folder');
     }
-    const json = await res.json() as { result?: { content?: Array<{ text?: string }> }; error?: { message?: string } };
+    const json = parseMcpBody(await res.text()) as { result?: { content?: Array<{ text?: string }>; isError?: boolean }; error?: { message?: string } };
     if (json.error) {
       if (json.error.message?.includes('No identity configured')) {
         return fail(id, label, 'No identity configured', 'Set CONNECTOME_IDENTITY_SOMA_DIR in .env and run bun run soma:interview');
       }
       return fail(id, label, json.error.message ?? 'tool error', 'Check server logs');
+    }
+    if (json.result?.isError) {
+      const msg = json.result.content?.[0]?.text ?? 'tool error';
+      return fail(id, label, msg, 'Set CONNECTOME_IDENTITY_SOMA_DIR in .env and run bun run soma:interview');
     }
     return pass(id, label, 'tool responded');
   } catch {
@@ -200,7 +215,7 @@ async function checkClaudeCodeMCP(): Promise<CheckResult> {
     return fail(
       id, label,
       'connectome not found in claude mcp list',
-      `Run: claude mcp add connectome --transport http --url "http://${host}:${port}/mcp" --header "Authorization: Bearer <token>"`,
+      `Run: claude mcp add --transport http connectome http://${host}:${port}/mcp --header "Authorization: Bearer $CONNECTOME_MCP_TOKEN"`,
     );
   } catch {
     return skip(id, label, 'claude CLI not found — install Claude Code to use this check');
@@ -223,7 +238,11 @@ async function checkPlugin(): Promise<CheckResult> {
     if (out.includes('tulvin') || out.includes('connectome')) {
       return pass(id, label, 'found in claude plugin list');
     }
-    return fail(id, label, 'tulvin plugin not found', 'Run: claude plugin install ./packages/connectome/plugin');
+    return fail(
+      id, label,
+      'tulvin plugin not found',
+      'If this checkout ships the plugin (.claude-plugin/marketplace.json): claude plugin marketplace add ./ && claude plugin install tulvin@tulvin',
+    );
   } catch {
     return skip(id, label, 'claude CLI not found');
   }
@@ -293,7 +312,7 @@ async function checkBackups(): Promise<CheckResult> {
 
 // ── runner ───────────────────────────────────────────────────────────────────
 
-export async function runDoctor(opts: { failFast?: boolean } = {}): Promise<DoctorReport> {
+export async function runDoctor(opts: { failFast?: boolean; skipCli?: boolean } = {}): Promise<DoctorReport> {
   const start = Date.now();
 
   const checkFns = [
@@ -301,8 +320,12 @@ export async function runDoctor(opts: { failFast?: boolean } = {}): Promise<Doct
     checkServerUp,
     checkIdentityLoads,
     checkSomaFiles,
-    checkClaudeCodeMCP,
-    checkPlugin,
+    ...(opts.skipCli
+      ? [
+          async () => skip('claude_code_mcp', 'Claude Code MCP registered', 'run `bun run doctor` on the machine with Claude Code'),
+          async () => skip('plugin_installed', 'Claude Code plugin installed', 'run `bun run doctor` on the machine with Claude Code'),
+        ]
+      : [checkClaudeCodeMCP, checkPlugin]),
     checkOAuthListener,
     checkTailnet,
     checkBackups,

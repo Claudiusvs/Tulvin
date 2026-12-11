@@ -50,6 +50,7 @@
     "graphology-communities-louvain": "^2.0.2",
     "kuzu": "^0.11.3",
     "ollama": "^0.6.3",
+    "qrcode-generator": "2.0.4",
     "sqlite-vec": "^0.1.9",
     "ts-morph": "^28.0.0",
     "umap-js": "^1.4.0",
@@ -62,6 +63,7 @@
   ],
   "devDependencies": {
     "bun-types": "1",
+    "jsqr": "1.4.0",
     "playwright": "^1.66.0",
     "typescript": "7.0.2"
   }

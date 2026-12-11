@@ -4,6 +4,8 @@ WORKDIR /app
 COPY package.json bun.lock tsconfig.json ./
 RUN bun install --frozen-lockfile --production
 COPY packages ./packages
+# tulvin doctor: the /setup page's live status (CONNECTOME_SETUP_PAGE=on) imports it.
+COPY scripts/doctor.ts ./scripts/doctor.ts
 ENV CONNECTOME_MCP_HOST=0.0.0.0 \
     CONNECTOME_MCP_PORT=8766 \
     CONNECTOME_SQLITE_PATH=/data/connectome.db \

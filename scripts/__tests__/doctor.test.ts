@@ -246,3 +246,48 @@ describe('runDoctor overall', () => {
     expect(report.checks.length).toBe(failIndex + 1);
   });
 });
+
+// ── MCP checks against a stub server (streamable HTTP: SSE response) ───────────
+
+describe('server_up / identity_loads against an MCP stub', () => {
+  let stub: ReturnType<typeof Bun.serve>;
+  let seenAccept = '';
+  beforeAll(() => {
+    saveEnv();
+    stub = Bun.serve({
+      port: 0,
+      hostname: '127.0.0.1',
+      fetch: (req) => {
+        seenAccept = req.headers.get('accept') ?? '';
+        if (!seenAccept.includes('text/event-stream')) return new Response('Not Acceptable', { status: 406 });
+        const result = { jsonrpc: '2.0', id: 2, result: { content: [{ type: 'text', text: 'No identity is configured for this account.' }], isError: true } };
+        return new Response(`event: message\ndata: ${JSON.stringify(result)}\n\n`, { headers: { 'Content-Type': 'text/event-stream' } });
+      },
+    });
+  });
+  afterAll(() => {
+    stub.stop(true);
+    restoreEnv();
+  });
+
+  it('sends the MCP Accept header and reads an SSE tool error as a failed identity check', async () => {
+    clearEnv();
+    process.env.CONNECTOME_MCP_HOST = '127.0.0.1';
+    process.env.CONNECTOME_MCP_PORT = String(stub.port);
+    process.env.CONNECTOME_MCP_TOKEN = 'aaabbbccc111222';
+    const { checks } = await runDoctor();
+    expect(seenAccept).toContain('application/json');
+    expect(findCheck(checks, 'server_up').status).toBe('pass');
+    const id = findCheck(checks, 'identity_loads');
+    expect(id.status).toBe('fail');
+    expect(id.detail).toContain('No identity is configured');
+  });
+
+  it('skipCli reports the Claude Code checks as skipped without spawning the CLI', async () => {
+    clearEnv();
+    delete process.env.DOCTOR_SKIP_CLI;
+    const { checks } = await runDoctor({ skipCli: true });
+    expect(findCheck(checks, 'claude_code_mcp').status).toBe('skip');
+    expect(findCheck(checks, 'plugin_installed').status).toBe('skip');
+  });
+});
