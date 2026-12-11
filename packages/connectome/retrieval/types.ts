@@ -26,6 +26,13 @@ export interface RetrieveQuery {
    */
   _queryVec?: Float32Array;
   /**
+   * Set by the RetrievalEngine when no query vector could be had (embedding
+   * model still warming up, or the embed failed): per-type retrievers skip
+   * vector search instead of re-embedding, and BM25 carries the query.
+   * Internal use only.
+   */
+  _vectorUnavailable?: boolean;
+  /**
    * Pre-partitioned KNN hits — set by the RetrievalEngine (shared-scan optimisation)
    * so the 3 vector-typed retrievers (episodic / episodic_group / semantic)
    * share ONE global KNN scan instead of each issuing their own.

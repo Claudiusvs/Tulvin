@@ -34,6 +34,7 @@
  */
 
 import type { Storage } from '../storage';
+import { embedForRequest, isEmbeddingNotReady } from '../storage/embedding-warmup';
 import type { Engram, EngramType } from '../types';
 import { ENGRAM_TYPES } from '../types';
 import type { RetrieveQuery, RetrieveResult, ScoringWeights } from './types';
@@ -85,7 +86,19 @@ export interface RetrievalEngineConfig {
   reranker?: Reranker;
 }
 
+/**
+ * How the query vector was obtained. 'used': vector + BM25 as normal;
+ * 'not_ready': the embedding model was still warming up, so retrieval ran
+ * lexical-only (BM25); 'embed_failed': the embed errored, lexical-only too;
+ * 'none': the query had no text.
+ */
+export type VectorSearchMode = 'used' | 'not_ready' | 'embed_failed' | 'none';
+
 export interface RetrievalDiagnostics {
+  /** Set by retrieve(): whether vector search ran (see VectorSearchMode). */
+  vectorSearch?: VectorSearchMode;
+  /** The embed error when vectorSearch is 'not_ready' or 'embed_failed'. */
+  vectorSearchError?: string;
   /** Per-engram-type candidate counts before gating. */
   candidatesByType: Record<string, number>;
   /** Engrams filtered out by the Ebbinghaus gate. */
@@ -161,15 +174,28 @@ export class RetrievalEngine {
     // Fix: embed once here and pin the Float32Array on the query as the
     // internal `_queryVec` field. Per-type retrievers prefer the pre-built
     // vector over re-embedding via `queryVector()` in per-type.ts.
+    //
+    // The embed is bounded while the embedding model is still warming up
+    // (storage/embedding-warmup.ts). When no vector can be had — model not
+    // ready, or the embed failed — the query is marked `_vectorUnavailable`:
+    // per-type retrievers skip vector search and the BM25 step below carries
+    // the query (lexical-only), instead of the request waiting minutes for a
+    // cold model load or failing outright.
     let queryWithVec: RetrieveQuery = query;
+    if (diag) {
+      diag.vectorSearch =
+        (query.text || query._queryVec) && this.storage.sqlite.isVectorReady() ? 'used' : 'none';
+    }
     if (query.text && this.storage.sqlite.isVectorReady() && !query._queryVec) {
       try {
-        const vec = await this.storage.embedding.embed(query.text);
+        const vec = await embedForRequest(this.storage.embedding, query.text);
         queryWithVec = { ...query, _queryVec: vec };
-      } catch {
-        // embed failed — fall through; per-type retrievers will attempt
-        // their own embed or skip vector search gracefully
-        queryWithVec = query;
+      } catch (err) {
+        queryWithVec = { ...query, _vectorUnavailable: true };
+        if (diag) {
+          diag.vectorSearch = isEmbeddingNotReady(err) ? 'not_ready' : 'embed_failed';
+          diag.vectorSearchError = (err as Error)?.message ?? String(err);
+        }
       }
     }
 

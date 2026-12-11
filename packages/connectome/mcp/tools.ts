@@ -36,7 +36,9 @@ import type {
   TriggerKind,
   SourceProvenance,
 } from '../types';
-import { ENGRAM_TYPES } from '../types';
+import { ENGRAM_TYPES, isEpisodic, isSemantic } from '../types';
+import { RetrievalEngine } from '../retrieval/engine';
+import { isEmbeddingNotReady } from '../storage/embedding-warmup';
 import { randomUUID } from 'node:crypto';
 import {
   runEdgeBootstrap,
@@ -79,6 +81,37 @@ const baseOverrides = z.object({
 const ok = (data: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(data, jsonReplacer, 2) }],
 });
+
+/**
+ * A result served without vector search because the embedding model was not
+ * ready (or the embed failed). Same content shape as `ok`; the degradation is
+ * reported in the result's `_meta` so clients can tell lexical-only results
+ * from full hybrid ones.
+ */
+const lexicalOnly = (data: unknown, connectome: Connectome, reason: string, error?: string) => ({
+  ...ok(data),
+  _meta: {
+    'connectome/retrieval': {
+      mode: 'lexical_only',
+      reason,
+      ...(error ? { error } : {}),
+      embedding_warmup: connectome.storage.embeddingWarmupStatus(),
+    },
+  },
+});
+
+/**
+ * Lexical fallback for the *_search tools while the embedding model warms up:
+ * BM25 hits of the requested type, in rank order, with `distance: null` (no
+ * vector distance exists for them).
+ */
+function lexicalHits(connectome: Connectome, query: string, k: number, keep: (e: any) => boolean) {
+  return connectome.storage
+    .lexicalSearch(query, k * 3)
+    .filter(keep)
+    .slice(0, k)
+    .map((engram) => ({ engram, distance: null }));
+}
 
 function jsonReplacer(_key: string, value: unknown): unknown {
   if (value instanceof Float32Array) return Array.from(value);
@@ -150,9 +183,17 @@ function registerEpisodicTools(server: McpServer, connectome: Connectome): void 
       },
     },
     async ({ query, k, include_quarantine }) => {
-      const results = await connectome.episodic.search(query, k ?? 10);
+      let results: Array<{ engram: { tags?: string[] }; distance: number | null }>;
+      let notReady: Error | null = null;
+      try {
+        results = await connectome.episodic.search(query, k ?? 10);
+      } catch (err) {
+        if (!isEmbeddingNotReady(err)) throw err;
+        notReady = err;
+        results = lexicalHits(connectome, query, k ?? 10, isEpisodic);
+      }
       const filtered = include_quarantine ? results : results.filter((r) => !r.engram.tags?.includes('quarantine') && !r.engram.tags?.includes('quarantine:rejected'));
-      return ok(filtered);
+      return notReady ? lexicalOnly(filtered, connectome, 'embedding_not_ready', notReady.message) : ok(filtered);
     },
   );
 
@@ -341,9 +382,17 @@ function registerSemanticTools(server: McpServer, connectome: Connectome): void 
       },
     },
     async ({ query, k, include_quarantine }) => {
-      const results = await connectome.semantic.search(query, k ?? 10);
+      let results: Array<{ engram: { tags?: string[] }; distance: number | null }>;
+      let notReady: Error | null = null;
+      try {
+        results = await connectome.semantic.search(query, k ?? 10);
+      } catch (err) {
+        if (!isEmbeddingNotReady(err)) throw err;
+        notReady = err;
+        results = lexicalHits(connectome, query, k ?? 10, isSemantic);
+      }
       const filtered = include_quarantine ? results : results.filter((r) => !r.engram.tags?.includes('quarantine') && !r.engram.tags?.includes('quarantine:rejected'));
-      return ok(filtered);
+      return notReady ? lexicalOnly(filtered, connectome, 'embedding_not_ready', notReady.message) : ok(filtered);
     },
   );
 
@@ -642,8 +691,17 @@ function registerCompositeTools(server: McpServer, connectome: Connectome): void
       },
     },
     async ({ include_quarantine, ...args }) => {
-      const results = await connectome.retrieve(args as any);
+      const diag = RetrievalEngine.newDiagnostics();
+      const results = await connectome.retrieve(args as any, diag);
       const filtered = include_quarantine ? results : results.filter((e) => !e.engram.tags?.includes('quarantine') && !e.engram.tags?.includes('quarantine:rejected'));
+      if (diag.vectorSearch === 'not_ready' || diag.vectorSearch === 'embed_failed') {
+        return lexicalOnly(
+          filtered,
+          connectome,
+          diag.vectorSearch === 'not_ready' ? 'embedding_not_ready' : 'embed_failed',
+          diag.vectorSearchError,
+        );
+      }
       return ok(filtered);
     },
   );
@@ -1391,7 +1449,7 @@ function registerStatusTools(server: McpServer, connectome: Connectome): void {
   server.registerTool(
     'connectome_status',
     {
-      description: 'Health snapshot: vector index, engram count, embedding model, SQLite WAL size.',
+      description: 'Health snapshot: vector index, engram count, embedding model and warm-up state, SQLite WAL size.',
       inputSchema: {},
     },
     async () =>
@@ -1401,6 +1459,7 @@ function registerStatusTools(server: McpServer, connectome: Connectome): void {
         engram_count: connectome.storage.sqlite.count(),
         embedding_model: connectome.storage.embedding.model,
         embedding_mode: connectome.storage.embeddingMode,
+        embedding_warmup: connectome.storage.embeddingWarmupStatus(),
         pattern_separation_threshold: connectome.storage.patternSeparationThreshold,
         wal: connectome.storage.walStatus(),
       }),

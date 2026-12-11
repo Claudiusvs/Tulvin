@@ -31,6 +31,13 @@ import {
   type EmbeddingAdapterConfig,
 } from './embedding';
 import {
+  WarmupAwareEmbeddingAdapter,
+  embedForRequest,
+  isEmbeddingNotReady,
+  type EmbeddingWarmupState,
+  type WarmupOptions,
+} from './embedding-warmup';
+import {
   UsearchSidecar,
   isAnnEnabled,
   loadAnnSidecar,
@@ -73,6 +80,12 @@ export interface StorageConfig {
    * to swap in a mock implementation.
    */
   embeddingAdapterOverride?: EmbeddingAdapter;
+  /**
+   * Bound (ms) on request-time embeds while the embedding model is not yet
+   * ready (see storage/embedding-warmup.ts). Default
+   * CONNECTOME_EMBED_COLD_WAIT_MS or 2000.
+   */
+  embeddingColdWaitMs?: number;
   /**
    * Optional source registry (plugin API). When set, `writeEngram`
    * validates each engram's declared `metadata.source` against it — a write
@@ -134,7 +147,16 @@ export interface WriteResult {
   similarity?: number;
   /** Whether the Kuzu mirror succeeded (false → SQLite-canonical, Kuzu pending). */
   kuzuSynced: boolean;
+  /**
+   * True when the embedding model was still warming up: the engram was
+   * written without a vector (and without the pattern-separation probe), and
+   * its embedding is computed in the background once the model is ready.
+   */
+  embeddingDeferred?: boolean;
 }
+
+/** Cap on engrams queued for a post-warm-up embedding. */
+const MAX_DEFERRED_EMBEDDINGS = 10_000;
 
 // ─── ANN constants ─────────────────────────────────────────────────────────────
 const ANN_DIMENSIONS = 1024;
@@ -148,7 +170,8 @@ export class Storage implements EngramWriter {
   readonly kuzu: KuzuAdapter;
   /** WAL checkpoint timer; null for in-memory stores or when disabled. */
   readonly walMaintainer: WalMaintainer | null = null;
-  readonly embedding: EmbeddingAdapter;
+  /** Warm-up aware wrapper around the configured adapter (embed/embedBatch unchanged). */
+  readonly embedding: WarmupAwareEmbeddingAdapter;
   readonly embeddingMode: EmbeddingMode;
   readonly patternSeparationThreshold: number;
   readonly sourceRegistry?: SourceRegistry;
@@ -156,6 +179,10 @@ export class Storage implements EngramWriter {
   private kuzuInitialized = false;
   /** Tracks per-session active Working engram count (Cowan 2001 ≤4 chunks). */
   private workingCounts = new Map<string, Set<string>>();
+  /** Engrams written while the model was warming up, embedded once it is ready. */
+  private deferredEmbeddings = new Set<string>();
+  private deferredDrainArmed = false;
+  private closed = false;
 
   // ─── ANN sidecar (derived, flag-gated) ──────────────────────────────────
   /** Read-only mmap sidecar for query routing. */
@@ -182,7 +209,10 @@ export class Storage implements EngramWriter {
         this.sqlite.appendEngramEvent(event);
       };
     }
-    this.embedding = config.embeddingAdapterOverride ?? new OllamaEmbeddingAdapter(config.embedding);
+    this.embedding = new WarmupAwareEmbeddingAdapter(
+      config.embeddingAdapterOverride ?? new OllamaEmbeddingAdapter(config.embedding),
+      { coldWaitMs: config.embeddingColdWaitMs },
+    );
     const envMode = process.env.CONNECTOME_EMBEDDING_MODE as EmbeddingMode | undefined;
     this.embeddingMode = config.embeddingMode ?? envMode ?? 'eager';
     this.patternSeparationThreshold =
@@ -199,6 +229,31 @@ export class Storage implements EngramWriter {
         this.walMaintainer.start();
       }
     }
+  }
+
+  /**
+   * Load the embedding model in the background (fire-and-forget on the boot
+   * path; the returned promise never rejects). Until it is ready, request-time
+   * embeds are bounded and degrade — see storage/embedding-warmup.ts.
+   */
+  startEmbeddingWarmup(opts: WarmupOptions = {}): Promise<EmbeddingWarmupState> {
+    return this.embedding.startWarmup(opts);
+  }
+
+  /** Warm-up state plus the number of writes waiting for a deferred embedding. */
+  embeddingWarmupStatus(): EmbeddingWarmupState & { deferred_embeddings: number } {
+    return { ...this.embedding.state(), deferred_embeddings: this.deferredEmbeddings.size };
+  }
+
+  /**
+   * Lexical (FTS5 BM25) search — the fallback when no query vector is
+   * available. Returns engrams in rank order; empty when FTS is not ready.
+   */
+  lexicalSearch(query: string, k = 10): Engram[] {
+    return this.sqlite
+      .bm25Search(query, k)
+      .map((h) => this.sqlite.get(h.id))
+      .filter((e): e is Engram => e !== null);
   }
 
   /** WAL size + maintenance snapshot (cheap: two stat calls). */
@@ -374,6 +429,7 @@ export class Storage implements EngramWriter {
 
     // ─── Embedding (eager mode + embeddable types; skipEmbedding override) ─
     let embedding: Float32Array | null = null;
+    let embeddingDeferred = false;
     const text = embeddableText(engram);
     if (options.skipEmbedding) {
       embedding = null;
@@ -381,7 +437,14 @@ export class Storage implements EngramWriter {
       // Caller pre-computed the vector (e.g., a batched ingest). Use as-is.
       embedding = options.precomputedEmbedding;
     } else if (this.embeddingMode === 'eager' && this.sqlite.isVectorReady() && text !== null) {
-      embedding = await this.embedding.embed(text!);
+      try {
+        embedding = await embedForRequest(this.embedding, text!);
+      } catch (err) {
+        // Model still warming up: write now, embed once it is ready, rather
+        // than hold the caller for the length of the model load.
+        if (!isEmbeddingNotReady(err)) throw err;
+        embeddingDeferred = true;
+      }
     }
 
     // ─── Pattern-separation probe ──────────────────────────────────────
@@ -438,13 +501,44 @@ export class Storage implements EngramWriter {
       console.warn(`[connectome/storage] Kuzu mirror failed for ${engram.id}: ${(err as Error).message}`);
     }
 
+    if (embeddingDeferred) this.deferEmbedding(engram.id);
+
     return {
       id: engram.id,
       patternSeparated,
       linkedToId,
       similarity,
       kuzuSynced,
+      ...(embeddingDeferred ? { embeddingDeferred: true } : {}),
     };
+  }
+
+  private deferEmbedding(id: string): void {
+    if (this.deferredEmbeddings.size >= MAX_DEFERRED_EMBEDDINGS) {
+      console.warn(`[connectome/storage] deferred-embedding queue full; ${id} left for connectome_batch_embed_recent`);
+      return;
+    }
+    this.deferredEmbeddings.add(id);
+    if (this.deferredDrainArmed) return;
+    this.deferredDrainArmed = true;
+    this.embedding.onReady(() => { void this.drainDeferredEmbeddings(); });
+  }
+
+  /** Embed the engrams written during warm-up, one at a time, yielding between them. */
+  private async drainDeferredEmbeddings(): Promise<void> {
+    while (this.deferredEmbeddings.size > 0 && !this.closed) {
+      const id = this.deferredEmbeddings.values().next().value as string;
+      this.deferredEmbeddings.delete(id);
+      try {
+        const engram = this.sqlite.get(id);
+        if (engram) await this.ensureEmbedding(engram);
+      } catch (err) {
+        console.warn(`[connectome/storage] deferred embedding failed for ${id}: ${(err as Error).message}`);
+      }
+      await new Promise<void>((r) => setImmediate(r));
+    }
+    // Ids added while draining were picked up by the loop above.
+    this.deferredDrainArmed = false;
   }
 
   private enforceWorkingCapacity(engram: Engram): void {
@@ -544,7 +638,9 @@ export class Storage implements EngramWriter {
     if (!this.sqlite.isVectorReady()) {
       throw new Error('knnEngrams: vector index not loaded');
     }
-    const queryVec = typeof query === 'string' ? await this.embedding.embed(query) : query;
+    // A string query is a live request: bounded while the model warms up
+    // (throws EmbeddingNotReadyError so the caller can fall back to lexical).
+    const queryVec = typeof query === 'string' ? await embedForRequest(this.embedding, query) : query;
 
     // ── ANN fast path ──────────────────────────────────────────────────
     if (this.annSidecar && isAnnEnabled()) {
@@ -584,6 +680,7 @@ export class Storage implements EngramWriter {
   // ─── Lifecycle ─────────────────────────────────────────────────────────
 
   async close(): Promise<void> {
+    this.closed = true;
     this.walMaintainer?.stop();
     await this.kuzu.close();
     this.sqlite.close();
