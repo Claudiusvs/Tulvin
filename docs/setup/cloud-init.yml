@@ -13,7 +13,7 @@
 #   6. Writes the token to /root/.tulvin-token (readable with: sudo cat /root/.tulvin-token)
 #
 # After the VPS boots (~5 minutes for Docker + model pull):
-#   - SSH in and run: cd ~/tulvin && bun run doctor
+#   - SSH in and run: cd /root/tulvin && docker compose exec connectome bun scripts/doctor.ts
 #   - Read the token: sudo cat /root/.tulvin-token
 #
 # IMPORTANT: The server binds to 127.0.0.1 by default.
@@ -78,16 +78,16 @@ runcmd:
   - systemctl daemon-reload
   - systemctl enable tulvin
 
-  # Write the token and next steps to the system journal
+  # Write next steps to the system journal. Never the token itself: the journal
+  # is readable by more accounts than root, and logs get shipped elsewhere.
   - |
     echo "===== Tulvin setup complete =====" | logger -t tulvin
-    echo "Token: $(cat /root/.tulvin-token)" | logger -t tulvin
-    echo "Run: cd ~/tulvin && bun run doctor" | logger -t tulvin
-    echo "Token file: /root/.tulvin-token" | logger -t tulvin
+    echo "Run: cd /root/tulvin && docker compose exec connectome bun scripts/doctor.ts" | logger -t tulvin
+    echo "Token file (root only): /root/.tulvin-token" | logger -t tulvin
 
 final_message: |
   Tulvin is starting. Allow ~5 minutes for Docker images and AI models to download.
   SSH in and run:
-    sudo journalctl -u tulvin -f
-    cd ~/tulvin && bun run doctor
+    sudo journalctl -t tulvin
+    cd /root/tulvin && sudo docker compose exec connectome bun scripts/doctor.ts
     sudo cat /root/.tulvin-token

@@ -42,14 +42,18 @@ Before touching a file, ask the user:
 
 **D3 — Which surfaces do you want to connect?**
 - Claude Code (always recommended first; it is the only surface that works over a local tailnet)
-- Claude apps (claude.ai on web / iPhone / Android) — requires a public HTTPS URL
-- ChatGPT — requires public HTTPS + DCR
-- Gemini — requires public HTTPS + DCR
+- Claude apps (web / desktop / mobile) — requires a public HTTPS URL
+- ChatGPT — requires a public HTTPS URL; clients that register themselves need DCR (`CONNECTOME_OAUTH_DCR=on`)
+- Gemini — requires a public HTTPS URL; may need DCR
+
+Where each app keeps its "add a custom connector" setting changes between app versions. This
+runbook does not name those settings paths: check the vendor's current help page.
 - Other / later
 
-**D4 — Should the setup page (`/setup`) be accessible from outside this machine?**
-- Default: No (served on `127.0.0.1`).
-- If you are on a VPS, exposing it is convenient but requires a "yes" from you.
+**D4 — Should the server be reachable from outside this machine?**
+- Default: No (the token-protected listener binds to `127.0.0.1`).
+- The setup page (`/setup`, off by default) is served only on that private listener, never on the
+  public OAuth listener. Exposing the private listener beyond this machine requires a "yes" from you.
 
 ---
 
@@ -72,7 +76,7 @@ docker --version
 
 # Check 4 (Claude Code surface): claude --version
 claude --version
-# Expected: Claude Code 1.x or newer
+# Expected: a version string ending in "(Claude Code)"; `claude mcp add --help` must list --transport and --header
 ```
 
 ---
@@ -168,7 +172,8 @@ sleep 3
 curl -s -o /dev/null -w "%{http_code}" \
      -H "Authorization: Bearer $(grep CONNECTOME_MCP_TOKEN .env | cut -d= -f2)" \
      http://127.0.0.1:8766/mcp
-# Expected: 200 or 405   (any 4xx/5xx that is not 401 means auth config is wrong)
+# Expected: anything except 401 and 000 (a bare GET is not a valid MCP request, so 4xx is normal;
+# 401 means the token is wrong, 000 means the server is not listening)
 ```
 
 ---
@@ -194,7 +199,7 @@ TOKEN=$(grep CONNECTOME_MCP_TOKEN .env | cut -d= -f2)
 curl -s -o /dev/null -w "%{http_code}" \
      -H "Authorization: Bearer ${TOKEN}" \
      http://127.0.0.1:8766/mcp
-# Expected: 200 or 405
+# Expected: anything except 401 and 000 (see Step 5)
 ```
 
 ---
@@ -254,11 +259,11 @@ grep -c 'session-start' ~/.claude/settings.json
 # Add the Connectome MCP server to Claude Code:
 TOKEN=$(grep CONNECTOME_MCP_TOKEN .env | cut -d= -f2)
 
-claude mcp add connectome \
-  --transport http \
-  --url "http://127.0.0.1:8766/mcp" \
+claude mcp add --transport http connectome http://127.0.0.1:8766/mcp \
   --header "Authorization: Bearer ${TOKEN}"
 ```
+
+(Syntax per `claude mcp add --help`: options, then `<name> <url>`. Do not echo `$TOKEN`.)
 
 **Check:**
 ```bash
@@ -268,16 +273,21 @@ claude mcp list | grep connectome
 
 ---
 
-## Step 9 — Install the Claude Code plugin
+## Step 9 — Install the Claude Code plugin (only if this checkout ships one)
+
+The plugin is a separate deliverable. Run this step only if the checkout contains
+`.claude-plugin/marketplace.json`; otherwise skip it (the MCP connector from Step 8 is enough).
 
 ```bash
-claude plugin install ./packages/connectome/plugin
+test -f .claude-plugin/marketplace.json && echo present || echo "absent — skip Step 9"
+claude plugin marketplace add ./
+claude plugin install tulvin@tulvin
 ```
 
 **Check:**
 ```bash
 claude plugin list | grep tulvin
-# Expected: tulvin-connectome  ...  installed
+# Expected: a line naming the tulvin plugin
 ```
 
 ---
@@ -308,15 +318,25 @@ Restart and run doctor again:
 bun run doctor
 ```
 
-### Open the setup page
+### Open the setup page (optional, off by default)
+
+Add to `.env` and restart:
+
+```
+CONNECTOME_SETUP_PAGE=on
+```
 
 ```bash
 open http://127.0.0.1:8766/setup
 # (or visit the URL in a browser)
 ```
 
-The setup page shows per-surface cards with copy buttons and QR codes. Follow the on-screen
-instructions for each surface.
+The page first asks for the server token (`CONNECTOME_MCP_TOKEN`); the user pastes it into the
+form themselves — the agent must not. It then shows per-surface cards with copy buttons, a QR code
+for the public connector URL, and live `doctor` status. The page never displays the token.
+
+In-chat guidance over MCP (the `setup_status` tool and `setup` prompt) is also off by default:
+`CONNECTOME_SETUP_TOOLS=on`. On the public listener it needs the `identity:read` scope.
 
 ### Enrol a passkey
 
@@ -338,12 +358,14 @@ The VPS will:
 2. Clone the Tulvin repository.
 3. Generate a secure bearer token.
 4. Start the server with `docker compose up -d`.
-5. Print the bearer token to the system journal (`journalctl -u tulvin`).
+5. Store the bearer token in `/root/.tulvin-token` (mode 600). It is not written to the journal
+   or the console.
 
-After the VPS boots (allow ~5 minutes), SSH in and run:
+After the VPS boots (allow ~5 minutes), SSH in and run doctor inside the container (the host has
+no Bun):
 
 ```bash
-bun run doctor
+cd /root/tulvin && docker compose exec connectome bun scripts/doctor.ts
 ```
 
 ---
@@ -363,14 +385,12 @@ Every step is safe to re-run:
 
 ## Supported agent environments
 
-| Agent | Shell access | Tested |
+| Agent | Shell access | Status |
 |---|---|---|
-| Claude Code (claude CLI) | Yes | Yes |
-| Codex CLI (`codex` command) | Yes | Partial — no `claude mcp add`; use `codex mcp add` or manual JSON |
-| Gemini CLI (`gemini` command, Antigravity) | Yes | Partial — `gemini mcp add` syntax differs; check `gemini mcp --help` |
+| Claude Code (claude CLI) | Yes | Primary target; the end-to-end run on a fresh machine is still pending |
+| Codex CLI (`codex` command) | Yes | Not tested — replace `claude mcp add` with Codex's own command (`codex mcp --help`) |
+| Gemini CLI (`gemini` command) | Yes | Not tested end to end — see below |
 
-For Codex CLI, replace `claude mcp add` with the equivalent Codex command and check
-`~/.codex/settings.json` for the resulting entry.
-
-For Gemini CLI (Antigravity, the successor to the discontinued Gemini CLI for AI Pro/Ultra),
-check the current `gemini mcp --help` output — the flag names may differ from Claude Code.
+For the Gemini CLI, `gemini mcp add --help` (checked on version 0.38.2) takes the same shape as
+Claude Code: `gemini mcp add --transport http connectome <url> --header "Authorization: Bearer …"`.
+Other versions may differ; check the help output first.

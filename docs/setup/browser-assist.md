@@ -12,8 +12,9 @@ click and doing sign-in yourself.
 ## Prerequisites
 
 - Tulvin running and reachable at its public HTTPS URL (`CONNECTOME_PUBLIC_URL` set in .env).
-- Claude Code with the Claude in Chrome plugin installed (see `claude plugin list | grep chrome`).
-  Install: `claude plugin install chrome` (or the equivalent for your agent).
+- A coding agent that can drive a browser with your approval of each step (for Claude Code: the
+  Claude in Chrome extension, or computer use). How to install it changes between releases — check
+  the vendor's current documentation.
 - You are signed in to each service in the browser the agent will drive.
 - **You must approve every click the agent makes.** The agent will pause before each step and
   show you what it is about to click.
@@ -34,81 +35,70 @@ Before driving the browser, the agent must tell the user:
 
 ---
 
-## Claude apps (claude.ai)
+## Vendor settings paths are not pinned here
 
-> **Verified path as of 2026-12-11.** The settings path below was confirmed against
-> claude.ai. Paths may change — if the step fails, check the current settings UI.
+None of the settings paths below is verified against a cited vendor document. Connector settings
+move between app versions and account types, so the agent must **find the current path on the
+vendor's own help page first** (search the vendor's help centre for "custom connector" or
+"remote MCP server"), show the user that page, and only then navigate. If the page and the UI
+disagree, stop and ask the user.
+
+## Claude apps (claude.ai)
 
 Steps the agent should follow:
 
-1. Navigate to `https://claude.ai/settings/integrations` (or the equivalent path for the
-   claude.ai web app — check Settings → Integrations in the left nav).
-2. Wait for the page to load. If not signed in, **stop and ask the user to sign in**.
-3. Click "Add integration" or "Connect a new MCP server" (button text varies).
-4. In the "Server URL" field, paste the connector URL: `${CONNECTOME_PUBLIC_URL}/mcp`
+1. Open the vendor's current help page for adding a custom connector and find the settings path.
+2. Navigate there. If not signed in, **stop and ask the user to sign in**.
+3. Find the control for adding a custom connector (its label varies).
+4. In the URL field, paste the connector URL: `${CONNECTOME_PUBLIC_URL}/mcp`
 5. Show the user the filled-in form and ask "Does this look correct? Shall I click Add?"
 6. Wait for the user's confirmation before clicking.
-7. The integration may start an OAuth flow. **Pause** — the user must click "Allow" or
-   complete passkey authentication themselves.
+7. The connector may start an OAuth flow. **Pause** — the user must approve it and complete
+   passkey authentication themselves.
 8. After the user confirms the flow is complete, take a screenshot and report the result.
 
-**Expected result:** The connector appears in the integrations list with a green "Connected"
-badge.
+**Expected result:** the connector appears in the app's connector list as connected.
 
 ---
 
 ## ChatGPT (chatgpt.com)
 
-> **Verified path as of 2026-12-11** against chatgpt.com Settings → Plugins.
-> ChatGPT's connector UI has changed several times — verify the current path before running.
+1. Open OpenAI's current help page for adding a custom connector (MCP server) and find the
+   settings path; availability depends on plan and workspace settings.
+2. Navigate there. If not signed in, **stop and ask the user to sign in**.
+3. Paste the connector URL: `${CONNECTOME_PUBLIC_URL}/mcp`
+4. Show the user the form and ask for confirmation before clicking the add/create button.
+5. If an OAuth window opens, **stop — the user must approve the grant.**
+6. Report the result.
 
-Steps:
-
-1. Navigate to `https://chatgpt.com/#settings/Plugins` (or Settings → Plugins).
-2. If not signed in, **stop and ask the user to sign in**.
-3. Click "Add plugin" or the equivalent button.
-4. Paste the connector URL: `${CONNECTOME_PUBLIC_URL}/mcp`
-5. ChatGPT will fetch the server's metadata via CIMD (`/.well-known/oauth-authorization-server`).
-   Wait for it to complete (up to 10 s).
-6. Show the user the form and ask for confirmation before clicking "Install" or "Add".
-7. ChatGPT may open a pop-up for OAuth. **Stop — the user must approve the OAuth grant.**
-8. Report the result.
-
-**Note:** DCR must be enabled on the server (`CONNECTOME_OAUTH_DCR=on`) for ChatGPT to
-auto-register as a client. If the server returns an error at this step, ask the user to enable it.
+**Note:** clients that register themselves need dynamic client registration on the server
+(`CONNECTOME_OAUTH_DCR=on`). If the server rejects the registration, ask the user to enable it.
 
 ---
 
-## Gemini (gemini.google.com)
+## Gemini
 
-> **Status: partially verified as of 2026-12-11.** Gemini's connector UI for custom MCP
-> servers (outside the official directory) is not yet publicly documented. The steps below
-> are based on the Antigravity CLI docs and the Gemini settings page structure observed in
-> December 2026 — **treat them as a best-effort guide, not a guaranteed path.**
-
-Steps:
-
-1. Navigate to `https://gemini.google.com/app` and open Settings.
-2. Look for "Extensions" or "Integrations" (varies by account type and region).
-3. If a "Custom MCP server" or "Add connector" option is present:
-   - Paste the connector URL: `${CONNECTOME_PUBLIC_URL}/mcp`
-   - Show the user the form and ask for confirmation.
-   - Pause for any OAuth flow.
-4. If no such option is visible, the browser path is not currently available.
-   Use the Antigravity CLI instead: `gemini mcp add --url "${CONNECTOME_PUBLIC_URL}/mcp"`
+1. Open Google's current help page for connecting a remote MCP server and find the path.
+2. If the web app offers a custom-connector option for the user's account, follow the same
+   pattern: paste `${CONNECTOME_PUBLIC_URL}/mcp`, show the form, wait for confirmation, pause for
+   any OAuth flow.
+3. If it does not, use the Gemini command-line tool instead. Its `gemini mcp add --help`
+   (checked on version 0.38.2) takes:
+   `gemini mcp add --transport http connectome "${CONNECTOME_PUBLIC_URL}/mcp"`.
+   Check the help output of the installed version first.
 
 ---
 
 ## Verifying the connection
 
-After adding the connector on any surface, test it with the `setup_status` tool:
-start a conversation with the AI assistant and type:
+After adding the connector on any surface, test it with the `setup_status` tool (enabled on the
+server with `CONNECTOME_SETUP_TOOLS=on`; off by default): start a conversation and type:
 
 ```
 Check my Tulvin setup status.
 ```
 
-The assistant should call `setup_status` and return a "✓ Setup complete" message.
+The assistant should call `setup_status` and report what is configured and what is missing.
 
 ---
 

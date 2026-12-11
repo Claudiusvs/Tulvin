@@ -223,9 +223,7 @@ if ! command -v claude &>/dev/null; then
   warn "claude CLI not found — skipping Claude Code setup."
   echo "  Install Claude Code and run:"
   TOKEN_VAL=$(grep CONNECTOME_MCP_TOKEN .env | cut -d= -f2)
-  echo "    claude mcp add connectome \\"
-  echo "      --transport http \\"
-  echo "      --url http://127.0.0.1:8766/mcp \\"
+  echo "    claude mcp add --transport http connectome http://127.0.0.1:8766/mcp \\"
   echo "      --header \"Authorization: Bearer <your-token>\""
 else
   if claude mcp list 2>/dev/null | grep -q connectome; then
@@ -233,14 +231,10 @@ else
   else
     TOKEN_VAL=$(grep CONNECTOME_MCP_TOKEN .env | cut -d= -f2)
     echo "  About to run:"
-    echo "    claude mcp add connectome \\"
-    echo "      --transport http \\"
-    echo "      --url http://127.0.0.1:8766/mcp \\"
+    echo "    claude mcp add --transport http connectome http://127.0.0.1:8766/mcp \\"
     echo "      --header \"Authorization: Bearer <token-from-.env>\""
     if confirm "Add the MCP connector to Claude Code?"; then
-      claude mcp add connectome \
-        --transport http \
-        --url "http://127.0.0.1:8766/mcp" \
+      claude mcp add --transport http connectome "http://127.0.0.1:8766/mcp" \
         --header "Authorization: Bearer ${TOKEN_VAL}"
       info "MCP connector added."
     fi
@@ -253,13 +247,16 @@ step "Step 10: Claude Code plugin"
 
 if ! command -v claude &>/dev/null; then
   warn "claude CLI not found — skipping plugin install."
+elif [ ! -f .claude-plugin/marketplace.json ]; then
+  info "This checkout ships no Claude Code plugin (.claude-plugin/marketplace.json) — skipping."
 else
   if claude plugin list 2>/dev/null | grep -qE 'tulvin|connectome'; then
     info "Plugin already installed."
   else
-    echo "  About to run: claude plugin install ./packages/connectome/plugin"
+    echo "  About to run: claude plugin marketplace add ./ && claude plugin install tulvin@tulvin"
     if confirm "Install the Tulvin Claude Code plugin?"; then
-      run "claude plugin install ./packages/connectome/plugin"
+      run "claude plugin marketplace add ./"
+      run "claude plugin install tulvin@tulvin"
       info "Plugin installed."
     fi
   fi
@@ -274,6 +271,6 @@ echo ""
 echo -e "${GREEN}${BOLD}Setup complete.${RESET}"
 echo ""
 echo "  Read the token: grep CONNECTOME_MCP_TOKEN .env | cut -d= -f2"
-echo "  Open the setup page: http://127.0.0.1:8766/setup"
+echo "  Setup page (set CONNECTOME_SETUP_PAGE=on in .env first): http://127.0.0.1:8766/setup"
 echo "  Docs: INSTALL.md"
 echo ""
