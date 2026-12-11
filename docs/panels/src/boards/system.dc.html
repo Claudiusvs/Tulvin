@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
 <style>
 body{margin:0;background:#0d1117}
-:root{--ink:#e6edf3;--body:#a9c4cf;--muted:#8fa9b5;--faint:#6b8794;--cyan:#55d5ec;--ice:#99ebff;--line:rgba(85,213,236,.42);--rule:rgba(143,169,181,.35);--grid:rgba(143,169,181,.16);--card:rgba(85,213,236,.05);--dead:#6f8591;--glow:0 0 24px rgba(153,235,255,.35)}
+:root{--bg-dot:#0d1117;--ink:#e6edf3;--body:#a9c4cf;--muted:#8fa9b5;--faint:#6b8794;--cyan:#55d5ec;--ice:#99ebff;--line:rgba(85,213,236,.42);--rule:rgba(143,169,181,.35);--grid:rgba(143,169,181,.16);--card:rgba(85,213,236,.05);--dead:#6f8591;--glow:0 0 24px rgba(153,235,255,.35)}
 </style>
 </helmet>
 <div style="position: relative; width: 1012px; height: 452px; font-family: 'IBM Plex Mono', monospace; color: var(--ink); background-image: radial-gradient(var(--grid) 1px, transparent 1.3px); background-size: 16px 16px; background-position: 8px 8px">
@@ -19,13 +19,13 @@ body{margin:0;background:#0d1117}
 <div style="position: absolute; left: 986px; top: 10px; font-size: 16px; color: var(--faint)">+</div>
 <div style="position: absolute; left: 16px; top: 420px; font-size: 16px; color: var(--faint)">+</div>
 <div style="position: absolute; left: 986px; top: 420px; font-size: 16px; color: var(--faint)">+</div>
-<div style="position: absolute; left: 40px; top: 16px; font-size: 12px; letter-spacing: 0.18em; color: var(--muted)">FIG 02</div>
-<div style="position: absolute; left: 672px; top: 16px; width: 300px; text-align: right; font-size: 12px; letter-spacing: 0.18em; color: var(--muted)">HOW IT FITS TOGETHER</div>
+<div style="position: absolute; left: 40px; top: 16px; white-space: nowrap; font-size: 12px; letter-spacing: 0.18em; color: var(--muted)"><span style="margin-right: -0.18em">FIG 02</span></div>
+<div style="position: absolute; left: 672px; top: 16px; width: 300px; text-align: right; font-size: 12px; letter-spacing: 0.18em; color: var(--muted)"><span style="margin-right: -0.18em">HOW IT FITS TOGETHER</span></div>
 <div style="position: absolute; left: 40px; top: 52px; width: 932px; text-align: center; font-family: 'Newsreader', Georgia, serif; font-size: 32px; line-height: 1.15">One memory, <em style="color: var(--ice); text-shadow: var(--glow)">every surface.</em></div>
 
-<div style="position: absolute; left: 64px; top: 124px; width: 240px; text-align: center; font-size: 11px; letter-spacing: 0.16em; color: var(--muted)">WHERE YOU WORK</div>
-<div style="position: absolute; left: 404px; top: 124px; width: 204px; text-align: center; font-size: 11px; letter-spacing: 0.16em; color: var(--cyan)">YOUR SERVER</div>
-<div style="position: absolute; left: 708px; top: 124px; width: 240px; text-align: center; font-size: 11px; letter-spacing: 0.16em; color: var(--muted)">ADD-ONS · OFF BY DEFAULT</div>
+<div style="position: absolute; left: 64px; top: 124px; width: 240px; text-align: center; font-size: 11px; letter-spacing: 0.16em; color: var(--muted)"><span style="margin-right: -0.16em">WHERE YOU WORK</span></div>
+<div style="position: absolute; left: 404px; top: 124px; width: 204px; text-align: center; font-size: 11px; letter-spacing: 0.16em; color: var(--cyan)"><span style="margin-right: -0.16em">YOUR SERVER</span></div>
+<div style="position: absolute; left: 708px; top: 124px; width: 240px; text-align: center; font-size: 11px; letter-spacing: 0.16em; color: var(--muted)"><span style="margin-right: -0.16em">ADD-ONS · OFF BY DEFAULT</span></div>
 
 <div style="position: absolute; left: 304px; top: 181px; width: 100px; height: 2px; background: var(--cyan)"></div>
 <div style="position: absolute; left: 304px; top: 269px; width: 100px; height: 2px; background: var(--cyan)"></div>
@@ -53,6 +53,20 @@ body{margin:0;background:#0d1117}
 <div style="position: absolute; left: 708px; top: 278px; width: 240px; height: 48px; box-sizing: border-box; padding: 0 18px; display: flex; align-items: center; gap: 10px; border: 1px dashed var(--rule); border-radius: 8px"><span style="font-family: 'Newsreader', Georgia, serif; font-size: 16px">Code graph</span><span style="font-size: 10.5px; color: var(--faint)">repositories</span></div>
 <div style="position: absolute; left: 708px; top: 342px; width: 240px; height: 48px; box-sizing: border-box; padding: 0 18px; display: flex; align-items: center; gap: 10px; border: 1px dashed var(--rule); border-radius: 8px"><span style="font-family: 'Newsreader', Georgia, serif; font-size: 16px">Gateway</span><span style="font-size: 10.5px; color: var(--faint)">notes · jobs · proxy</span></div>
 
+<div style="position: absolute; left: 300px; top: 178px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--cyan)"></div>
+<div style="position: absolute; left: 400px; top: 178px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--cyan)"></div>
+<div style="position: absolute; left: 300px; top: 266px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--cyan)"></div>
+<div style="position: absolute; left: 400px; top: 266px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--cyan)"></div>
+<div style="position: absolute; left: 300px; top: 354px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot, #0d1117); border: 1.5px solid var(--dead)"></div>
+<div style="position: absolute; left: 400px; top: 354px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot, #0d1117); border: 1.5px solid var(--dead)"></div>
+<div style="position: absolute; left: 604px; top: 170px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot, #0d1117); border: 1.5px solid var(--dead)"></div>
+<div style="position: absolute; left: 704px; top: 170px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot, #0d1117); border: 1.5px solid var(--dead)"></div>
+<div style="position: absolute; left: 604px; top: 234px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot, #0d1117); border: 1.5px solid var(--dead)"></div>
+<div style="position: absolute; left: 704px; top: 234px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot, #0d1117); border: 1.5px solid var(--dead)"></div>
+<div style="position: absolute; left: 604px; top: 298px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot, #0d1117); border: 1.5px solid var(--dead)"></div>
+<div style="position: absolute; left: 704px; top: 298px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot, #0d1117); border: 1.5px solid var(--dead)"></div>
+<div style="position: absolute; left: 604px; top: 362px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot, #0d1117); border: 1.5px solid var(--dead)"></div>
+<div style="position: absolute; left: 704px; top: 362px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot, #0d1117); border: 1.5px solid var(--dead)"></div>
 <div style="position: absolute; left: 64px; top: 416px; width: 884px; display: flex; justify-content: center; gap: 36px; font-size: 11px; color: var(--muted)">
 <span style="display: flex; align-items: center; gap: 8px"><span style="display: inline-block; width: 28px; height: 2px; background: var(--cyan)"></span>live today</span>
 <span style="display: flex; align-items: center; gap: 8px"><span style="display: inline-block; width: 28px; border-top: 2px dashed var(--dead)"></span>planned, or optional</span>

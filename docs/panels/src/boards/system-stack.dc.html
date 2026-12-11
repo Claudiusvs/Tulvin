@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FIG 02 · Stack</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#0d1117}
+:root{--bg-dot:#0d1117;--ink:#e6edf3;--body:#a9c4cf;--muted:#8fa9b5;--faint:#6b8794;--cyan:#55d5ec;--ice:#99ebff;--line:rgba(85,213,236,.42);--rule:rgba(143,169,181,.35);--grid:rgba(143,169,181,.16);--card:rgba(85,213,236,.05);--dead:#6f8591;--glow:0 0 24px rgba(153,235,255,.35)}
+</style>
+</helmet>
+<div style="position: relative; width: 1012px; height: 560px; font-family: 'IBM Plex Mono', monospace; color: var(--ink); background-image: radial-gradient(var(--grid) 1px, transparent 1.3px); background-size: 16px 16px; background-position: 8px 8px">
+<div style="position: absolute; left: 16px; top: 10px; font-size: 16px; color: var(--faint)">+</div>
+<div style="position: absolute; left: 986px; top: 10px; font-size: 16px; color: var(--faint)">+</div>
+<div style="position: absolute; left: 16px; top: 528px; font-size: 16px; color: var(--faint)">+</div>
+<div style="position: absolute; left: 986px; top: 528px; font-size: 16px; color: var(--faint)">+</div>
+<div style="position: absolute; left: 40px; top: 16px; white-space: nowrap; font-size: 12px; letter-spacing: 0.18em; color: var(--muted)"><span style="margin-right: -0.18em">FIG 02</span></div>
+<div style="position: absolute; left: 672px; top: 16px; width: 300px; text-align: right; font-size: 12px; letter-spacing: 0.18em; color: var(--muted)"><span style="margin-right: -0.18em">HOW IT FITS TOGETHER</span></div>
+<div style="position: absolute; left: 40px; top: 52px; width: 932px; text-align: center; font-family: 'Newsreader', Georgia, serif; font-size: 32px; line-height: 1.15">One memory, <em style="color: var(--ice); text-shadow: var(--glow)">every surface.</em></div>
+<div style="position: absolute; left: 84px; top: 118px; width: 844px; text-align: center; font-size: 11px; letter-spacing: 0.16em; color: var(--muted)"><span style="margin-right: -0.16em">WHERE YOU WORK</span></div>
+<div style="position: absolute; left: 84px; top: 142px; width: 260px; height: 64px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid var(--line); background: var(--card); border-radius: 10px"><div style="font-family: 'Newsreader', Georgia, serif; font-size: 18px; line-height: 22px">Claude Code</div><div style="font-size: 11px; line-height: 18px; color: var(--muted)">hooks · agents · skills</div></div>
+<div style="position: absolute; left: 213px; top: 206px; width: 2px; height: 44px; background: var(--cyan)"></div>
+<div style="position: absolute; left: 210px; top: 202px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--cyan)"></div>
+<div style="position: absolute; left: 210px; top: 246px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--cyan)"></div>
+<div style="position: absolute; left: 376px; top: 142px; width: 260px; height: 64px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid var(--line); background: var(--card); border-radius: 10px"><div style="font-family: 'Newsreader', Georgia, serif; font-size: 18px; line-height: 22px">Claude apps</div><div style="font-size: 11px; line-height: 18px; color: var(--muted)">desktop · iOS · web</div></div>
+<div style="position: absolute; left: 505px; top: 206px; width: 2px; height: 44px; background: var(--cyan)"></div>
+<div style="position: absolute; left: 502px; top: 202px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--cyan)"></div>
+<div style="position: absolute; left: 502px; top: 246px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--cyan)"></div>
+<div style="position: absolute; left: 668px; top: 142px; width: 260px; height: 64px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px dashed var(--rule); border-radius: 10px"><div style="font-family: 'Newsreader', Georgia, serif; font-size: 18px; line-height: 22px; color: var(--body)">ChatGPT · Gemini</div><div style="font-size: 11px; line-height: 18px; color: var(--muted)">any MCP client · planned</div></div>
+<div style="position: absolute; left: 797px; top: 206px; width: 0; height: 44px; border-left: 2px dashed var(--dead)"></div>
+<div style="position: absolute; left: 794px; top: 202px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot); border: 1.5px solid var(--dead)"></div>
+<div style="position: absolute; left: 794px; top: 246px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot); border: 1.5px solid var(--dead)"></div>
+<div style="position: absolute; left: 84px; top: 250px; width: 844px; height: 128px; box-sizing: border-box; border: 1.5px solid var(--cyan); border-radius: 14px; background: var(--card)"></div>
+<div style="position: absolute; left: 506px; top: 290px; width: 1px; height: 64px; background: var(--rule)"></div>
+<div style="position: absolute; left: 84px; top: 262px; width: 844px; text-align: center; font-size: 11px; letter-spacing: 0.16em; color: var(--cyan)"><span style="margin-right: -0.16em">YOUR SERVER</span></div>
+<div style="position: absolute; left: 84px; top: 292px; width: 422px; text-align: center"><div style="font-family: 'Newsreader', Georgia, serif; font-size: 26px; line-height: 30px">Connectome</div><div style="font-size: 11.5px; line-height: 20px; color: var(--muted)">the memory engine · over MCP</div></div>
+<div style="position: absolute; left: 506px; top: 292px; width: 422px; text-align: center"><div style="font-family: 'Newsreader', Georgia, serif; font-size: 26px; line-height: 30px">Soma</div><div style="font-size: 11.5px; line-height: 20px; color: var(--muted)">your identity · in Markdown</div></div>
+<div style="position: absolute; left: 84px; top: 384px; width: 844px; text-align: center; font-size: 11px; color: var(--faint)">SQLite · Kùzu · Ollama — all on your machine</div>
+<div style="position: absolute; left: 181px; top: 404px; width: 0; height: 36px; border-left: 2px dashed var(--dead)"></div>
+<div style="position: absolute; left: 178px; top: 400px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot); border: 1.5px solid var(--dead)"></div>
+<div style="position: absolute; left: 178px; top: 436px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot); border: 1.5px solid var(--dead)"></div>
+<div style="position: absolute; left: 84px; top: 440px; width: 196px; height: 52px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px dashed var(--rule); border-radius: 8px"><div style="font-family: 'Newsreader', Georgia, serif; font-size: 16px; line-height: 20px">Cortex</div><div style="font-size: 10.5px; line-height: 16px; color: var(--faint)">Zotero papers</div></div>
+<div style="position: absolute; left: 397px; top: 404px; width: 0; height: 36px; border-left: 2px dashed var(--dead)"></div>
+<div style="position: absolute; left: 394px; top: 400px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot); border: 1.5px solid var(--dead)"></div>
+<div style="position: absolute; left: 394px; top: 436px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot); border: 1.5px solid var(--dead)"></div>
+<div style="position: absolute; left: 300px; top: 440px; width: 196px; height: 52px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px dashed var(--rule); border-radius: 8px"><div style="font-family: 'Newsreader', Georgia, serif; font-size: 16px; line-height: 20px">Myelin</div><div style="font-size: 10.5px; line-height: 16px; color: var(--faint)">Anki review</div></div>
+<div style="position: absolute; left: 613px; top: 404px; width: 0; height: 36px; border-left: 2px dashed var(--dead)"></div>
+<div style="position: absolute; left: 610px; top: 400px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot); border: 1.5px solid var(--dead)"></div>
+<div style="position: absolute; left: 610px; top: 436px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot); border: 1.5px solid var(--dead)"></div>
+<div style="position: absolute; left: 516px; top: 440px; width: 196px; height: 52px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px dashed var(--rule); border-radius: 8px"><div style="font-family: 'Newsreader', Georgia, serif; font-size: 16px; line-height: 20px">Code graph</div><div style="font-size: 10.5px; line-height: 16px; color: var(--faint)">repositories</div></div>
+<div style="position: absolute; left: 829px; top: 404px; width: 0; height: 36px; border-left: 2px dashed var(--dead)"></div>
+<div style="position: absolute; left: 826px; top: 400px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot); border: 1.5px solid var(--dead)"></div>
+<div style="position: absolute; left: 826px; top: 436px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: var(--bg-dot); border: 1.5px solid var(--dead)"></div>
+<div style="position: absolute; left: 732px; top: 440px; width: 196px; height: 52px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px dashed var(--rule); border-radius: 8px"><div style="font-family: 'Newsreader', Georgia, serif; font-size: 16px; line-height: 20px">Gateway</div><div style="font-size: 10.5px; line-height: 16px; color: var(--faint)">notes · jobs · proxy</div></div>
+<div style="position: absolute; left: 84px; top: 500px; width: 844px; text-align: center; font-size: 11px; letter-spacing: 0.16em; color: var(--muted)"><span style="margin-right: -0.16em">ADD-ONS · OFF BY DEFAULT</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1012,"height":560}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

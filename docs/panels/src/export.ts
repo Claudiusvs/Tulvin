@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../../..');
 const boardsDir = join(here, 'boards');
-const LIGHT = `:root{--ink:#1f2328;--body:#3f515b;--muted:#5a6d77;--faint:#6e8591;--cyan:#0b88a6;--ice:#0a6f88;
+const LIGHT = `:root{--bg-dot:#ffffff;--ink:#1f2328;--body:#3f515b;--muted:#5a6d77;--faint:#6e8591;--cyan:#0b88a6;--ice:#0a6f88;
   --line:rgba(11,136,166,.45);--rule:rgba(90,109,119,.34);--grid:rgba(90,109,119,.2);--card:rgba(11,136,166,.04);
   --dead:#8b9ba3;--glow:none}`;
 const OUT = [
