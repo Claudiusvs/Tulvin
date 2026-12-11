@@ -38,6 +38,7 @@
 import type { Storage } from '../storage';
 import { createLlmSummarizer, type LlmSummarizer } from '../transitions/llm';
 import { partitionLouvain } from './louvain_partition';
+import { queryRows } from '../storage/kuzu-result';
 
 export interface CommunityDetectionOptions {
   /** Max Louvain phase-1 iterations per resolution pass.  Default 100. */
@@ -253,18 +254,16 @@ export class CommunityDetection {
     const nodeIds: string[] = [];
     const edges: Array<{ from: string; to: string; weight: number }> = [];
     try {
-      const nodeRes = this.storage.kuzu.conn.querySync(
+      const nodeRows = queryRows(
+        this.storage.kuzu.conn,
         'MATCH (n:SemanticEngram) RETURN n.id AS id',
-      );
-      const nodeRows = (Array.isArray(nodeRes) ? nodeRes[0] : nodeRes).getAllSync() as Array<{
-        id: string;
-      }>;
+      ) as Array<{ id: string }>;
       for (const row of nodeRows) nodeIds.push(String(row.id));
 
-      const edgeRes = this.storage.kuzu.conn.querySync(
+      const edgeRows = queryRows(
+        this.storage.kuzu.conn,
         'MATCH (a:SemanticEngram)-[r:RELATED]->(b:SemanticEngram) RETURN a.id AS from, b.id AS to, r.weight AS weight',
-      );
-      const edgeRows = (Array.isArray(edgeRes) ? edgeRes[0] : edgeRes).getAllSync() as Array<{
+      ) as Array<{
         from: string;
         to: string;
         weight: number;

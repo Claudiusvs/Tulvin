@@ -27,6 +27,7 @@ import type { Candidate } from './per-type';
 import type { ScoringWeights, RetrieveResult } from './types';
 import { DEFAULT_SCORING_WEIGHTS } from './types';
 import { spatialProximityScore, type Locus } from '../cognitive_map';
+import { queryRows } from '../storage/kuzu-result';
 
 export interface ComposeOptions {
   weights?: Partial<ScoringWeights>;
@@ -277,11 +278,10 @@ export function readCentralityForCandidates(
   // Single Cypher MATCH for the lot (cheap). Falls back silently if Kuzu is closed.
   try {
     for (const id of semIds) {
-      const r = storage.kuzu.conn.querySync(
+      const rows = queryRows(
+        storage.kuzu.conn,
         `MATCH (n:SemanticEngram {id: '${id.replace(/'/g, "\\'")}'}) RETURN n.centrality_score AS c`,
-      );
-      const result = Array.isArray(r) ? r[0] : r;
-      const rows = result.getAllSync() as Array<{ c: number | null }>;
+      ) as Array<{ c: number | null }>;
       if (rows.length > 0 && typeof rows[0].c === 'number') {
         out.set(id, rows[0].c);
       }

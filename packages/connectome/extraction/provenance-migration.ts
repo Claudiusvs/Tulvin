@@ -85,7 +85,7 @@
  * ```
  */
 
-import type { QueryResult } from 'kuzu';
+import { queryRows, runQuery } from '../storage/kuzu-result';
 import type { KuzuAdapter } from '../storage/kuzu';
 
 // ─── Public types ─────────────────────────────────────────────────────────────
@@ -152,10 +152,7 @@ const RESEARCH_EDGE_TABLES: readonly string[] = [
  */
 function listKuzuTables(adapter: KuzuAdapter): string[] {
   try {
-    // A single Cypher statement yields a single QueryResult.
-    const rows = (adapter.conn.querySync(
-      'CALL show_tables() RETURN name',
-    ) as QueryResult).getAllSync() as Array<Record<string, unknown>>;
+    const rows = queryRows(adapter.conn, 'CALL show_tables() RETURN name');
     return rows.map((r) => String(r['name'] ?? '')).filter(Boolean);
   } catch (err) {
     // If show_tables() is unavailable (unexpected), fall back to empty — callers
@@ -172,10 +169,7 @@ function listKuzuTables(adapter: KuzuAdapter): string[] {
  */
 function listTableColumns(adapter: KuzuAdapter, tableName: string): string[] {
   try {
-    // A single Cypher statement yields a single QueryResult.
-    const rows = (adapter.conn.querySync(
-      `CALL table_info('${tableName}') RETURN name`,
-    ) as QueryResult).getAllSync() as Array<Record<string, unknown>>;
+    const rows = queryRows(adapter.conn, `CALL table_info('${tableName}') RETURN name`);
     return rows.map((r) => String(r['name'] ?? '')).filter(Boolean);
   } catch {
     return [];
@@ -217,9 +211,7 @@ export function runProvenanceMigration(adapter: KuzuAdapter): ProvenanceMigratio
     }
 
     try {
-      adapter.conn.querySync(
-        `ALTER TABLE ${tableName} ADD ${colName} ${colType}`,
-      );
+      runQuery(adapter.conn, `ALTER TABLE ${tableName} ADD ${colName} ${colType}`);
       result.columnsAdded.push({ table: tableName, column: colName });
     } catch (err) {
       const msg = (err as Error).message ?? '';

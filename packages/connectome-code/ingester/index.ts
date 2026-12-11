@@ -46,7 +46,7 @@ import { execFileSync } from 'node:child_process';
 import { Project, SyntaxKind } from 'ts-morph';
 import type { Connection } from 'kuzu';
 import type { EngramType } from '@connectome';
-import { cy, rowsOf } from '../kuzu-rows';
+import { cy, queryRows, runQuery } from '../kuzu-rows';
 import { isBuiltin } from './builtins';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -707,7 +707,7 @@ function ensureExternalModule(
 ): string {
   const extId = `ext:pkg:${pkgName}`;
   const extLang = `${baseLang}-pkg`;
-  conn.querySync(`
+  runQuery(conn, `
     MERGE (f:CodeFile {id: ${cy(extId)}})
     SET f.repo_id = 'external',
         f.commit_sha = 'external',
@@ -877,13 +877,13 @@ function writeFile(
 
   if (!moduleCache.has(modPath)) {
     const mId = moduleNodeId(repoId, modPath);
-    conn.querySync(`
+    runQuery(conn, `
       MERGE (m:CodeModule {id: ${cy(mId)}})
       SET m.repo_id = ${cy(repoId)},
           m.path = ${cy(modPath)},
           m.name = ${cy(modPath)}
     `);
-    conn.querySync(`
+    runQuery(conn, `
       MATCH (r:CodeRepo {id: ${cy(repoNodeIdStr)}}), (m:CodeModule {id: ${cy(mId)}})
       MERGE (r)-[:REPO_CONTAINS_MODULE]->(m)
     `);
@@ -901,7 +901,7 @@ function writeFile(
     lineCount = 0;
   }
 
-  conn.querySync(`
+  runQuery(conn, `
     MERGE (f:CodeFile {id: ${cy(fId)}})
     SET f.repo_id = ${cy(repoId)},
         f.commit_sha = ${cy(commitSha)},
@@ -909,7 +909,7 @@ function writeFile(
         f.lang = ${cy(lang)},
         f.line_count = ${cy(lineCount)}
   `);
-  conn.querySync(`
+  runQuery(conn, `
     MATCH (m:CodeModule {id: ${cy(mId)}}), (f:CodeFile {id: ${cy(fId)}})
     MERGE (m)-[:MODULE_CONTAINS_FILE]->(f)
   `);
@@ -981,7 +981,7 @@ function writeSymbols(
     const sId = symbolNodeId(fileId, sym.name, sym.kind, sym.spanStart);
     // For chunk symbols, use the chunk's sub-language; otherwise use the file's lang
     const symLang = sym.lang ?? lang;
-    conn.querySync(`
+    runQuery(conn, `
       MERGE (s:CodeSymbol {id: ${cy(sId)}})
       SET s.file_id = ${cy(fileId)},
           s.repo_id = ${cy(repoId)},
@@ -994,7 +994,7 @@ function writeSymbols(
           s.signature = ${cy(sym.signature)},
           s.is_exported = ${cy(sym.isExported ? 1 : 0)}
     `);
-    conn.querySync(`
+    runQuery(conn, `
       MATCH (f:CodeFile {id: ${cy(fileId)}}), (s:CodeSymbol {id: ${cy(sId)}})
       MERGE (f)-[:FILE_CONTAINS_SYMBOL]->(s)
     `);
@@ -1050,7 +1050,7 @@ function writeImports(
         pathKeyToFileId.get(join(relResolved, 'index'));
 
       if (targetId && targetId !== fileId) {
-        conn.querySync(`
+        runQuery(conn, `
           MATCH (from:CodeFile {id: ${cy(fileId)}}), (to:CodeFile {id: ${cy(targetId)}})
           MERGE (from)-[r:IMPORTS]->(to)
           SET r.import_specifier = ${cy(spec)}
@@ -1157,7 +1157,7 @@ function writeRImports(
         pathKeyToFileId.get(withoutExt);
 
       if (targetId && targetId !== fileId) {
-        conn.querySync(`
+        runQuery(conn, `
           MATCH (from:CodeFile {id: ${cy(fileId)}}), (to:CodeFile {id: ${cy(targetId)}})
           MERGE (from)-[r:IMPORTS]->(to)
           SET r.import_specifier = ${cy(imp.specifier)}
@@ -1167,7 +1167,7 @@ function writeRImports(
     } else {
       // library(pkg) / require(pkg) → external stub node
       const extId = ensureExternalModule(conn, imp.specifier, 'r');
-      conn.querySync(`
+      runQuery(conn, `
         MATCH (from:CodeFile {id: ${cy(fileId)}}), (to:CodeFile {id: ${cy(extId)}})
         MERGE (from)-[r:IMPORTS]->(to)
         SET r.import_specifier = ${cy(imp.specifier)}
@@ -1194,7 +1194,7 @@ function writePythonImports(
     }
     // External module: import X or from X import Y
     const extId = ensureExternalModule(conn, imp.specifier, 'py');
-    conn.querySync(`
+    runQuery(conn, `
       MATCH (from:CodeFile {id: ${cy(fileId)}}), (to:CodeFile {id: ${cy(extId)}})
       MERGE (from)-[r:IMPORTS]->(to)
       SET r.import_specifier = ${cy(imp.specifier)}
@@ -1240,15 +1240,15 @@ export async function ingestRepo(config: IngestConfig): Promise<CodeIngestResult
 
   // ── Rebuild: delete existing code nodes for this repo ─────────────────────
   if (rebuild) {
-    conn.querySync(`MATCH (s:CodeSymbol {repo_id: ${cy(repoId)}}) DETACH DELETE s`);
-    conn.querySync(`MATCH (f:CodeFile {repo_id: ${cy(repoId)}}) DETACH DELETE f`);
-    conn.querySync(`MATCH (m:CodeModule {repo_id: ${cy(repoId)}}) DETACH DELETE m`);
-    conn.querySync(`MATCH (r:CodeRepo {id: ${cy(repoNodeId(repoId))}}) DETACH DELETE r`);
+    runQuery(conn, `MATCH (s:CodeSymbol {repo_id: ${cy(repoId)}}) DETACH DELETE s`);
+    runQuery(conn, `MATCH (f:CodeFile {repo_id: ${cy(repoId)}}) DETACH DELETE f`);
+    runQuery(conn, `MATCH (m:CodeModule {repo_id: ${cy(repoId)}}) DETACH DELETE m`);
+    runQuery(conn, `MATCH (r:CodeRepo {id: ${cy(repoNodeId(repoId))}}) DETACH DELETE r`);
   }
 
   // ── MERGE CodeRepo ────────────────────────────────────────────────────────
   const rId = repoNodeId(repoId);
-  conn.querySync(`
+  runQuery(conn, `
     MERGE (r:CodeRepo {id: ${cy(rId)}})
     SET r.name = ${cy(repoId)},
         r.root_path = ${cy(repoRoot)}
@@ -1369,7 +1369,7 @@ export async function ingestRepo(config: IngestConfig): Promise<CodeIngestResult
 
         // Write CALLS edge
         try {
-          conn.querySync(`
+          runQuery(conn, `
             MATCH (caller:CodeSymbol {id: ${cy(callerId)}}),
                   (callee:CodeSymbol {id: ${cy(calleeId)}})
             MERGE (caller)-[r:CALLS]->(callee)
@@ -1438,7 +1438,7 @@ export async function ingestFiles(
 
   // Ensure CodeRepo exists
   const rId = repoNodeId(repoId);
-  conn.querySync(`
+  runQuery(conn, `
     MERGE (r:CodeRepo {id: ${cy(rId)}})
     SET r.name = ${cy(repoId)},
         r.root_path = ${cy(repoRoot)}
@@ -1452,10 +1452,8 @@ export async function ingestFiles(
   // from the existing graph state (all files, not just changed ones)
   const pathKeyToFileId = new Map<string, string>();
   try {
-    const allFilesResult = conn.querySync(
-      `MATCH (f:CodeFile {repo_id: ${cy(repoId)}}) RETURN f.id AS id, f.path AS path`
-    );
-    const allFileRows = rowsOf(allFilesResult) as Array<Record<string, unknown>>;
+    const allFileRows = queryRows(conn, `MATCH (f:CodeFile {repo_id: ${cy(repoId)}}) RETURN f.id AS id, f.path AS path`
+    ) as Array<Record<string, unknown>>;
     for (const row of allFileRows) {
       const relPath = String(row.path);
       const fileId = String(row.id);
@@ -1494,7 +1492,7 @@ export async function ingestFiles(
 
     // Delete ALL existing CodeFile nodes for this path (any commitSha) and their symbols.
     try {
-      conn.querySync(`
+      runQuery(conn, `
         MATCH (f:CodeFile {repo_id: ${cy(repoId)}, path: ${cy(relPath)}})
         MATCH (f)-[:FILE_CONTAINS_SYMBOL]->(s:CodeSymbol)
         DETACH DELETE s
@@ -1503,7 +1501,7 @@ export async function ingestFiles(
       // No symbols yet — non-fatal
     }
     try {
-      conn.querySync(`
+      runQuery(conn, `
         MATCH (f:CodeFile {repo_id: ${cy(repoId)}, path: ${cy(relPath)}})
         DETACH DELETE f
       `);
@@ -1548,10 +1546,8 @@ export async function ingestFiles(
     // We need symbol indexes for all files in the graph (to find callees in unchanged files)
     const globalSymbolIndex = new Map<string, string>(); // name → id (last-wins for ambiguous names)
     try {
-      const symResult = conn.querySync(
-        `MATCH (s:CodeSymbol {repo_id: ${cy(repoId)}}) RETURN s.id AS id, s.name AS name, s.file_id AS file_id`
-      );
-      const symRows = rowsOf(symResult) as Array<Record<string, unknown>>;
+      const symRows = queryRows(conn, `MATCH (s:CodeSymbol {repo_id: ${cy(repoId)}}) RETURN s.id AS id, s.name AS name, s.file_id AS file_id`
+      ) as Array<Record<string, unknown>>;
       for (const row of symRows) {
         const name = String(row.name);
         const id = String(row.id);
@@ -1609,7 +1605,7 @@ export async function ingestFiles(
         if (!callerId) continue;
 
         try {
-          conn.querySync(`
+          runQuery(conn, `
             MATCH (caller:CodeSymbol {id: ${cy(callerId)}}),
                   (callee:CodeSymbol {id: ${cy(calleeId)}})
             MERGE (caller)-[r:CALLS]->(callee)
@@ -1695,10 +1691,10 @@ export async function ingestCrossLinks(config: CrossLinkConfig): Promise<CrossLi
   // Load all symbols for this repo
   let symbols: Array<{ id: string; name: string; signature: string; kind: string }> = [];
   try {
-    const rows = rowsOf(conn.querySync(
+    const rows = queryRows(conn, 
       `MATCH (s:CodeSymbol {repo_id: ${cy(repoId)}})
        RETURN s.id AS id, s.name AS name, s.signature AS signature, s.kind AS kind`
-    )) as Array<Record<string, unknown>>;
+    ) as Array<Record<string, unknown>>;
     symbols = rows.map((r) => ({
       id: String(r.id),
       name: String(r.name),
@@ -1743,12 +1739,12 @@ export async function ingestCrossLinks(config: CrossLinkConfig): Promise<CrossLi
     // tell a real edge from a no-op.
     for (const engram of engrams) {
       try {
-        const rows = rowsOf(conn.querySync(`
+        const rows = queryRows(conn, `
           MATCH (s:CodeSymbol {id: ${cy(sym.id)}}), (e:SemanticEngram {id: ${cy(engram.id)}})
           MERGE (s)-[r:SYMBOL_RELATES_TO]->(e)
           SET r.relation = ${cy(relation)}
           RETURN count(r) AS n
-        `)) as Array<Record<string, unknown>>;
+        `) as Array<Record<string, unknown>>;
         const created = rows.length > 0 ? Number(rows[0].n ?? 0) : 0;
         if (created > 0) result.edgesWritten++;
         else result.mergesSkipped++;
@@ -1782,14 +1778,14 @@ export function explainSymbol(
   // Get the symbol itself
   let symRow: Record<string, unknown> | null = null;
   try {
-    const rows = rowsOf(conn.querySync(`
+    const rows = queryRows(conn, `
       MATCH (s:CodeSymbol {id: ${cy(symbolId)}})
       RETURN s.id AS id, s.name AS name, s.kind AS kind, s.lang AS lang,
              s.file_id AS file_id, s.repo_id AS repo_id,
              s.span_start AS span_start, s.span_end AS span_end,
              s.signature AS signature, s.is_exported AS is_exported
       LIMIT 1
-    `)) as Array<Record<string, unknown>>;
+    `) as Array<Record<string, unknown>>;
     symRow = rows[0] ?? null;
   } catch {
     return null;
@@ -1799,7 +1795,7 @@ export function explainSymbol(
   // Get related engrams via SYMBOL_RELATES_TO
   const engrams: Array<{ id: string; subject: string; predicate: string; object: string; relation: string }> = [];
   try {
-    const rows = rowsOf(conn.querySync(`
+    const rows = queryRows(conn, `
       MATCH (s:CodeSymbol {id: ${cy(symbolId)}})-[r:SYMBOL_RELATES_TO]->(e:SemanticEngram)
       RETURN e.id AS id,
              e.subject AS subject,
@@ -1807,7 +1803,7 @@ export function explainSymbol(
              e.object AS object,
              r.relation AS relation
       LIMIT 10
-    `)) as Array<Record<string, unknown>>;
+    `) as Array<Record<string, unknown>>;
     for (const row of rows) {
       engrams.push({
         id: String(row.id ?? ''),

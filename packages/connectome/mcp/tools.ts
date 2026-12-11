@@ -22,7 +22,7 @@
 
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
-import type { QueryResult } from 'kuzu';
+import { queryRows } from '../storage/kuzu-result';
 import type { Connectome } from '../engram';
 import type {
   EngramType,
@@ -1258,8 +1258,12 @@ function registerEdgeBootstrapTools(server: McpServer, connectome: Connectome): 
       // Fire-and-forget — non-blocking.
       void runEdgeBootstrap(
         {
-          // The runner issues single Cypher statements, each yielding one QueryResult.
-          kuzuQuerySync: (cypher: string) => conn.querySync(cypher) as QueryResult,
+          // The runner issues single Cypher statements. Rows are read and the
+          // QueryResult closed here, so no result pins the buffer pool (#112).
+          kuzuQuerySync: (cypher: string) => {
+            const rows = queryRows(conn, cypher);
+            return { getAllSync: () => rows };
+          },
           getEmbedding: (id: string) => sqlite.getEmbedding(id),
           knn: (vec: Float32Array, kk: number) => sqlite.knn(vec, kk),
           getAllEmbeddingIds: () => sqlite.getAllEmbeddingIds(),

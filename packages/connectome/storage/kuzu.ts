@@ -23,7 +23,8 @@
  *                     at an existing non-Kuzu directory.
  */
 
-import { Database, Connection, type QueryResult } from 'kuzu';
+import { Database, Connection } from 'kuzu';
+import { queryRows, runQuery } from './kuzu-result';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -51,6 +52,11 @@ export interface KuzuAdapterConfig {
    * the writer). All write methods will throw at Kuzu level if invoked.
    */
   readOnly?: boolean;
+  /**
+   * Buffer-pool size in bytes. Omitted = Kuzu's default (a share of host RAM).
+   * Tests set a small pool to prove that reads release what they pin (#112).
+   */
+  bufferManagerSize?: number;
 }
 
 /**
@@ -82,11 +88,6 @@ function cy(value: string | number | bigint | null | undefined): string {
   if (typeof value === 'number' || typeof value === 'bigint') return String(value);
   const escaped = String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   return `'${escaped}'`;
-}
-
-function rowsOf(r: QueryResult | QueryResult[]): Record<string, unknown>[] {
-  const result = Array.isArray(r) ? r[0] : r;
-  return result.getAllSync() as Record<string, unknown>[];
 }
 
 /**
@@ -158,7 +159,7 @@ export class KuzuAdapter {
     this.readOnly = config.readOnly ?? false;
     // Kuzu Database constructor: (path, bufferManagerSize?, enableCompression?, readOnly?)
     preflightOpen(this.path);
-    this.db = new Database(this.path, undefined, undefined, this.readOnly);
+    this.db = new Database(this.path, config.bufferManagerSize, undefined, this.readOnly);
     this.conn = new Connection(this.db);
   }
 
@@ -195,7 +196,7 @@ export class KuzuAdapter {
     const statements = splitCypherStatements(cypher);
     for (const stmt of statements) {
       try {
-        this.conn.querySync(stmt);
+        runQuery(this.conn, stmt);
       } catch (err) {
         const msg = (err as Error).message ?? '';
         if (
@@ -214,7 +215,7 @@ export class KuzuAdapter {
 
   upsertSemantic(engram: SemanticEngram, centralityScore = 0): void {
     const c = engram.content;
-    this.conn.querySync(`
+    runQuery(this.conn, `
       MERGE (n:SemanticEngram {id: ${cy(engram.id)}})
       SET n.subtype = ${cy(c.subtype)},
           n.subject = ${cy(c.subject)},
@@ -233,7 +234,7 @@ export class KuzuAdapter {
 
   upsertEpisodic(engram: EpisodicEngram): void {
     const c = engram.content;
-    this.conn.querySync(`
+    runQuery(this.conn, `
       MERGE (n:EpisodicEngram {id: ${cy(engram.id)}})
       SET n.event_time = ${cy(c.event_time)},
           n.description = ${cy(c.description)},
@@ -246,7 +247,7 @@ export class KuzuAdapter {
 
   upsertEpisodicGroup(engram: EpisodicGroupEngram): void {
     const c = engram.content;
-    this.conn.querySync(`
+    runQuery(this.conn, `
       MERGE (n:EpisodicGroupEngram {id: ${cy(engram.id)}})
       SET n.kind = ${cy(c.kind)},
           n.title = ${cy(c.title)},
@@ -261,7 +262,7 @@ export class KuzuAdapter {
 
   upsertImplicit(engram: ImplicitEngram): void {
     const c = engram.content;
-    this.conn.querySync(`
+    runQuery(this.conn, `
       MERGE (n:ImplicitEngram {id: ${cy(engram.id)}})
       SET n.subtype = ${cy(c.subtype)},
           n.trigger_pattern = ${cy(c.trigger_pattern)},
@@ -274,7 +275,7 @@ export class KuzuAdapter {
   }
 
   deleteNode(label: string, id: string): void {
-    this.conn.querySync(`MATCH (n:${label} {id: ${cy(id)}}) DETACH DELETE n`);
+    runQuery(this.conn, `MATCH (n:${label} {id: ${cy(id)}}) DETACH DELETE n`);
   }
 
   // ─── Typed entity/edge write-back (extraction persistence) ─────────────
@@ -324,7 +325,7 @@ export class KuzuAdapter {
       }
     }
     const setClause = setParts.length > 0 ? `\n      SET ${setParts.join(',\n          ')}` : '';
-    this.conn.querySync(`
+    runQuery(this.conn, `
       MERGE (n:${node.kind} {id: ${cy(node.id)}})${setClause}
     `);
   }
@@ -362,7 +363,7 @@ export class KuzuAdapter {
       }
     }
     const setClause = setParts.length > 0 ? `\n      SET ${setParts.join(',\n          ')}` : '';
-    this.conn.querySync(`
+    runQuery(this.conn, `
       MATCH (a:${fromKind} {id: ${cy(edge.fromId)}}), (b:${toKind} {id: ${cy(edge.toId)}})
       MERGE (a)-[r:${edge.kind}]->(b)${setClause}
     `);
@@ -392,13 +393,12 @@ export class KuzuAdapter {
     // any incident edges are removed along with the node.
     for (const kind of entityKinds) {
       try {
-        const matchRes = this.conn.querySync(`
+        const rows = queryRows(this.conn, `
           MATCH (n:${kind}) WHERE n._extraction_run_id = ${cy(runId)}
           RETURN n.id AS id
         `);
-        const rows = rowsOf(matchRes);
         for (const row of rows) {
-          this.conn.querySync(`
+          runQuery(this.conn, `
             MATCH (n:${kind} {id: ${cy(String(row.id))}})
             DETACH DELETE n
           `);
@@ -416,13 +416,12 @@ export class KuzuAdapter {
     // run id (e.g. a re-run may have hit the same entity node).
     for (const kind of edgeKinds) {
       try {
-        const matchRes = this.conn.querySync(`
+        const count = queryRows(this.conn, `
           MATCH ()-[r:${kind}]->() WHERE r._extraction_run_id = ${cy(runId)}
           RETURN r
-        `);
-        const count = rowsOf(matchRes).length;
+        `).length;
         if (count > 0) {
-          this.conn.querySync(`
+          runQuery(this.conn, `
             MATCH ()-[r:${kind}]->() WHERE r._extraction_run_id = ${cy(runId)}
             DELETE r
           `);
@@ -462,7 +461,7 @@ export class KuzuAdapter {
    * journaled only when an edge was actually written (both endpoints exist).
    */
   strengthenEdge(fromId: string, toId: string, delta = 0.1, edgeType = 'ltp', at = Date.now()): void {
-    const rows = rowsOf(this.conn.querySync(`
+    const rows = queryRows(this.conn, `
       MATCH (a:SemanticEngram {id: ${cy(fromId)}}), (b:SemanticEngram {id: ${cy(toId)}})
       MERGE (a)-[r:RELATED]->(b)
       ON CREATE SET r.weight = ${cy(1.0 + delta)},
@@ -474,7 +473,7 @@ export class KuzuAdapter {
                     r.last_updated = ${cy(at)},
                     r.retrieval_count = r.retrieval_count + 1
       RETURN count(r) AS n
-    `));
+    `);
     if (rows.length > 0 && Number(rows[0].n) > 0) {
       this.journal({
         kind: 'edge_weight_delta',
@@ -499,7 +498,7 @@ export class KuzuAdapter {
     const current = this.getEdgeWeight(fromId, toId);
     if (current === null) return;
     const next = Math.max(0, current - delta);
-    this.conn.querySync(`
+    runQuery(this.conn, `
       MATCH (a:SemanticEngram {id: ${cy(fromId)}})-[r:RELATED]->(b:SemanticEngram {id: ${cy(toId)}})
       SET r.weight = ${cy(next)},
           r.edge_type = 'ltd',
@@ -518,7 +517,7 @@ export class KuzuAdapter {
    * Returns false when an endpoint is missing (nothing written, nothing logged).
    */
   addManualEdge(fromId: string, toId: string, weight = 1.0, at = Date.now()): boolean {
-    const rows = rowsOf(this.conn.querySync(`
+    const rows = queryRows(this.conn, `
       MATCH (a:SemanticEngram {id: ${cy(fromId)}}), (b:SemanticEngram {id: ${cy(toId)}})
       MERGE (a)-[r:RELATED]->(b)
       ON CREATE SET r.weight = ${cy(weight)},
@@ -529,7 +528,7 @@ export class KuzuAdapter {
                     r.edge_type = 'manual',
                     r.last_updated = ${cy(at)}
       RETURN count(r) AS n
-    `));
+    `);
     const written = rows.length > 0 && Number(rows[0].n) > 0;
     if (written) {
       this.journal({ kind: 'edge_manual_add', ts: at, payload: { from: fromId, to: toId, weight } });
@@ -544,7 +543,7 @@ export class KuzuAdapter {
    */
   removeEdge(fromId: string, toId: string, at = Date.now()): boolean {
     if (this.getEdgeWeight(fromId, toId) === null) return false;
-    this.conn.querySync(`
+    runQuery(this.conn, `
       MATCH (a:SemanticEngram {id: ${cy(fromId)}})-[r:RELATED]->(b:SemanticEngram {id: ${cy(toId)}})
       DELETE r
     `);
@@ -575,7 +574,7 @@ export class KuzuAdapter {
   }
 
   deriveSemanticFromEpisodic(semId: string, epId: string, clusterScore = 1.0): void {
-    this.conn.querySync(`
+    runQuery(this.conn, `
       MATCH (s:SemanticEngram {id: ${cy(semId)}}), (e:EpisodicEngram {id: ${cy(epId)}})
       MERGE (s)-[r:DERIVED_FROM]->(e)
       ON CREATE SET r.cluster_score = ${cy(clusterScore)},
@@ -584,7 +583,7 @@ export class KuzuAdapter {
   }
 
   automatizeImplicitFromSemantic(impId: string, semId: string, accessCount = 1): void {
-    this.conn.querySync(`
+    runQuery(this.conn, `
       MATCH (i:ImplicitEngram {id: ${cy(impId)}}), (s:SemanticEngram {id: ${cy(semId)}})
       MERGE (i)-[r:AUTOMATIZED_FROM]->(s)
       ON CREATE SET r.access_count = ${cy(accessCount)},
@@ -595,7 +594,7 @@ export class KuzuAdapter {
 
   /** Conway hierarchy: aggregate a leaf episodic into a group. */
   aggregateEpisodicIntoGroup(episodicId: string, groupId: string, strength = 1.0): void {
-    this.conn.querySync(`
+    runQuery(this.conn, `
       MATCH (e:EpisodicEngram {id: ${cy(episodicId)}}), (g:EpisodicGroupEngram {id: ${cy(groupId)}})
       MERGE (e)-[r:AGGREGATES_INTO]->(g)
       ON CREATE SET r.membership_strength = ${cy(strength)},
@@ -605,7 +604,7 @@ export class KuzuAdapter {
 
   /** Conway hierarchy: aggregate a lower-tier group into a higher-tier group. */
   aggregateGroupIntoGroup(childId: string, parentId: string, strength = 1.0): void {
-    this.conn.querySync(`
+    runQuery(this.conn, `
       MATCH (c:EpisodicGroupEngram {id: ${cy(childId)}}), (p:EpisodicGroupEngram {id: ${cy(parentId)}})
       MERGE (c)-[r:GROUP_AGGREGATES_INTO]->(p)
       ON CREATE SET r.membership_strength = ${cy(strength)},
@@ -616,11 +615,10 @@ export class KuzuAdapter {
   // ─── Read queries ──────────────────────────────────────────────────────
 
   getEdgeWeight(fromId: string, toId: string): number | null {
-    const r = this.conn.querySync(`
+    const rows = queryRows(this.conn, `
       MATCH (a:SemanticEngram {id: ${cy(fromId)}})-[r:RELATED]->(b:SemanticEngram {id: ${cy(toId)}})
       RETURN r.weight AS weight
     `);
-    const rows = rowsOf(r);
     return rows.length > 0 ? Number(rows[0].weight) : null;
   }
 
@@ -649,11 +647,10 @@ export class KuzuAdapter {
     for (let h = 1; h <= hops; h++) {
       const next: Array<{ id: string; pathWeight: number }> = [];
       for (const node of frontier) {
-        const r = this.conn.querySync(`
+        const rows = queryRows(this.conn, `
           MATCH (a:SemanticEngram {id: ${cy(node.id)}})-[r:RELATED]->(b:SemanticEngram)
           RETURN b.id AS id, r.weight AS weight
         `);
-        const rows = rowsOf(r);
         for (const row of rows) {
           const targetId = String(row.id);
           if (targetId === seedId) continue;
@@ -687,11 +684,10 @@ export class KuzuAdapter {
    */
   walkUp(episodicId: string): Array<{ id: string; kind: string; title: string }> {
     // Resolve the immediate parent first
-    const directRes = this.conn.querySync(`
+    const direct = queryRows(this.conn, `
       MATCH (e:EpisodicEngram {id: ${cy(episodicId)}})-[:AGGREGATES_INTO]->(g:EpisodicGroupEngram)
       RETURN g.id AS id, g.kind AS kind, g.title AS title
     `);
-    const direct = rowsOf(directRes);
     const chain: Array<{ id: string; kind: string; title: string }> = [];
     if (direct.length === 0) return chain;
     let current = String(direct[0].id);
@@ -702,11 +698,10 @@ export class KuzuAdapter {
     });
     // Walk upward through GROUP_AGGREGATES_INTO one tier at a time
     while (true) {
-      const r = this.conn.querySync(`
+      const rows = queryRows(this.conn, `
         MATCH (g:EpisodicGroupEngram {id: ${cy(current)}})-[:GROUP_AGGREGATES_INTO]->(parent:EpisodicGroupEngram)
         RETURN parent.id AS id, parent.kind AS kind, parent.title AS title
       `);
-      const rows = rowsOf(r);
       if (rows.length === 0) break;
       const parentId = String(rows[0].id);
       chain.push({
@@ -734,11 +729,10 @@ export class KuzuAdapter {
       const next: string[] = [];
       for (const gid of frontier) {
         // Find direct child groups
-        const groupChildrenRes = this.conn.querySync(`
+        for (const row of queryRows(this.conn, `
           MATCH (child:EpisodicGroupEngram)-[:GROUP_AGGREGATES_INTO]->(parent:EpisodicGroupEngram {id: ${cy(gid)}})
           RETURN child.id AS id
-        `);
-        for (const row of rowsOf(groupChildrenRes)) {
+        `)) {
           const cid = String(row.id);
           if (seenGroups.has(cid)) continue;
           seenGroups.add(cid);
@@ -746,11 +740,10 @@ export class KuzuAdapter {
           next.push(cid);
         }
         // Find leaf episodics directly in this group
-        const epRes = this.conn.querySync(`
+        for (const row of queryRows(this.conn, `
           MATCH (e:EpisodicEngram)-[:AGGREGATES_INTO]->(g:EpisodicGroupEngram {id: ${cy(gid)}})
           RETURN e.id AS id
-        `);
-        for (const row of rowsOf(epRes)) {
+        `)) {
           episodics.push(String(row.id));
         }
       }
@@ -761,8 +754,7 @@ export class KuzuAdapter {
 
   /** Count nodes of a given label. Helper for tests. */
   countNodes(label: string): number {
-    const r = this.conn.querySync(`MATCH (n:${label}) RETURN count(n) AS n`);
-    const rows = rowsOf(r);
+    const rows = queryRows(this.conn, `MATCH (n:${label}) RETURN count(n) AS n`);
     return rows.length > 0 ? Number(rows[0].n) : 0;
   }
 
@@ -790,7 +782,7 @@ export class KuzuAdapter {
   checkpoint(): { ok: true; durationMs: number } {
     if (this.closed) throw new Error('KuzuAdapter is closed');
     const t0 = Date.now();
-    this.conn.querySync('CHECKPOINT;');
+    runQuery(this.conn, 'CHECKPOINT;');
     return { ok: true, durationMs: Date.now() - t0 };
   }
 

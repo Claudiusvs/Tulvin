@@ -190,6 +190,8 @@ Connectome reads with `querySync(...).getAllSync()` and never calls `result.clos
 
 The first full Kùzu run of this benchmark died this way with the default buffer pool on a 16 GB Mac. The benchmark therefore closes every result, which is a deliberate deviation from production. **Production impact is untested.** At about 270 KB per read, a pool of size P allows roughly P / 270 KB reads between restarts. That is about 100 reads per recall, plus ingest and maintenance reads. Closing results is a small fix worth making whatever D3 decides.
 
+**Status: fixed.** Every non-test Connectome and connectome-code Kùzu call now goes through `storage/kuzu-result.ts` (`queryRows` / `runQuery` / `rowsOf`), which closes every result, including each result of a multi-statement query, in `finally`. Regression test: `__tests__/kuzu_result_close.test.ts` runs 2,500 reads per adapter path on a 32 MiB pool; on that pool an unclosed loop fails after about 100 reads.
+
 ## Verified vs estimated
 
 - **Verified by command output in this spike:** (a) the npm package, versions, prebuilt platforms, Bun load on both OSes, and the GitHub maintenance dates; (b) both forks refuse both files, the header magic and version mechanism (source read), and EXPORT/IMPORT and COPY reload with identical counts and checksums; (c) every latency, build time and size above; the buffer-pool leak and its `close()` fix.

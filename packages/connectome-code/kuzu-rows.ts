@@ -5,7 +5,19 @@
  * the kuzu native binding crashes under Bun.
  */
 
-import type { QueryResult } from 'kuzu';
+/**
+ * Result-lifetime helpers live in the core package so every Kuzu caller closes
+ * its results the same way (#112): an unclosed QueryResult pins buffer-pool
+ * pages until the pool is full. `rowsOf` / `queryRows` close what they read;
+ * `runQuery` runs a write and closes its result.
+ */
+export {
+  closeResult,
+  queryRows,
+  rowsOf,
+  runQuery,
+  type SyncQueryable,
+} from '@connectome/storage/kuzu-result';
 
 /**
  * Render a value as a Cypher literal. The Kuzu JS binding has no complete
@@ -17,23 +29,4 @@ export function cy(value: string | number | bigint | null | undefined): string {
   if (typeof value === 'number' || typeof value === 'bigint') return String(value);
   const escaped = String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   return `'${escaped}'`;
-}
-
-/** Something with a synchronous Cypher entry point (a Kuzu `Connection`, or a test double). */
-export interface SyncQueryable {
-  querySync(cypher: string): QueryResult | QueryResult[];
-}
-
-/**
- * Rows of a `querySync` result. `querySync` returns an array when the text
- * holds several statements; every caller here sends one, so take the first.
- */
-export function rowsOf(r: QueryResult | QueryResult[]): Record<string, unknown>[] {
-  const result = Array.isArray(r) ? r[0] : r;
-  return result ? (result.getAllSync() as Record<string, unknown>[]) : [];
-}
-
-/** Run one Cypher statement and return its rows. */
-export function queryRows(conn: SyncQueryable, cypher: string): Record<string, unknown>[] {
-  return rowsOf(conn.querySync(cypher));
 }

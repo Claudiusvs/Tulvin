@@ -22,7 +22,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import type { Connectome } from '@connectome/engram';
 import type { ToolProvider } from '@connectome/plugin';
 import { explainSymbol } from '../ingester/index';
-import { cy, rowsOf } from '../kuzu-rows';
+import { cy, queryRows } from '../kuzu-rows';
 import { createCodeIngestToolProvider } from './code-ingest-tool';
 import { createCodeCrosslinkBackfillToolProvider } from './code-crosslink-backfill';
 import { codeGraphConfigFromEnv, type CodeGraphConfig } from '../config';
@@ -74,8 +74,7 @@ function codeSearch(
 
   let rows: Record<string, unknown>[];
   try {
-    const result = conn.querySync(cypher);
-    rows = (rowsOf(result) as Record<string, unknown>[]);
+    rows = (queryRows(conn, cypher) as Record<string, unknown>[]);
   } catch (err) {
     return { error: (err as Error).message, query: args.query };
   }
@@ -204,8 +203,7 @@ function codeNeighbors(
   const allRows: Record<string, unknown>[] = [];
   for (const arm of arms) {
     try {
-      const r = conn.querySync(arm.trim() + ` LIMIT ${limit}`);
-      const rows = rowsOf(r) as Record<string, unknown>[];
+      const rows = queryRows(conn, arm.trim() + ` LIMIT ${limit}`) as Record<string, unknown>[];
       allRows.push(...rows);
     } catch {
       // Rel table may be empty — non-fatal
@@ -288,12 +286,11 @@ function codePath(
       // Get direct callees of `id`
       let rows: Array<Record<string, unknown>> = [];
       try {
-        const r = conn.querySync(`
+        rows = queryRows(conn, `
           MATCH (s:CodeSymbol {id: ${cy(id)}})-[:CALLS]->(n:CodeSymbol)
           RETURN n.id AS neighbor_id
           LIMIT 50
-        `);
-        rows = rowsOf(r) as Array<Record<string, unknown>>;
+        `) as Array<Record<string, unknown>>;
       } catch {
         continue;
       }

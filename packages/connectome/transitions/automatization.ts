@@ -26,6 +26,7 @@ import {
   type ImplicitContent,
   isSemantic,
 } from '../types';
+import { queryRows } from '../storage/kuzu-result';
 
 export interface AutomatizationOptions {
   accessThreshold?: number;
@@ -84,14 +85,14 @@ export class Automatizer {
 
   private hasAutomatizedImplicit(semanticId: string): boolean {
     try {
-      const r = this.storage.kuzu.conn.querySync(
+      const rows = queryRows(
+        this.storage.kuzu.conn,
         `MATCH (i:ImplicitEngram)-[:AUTOMATIZED_FROM]->(s:SemanticEngram {id: '${semanticId.replace(
           /'/g,
           "\\'",
         )}'}) RETURN i.id AS id LIMIT 1`,
       );
-      const result = Array.isArray(r) ? r[0] : r;
-      return result.getAllSync().length > 0;
+      return rows.length > 0;
     } catch {
       return false;
     }

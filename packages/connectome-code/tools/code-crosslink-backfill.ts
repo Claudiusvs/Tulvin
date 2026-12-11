@@ -21,7 +21,7 @@ import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { Connectome } from '@connectome/engram';
 import type { ToolProvider } from '@connectome/plugin';
-import { cy, rowsOf, type SyncQueryable } from '../kuzu-rows';
+import { cy, queryRows, type SyncQueryable } from '../kuzu-rows';
 import type { EngramRetriever } from '../ingester/index';
 import { resolveRepo, type CodeRepo } from '../config';
 
@@ -130,10 +130,10 @@ export async function runCrosslinkBackfill(
     // Load all symbols for this repo
     let symbols: Array<{ id: string; name: string; signature: string; kind: string }> = [];
     try {
-      const rows = rowsOf(conn.querySync(
+      const rows = queryRows(conn, 
         `MATCH (s:CodeSymbol {repo_id: ${cy(taskState.repoId)}})
          RETURN s.id AS id, s.name AS name, s.signature AS signature, s.kind AS kind`,
-      )) as Array<Record<string, unknown>>;
+      ) as Array<Record<string, unknown>>;
       symbols = rows.map((r) => ({
         id: String(r.id),
         name: String(r.name),
@@ -189,12 +189,12 @@ export async function runCrosslinkBackfill(
         // nothing without throwing; RETURN count(r) tells an edge from a no-op.
         for (const engram of engrams) {
           try {
-            const rows = rowsOf(conn.querySync(`
+            const rows = queryRows(conn, `
               MATCH (s:CodeSymbol {id: ${cy(sym.id)}}), (e:SemanticEngram {id: ${cy(engram.id)}})
               MERGE (s)-[r:SYMBOL_RELATES_TO]->(e)
               SET r.relation = ${cy(relation)}
               RETURN count(r) AS n
-            `)) as Array<Record<string, unknown>>;
+            `) as Array<Record<string, unknown>>;
             const created = rows.length > 0 ? Number(rows[0].n ?? 0) : 0;
             if (created > 0) taskState.edgesWritten++;
             else taskState.mergesSkipped++;

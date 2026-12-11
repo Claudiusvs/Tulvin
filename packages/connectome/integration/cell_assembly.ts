@@ -27,6 +27,7 @@
 
 import type { Storage } from '../storage';
 import { isWorking } from '../types';
+import { queryRows, runQuery } from '../storage/kuzu-result';
 
 export interface CellAssemblyOptions {
   /** PageRank damping factor. Default 0.85. */
@@ -83,7 +84,8 @@ export class CellAssembly {
       const score = scores.get(id) ?? 0;
       updateStmt.run({ $score: score, $id: id });
       try {
-        this.storage.kuzu.conn.querySync(
+        runQuery(
+          this.storage.kuzu.conn,
           `MATCH (n:SemanticEngram {id: '${id.replace(/'/g, "\\'")}'}) SET n.centrality_score = ${score}`,
         );
       } catch {
@@ -118,16 +120,16 @@ export class CellAssembly {
     const nodeIds: string[] = [];
     const outEdges = new Map<string, Map<string, number>>();
     try {
-      const nodeRes = this.storage.kuzu.conn.querySync(
+      const nodeRows = queryRows(
+        this.storage.kuzu.conn,
         'MATCH (n:SemanticEngram) RETURN n.id AS id',
-      );
-      const nodeRows = (Array.isArray(nodeRes) ? nodeRes[0] : nodeRes).getAllSync() as Array<{ id: string }>;
+      ) as Array<{ id: string }>;
       for (const row of nodeRows) nodeIds.push(String(row.id));
 
-      const edgeRes = this.storage.kuzu.conn.querySync(
+      const edgeRows = queryRows(
+        this.storage.kuzu.conn,
         'MATCH (a:SemanticEngram)-[r:RELATED]->(b:SemanticEngram) RETURN a.id AS from, b.id AS to, r.weight AS weight',
-      );
-      const edgeRows = (Array.isArray(edgeRes) ? edgeRes[0] : edgeRes).getAllSync() as Array<{
+      ) as Array<{
         from: string;
         to: string;
         weight: number;

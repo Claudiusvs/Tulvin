@@ -32,6 +32,7 @@
  */
 
 import { Database, Connection } from 'kuzu';
+import { allRowsOf } from '../storage/kuzu-result';
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
@@ -90,9 +91,7 @@ export interface Manifest {
 type Row = Record<string, unknown>;
 
 export function q(conn: Connection, cypher: string): Row[] {
-  const res = conn.querySync(cypher) as unknown as { getAllSync(): Row[] } | Array<{ getAllSync(): Row[] }>;
-  if (Array.isArray(res)) return res.flatMap((r) => r.getAllSync());
-  return res.getAllSync();
+  return allRowsOf(conn.querySync(cypher));
 }
 
 /** Backtick-quote a Kùzu identifier. */
