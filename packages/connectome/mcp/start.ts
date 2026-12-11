@@ -30,6 +30,22 @@
  *                                  byte-identical to the production text confirmed working in Claude desktop.
  *                                "factual" — labelled-data preamble per Anthropic secure-MCP guidelines.
  *                                  Use for A/B testing against directive before promoting to default.
+ *
+ * Phase 5 — gateway (all off by default):
+ *   CONNECTOME_GATEWAY_READS=on   Enable vault and Batcave read tools (phase 5.1)
+ *   GOTHAM_VAULT=<path>           Vault root (required for gateway reads/ops)
+ *   CONNECTOME_BATCAVE_FINDINGS_DIR  Batcave findings dir (default $GOTHAM_VAULT/batcave/findings)
+ *   CONNECTOME_GATEWAY_OPS=on     Enable vault write and Batcave run tools (phase 5.2)
+ *   CONNECTOME_BATCAVE_REQUESTS_DIR  Batcave requests dir (default $GOTHAM_VAULT/batcave/requests)
+ *   CONNECTOME_OPS_AUDIT_LOG      JSON-lines audit log for ops writes
+ *   CONNECTOME_PROXY_CONFIG       Path to proxy config JSON or inline JSON (phase 5.2b)
+ *   CONNECTOME_DELEGATE=on        Enable Wayne Manor job dispatch (phase 5.3)
+ *   CONNECTOME_DELEGATE_URL       Dispatch URL (docker-network only; required when delegate enabled)
+ *   CONNECTOME_DELEGATE_TOKEN     Static token for the dispatch URL
+ *   CONNECTOME_DELEGATE_DB        SQLite job table (default ./data/delegate.db)
+ *   CONNECTOME_DELEGATE_MAX_CONCURRENT  Max concurrent jobs (default 2)
+ *   CONNECTOME_DELEGATE_MAX_DAILY  Max jobs per day (default 30)
+ *   CONNECTOME_DELEGATE_JOB_TIMEOUT_MS  Per-job timeout in ms (default 300000)
  */
 
 import { mkdirSync } from 'node:fs';
@@ -45,6 +61,10 @@ import { createIdentityToolProvider } from './identity-tools';
 import { oauthConfigFromEnv, SCOPE_PROFILE, type OAuthConfig } from './oauth/config';
 import { createPublicListener } from './oauth/public';
 import { createProbeToolProvider, probeConfigFromEnv } from './probe';
+import { createGatewayReadsProvider, gatewayReadsConfigFromEnv } from './gateway-reads';
+import { createGatewayOpsProvider, gatewayOpsConfigFromEnv } from './gateway-ops';
+import { createGatewayDelegateProvider, delegateConfigFromEnv } from './gateway-delegate';
+import { createGatewayProxyProviders, gatewayProxyConfigFromEnv } from './gateway-proxy';
 
 const log = (msg: string, extra: Record<string, unknown> = {}) =>
   console.log(JSON.stringify({ ts: Date.now(), level: 'info', msg, ...extra }));
@@ -173,6 +193,35 @@ async function main(): Promise<void> {
   if (probe) {
     toolProviders.push(createProbeToolProvider(probe));
     log('connectome.plugin_ready', { plugin: 'probe', http: !!probe.key, marker: !!probe.marker });
+  }
+
+  // Phase 5.1 — gateway vault + Batcave reads (CONNECTOME_GATEWAY_READS=on).
+  const gatewayReadsCfg = gatewayReadsConfigFromEnv();
+  if (gatewayReadsCfg) {
+    toolProviders.push(createGatewayReadsProvider(gatewayReadsCfg));
+    log('connectome.plugin_ready', { plugin: 'gateway-reads', vaultRoot: gatewayReadsCfg.vaultRoot, findingsDir: gatewayReadsCfg.findingsDir });
+  }
+
+  // Phase 5.2 — gateway ops: vault writes + Batcave run (CONNECTOME_GATEWAY_OPS=on).
+  const gatewayOpsCfg = gatewayOpsConfigFromEnv();
+  if (gatewayOpsCfg) {
+    toolProviders.push(createGatewayOpsProvider(gatewayOpsCfg));
+    log('connectome.plugin_ready', { plugin: 'gateway-ops', vaultRoot: gatewayOpsCfg.vaultRoot, batcaveRequestsDir: gatewayOpsCfg.batcaveRequestsDir });
+  }
+
+  // Phase 5.2b — upstream MCP proxy (CONNECTOME_PROXY_CONFIG set).
+  const proxyConfig = gatewayProxyConfigFromEnv();
+  if (proxyConfig) {
+    const proxyProviders = await createGatewayProxyProviders(proxyConfig);
+    toolProviders.push(...proxyProviders);
+    log('connectome.plugin_ready', { plugin: 'gateway-proxy', upstreams: proxyConfig.upstreams.map((u) => u.name) });
+  }
+
+  // Phase 5.3 — Wayne Manor job dispatch (CONNECTOME_DELEGATE=on).
+  const delegateCfg = delegateConfigFromEnv();
+  if (delegateCfg) {
+    toolProviders.push(createGatewayDelegateProvider(delegateCfg));
+    log('connectome.plugin_ready', { plugin: 'gateway-delegate', dispatchUrl: delegateCfg.dispatchUrl, maxConcurrent: delegateCfg.maxConcurrent, maxDaily: delegateCfg.maxDaily });
   }
 
   // allowedHosts: an optional explicit Host allowlist for the tailnet listener.

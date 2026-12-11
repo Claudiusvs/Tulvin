@@ -355,6 +355,59 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotationEntry> = {
     title: 'Plugin probe (diagnostic)',
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
+
+  // ── Gateway reads (phase 5.1) ─────────────────────────────────────────────
+  vault_list: {
+    title: 'List vault directory',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  vault_read: {
+    title: 'Read vault file',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  vault_search: {
+    title: 'Search vault',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
+  batcave_findings_list: {
+    title: 'List Batcave findings',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  batcave_finding_read: {
+    title: 'Read Batcave finding',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+
+  // ── Gateway ops (phase 5.2) ───────────────────────────────────────────────
+  vault_write: {
+    title: 'Write vault file',
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+    _meta: { 'anthropic/requiresUserInteraction': true },
+  },
+  vault_move: {
+    title: 'Move / rename vault file',
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+    _meta: { 'anthropic/requiresUserInteraction': true },
+  },
+  batcave_run: {
+    title: 'Request Batcave run',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    _meta: { 'anthropic/requiresUserInteraction': true },
+  },
+
+  // ── Gateway delegate / Wayne Manor jobs (phase 5.3) ──────────────────────
+  alfred_start: {
+    title: 'Start Alfred job',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
+  alfred_status: {
+    title: 'Alfred job status',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  alfred_result: {
+    title: 'Alfred job result',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
 };
 
 // ─── Annotation-injecting proxy ───────────────────────────────────────────────
