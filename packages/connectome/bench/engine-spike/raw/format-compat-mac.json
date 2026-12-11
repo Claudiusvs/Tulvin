@@ -1,0 +1,69 @@
+{
+  "source": "$X/fc/kuzu-0.11.3.db",
+  "results": [
+    {
+      "step": "kuzu reads its own file",
+      "engine": "kuzu",
+      "mode": "ro",
+      "opened": true,
+      "counts": {
+        "SemanticEngram": 500,
+        "RELATED": 4000,
+        "RELATED_weight_sum": 3171.199999999992,
+        "EpisodicGroupEngram": 9
+      }
+    },
+    {
+      "step": "ladybug opens kuzu-0.11.3 file (ro)",
+      "engine": "ladybug",
+      "mode": "ro",
+      "opened": false,
+      "error": "Runtime exception: Unable to open database. The file is not a valid Lbug database file!"
+    },
+    {
+      "step": "ladybug opens kuzu-0.11.3 file (rw)",
+      "engine": "ladybug",
+      "mode": "rw",
+      "opened": false,
+      "error": "Runtime exception: Unable to open database. The file is not a valid Lbug database file!"
+    },
+    {
+      "step": "kuzu reopens the copy after ladybug rw",
+      "engine": "kuzu",
+      "mode": "ro",
+      "opened": true,
+      "counts": {
+        "SemanticEngram": 500,
+        "RELATED": 4000,
+        "RELATED_weight_sum": 3171.199999999992,
+        "EpisodicGroupEngram": 9
+      }
+    },
+    {
+      "step": "ryugraph opens kuzu-0.11.3 file (ro)",
+      "engine": "ryugraph",
+      "mode": "ro",
+      "opened": false,
+      "error": "Runtime exception: Unable to open database. The file is not a valid Ryu database file!"
+    },
+    {
+      "step": "ryugraph opens kuzu-0.11.3 file (rw)",
+      "engine": "ryugraph",
+      "mode": "rw",
+      "opened": false,
+      "error": "Runtime exception: Unable to open database. The file is not a valid Ryu database file!"
+    },
+    {
+      "step": "kuzu reopens the copy after ryugraph rw",
+      "engine": "kuzu",
+      "mode": "ro",
+      "opened": true,
+      "counts": {
+        "SemanticEngram": 500,
+        "RELATED": 4000,
+        "RELATED_weight_sum": 3171.199999999992,
+        "EpisodicGroupEngram": 9
+      }
+    }
+  ]
+}
