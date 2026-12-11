@@ -72,6 +72,13 @@ export type {
   EmbeddingMode,
 } from './storage';
 export type { EmbeddingAdapter, EmbeddingAdapterConfig } from './storage/embedding';
+export {
+  WarmupAwareEmbeddingAdapter,
+  EmbeddingNotReadyError,
+  isEmbeddingNotReady,
+  embedForRequest,
+} from './storage/embedding-warmup';
+export type { EmbeddingWarmupState, EmbeddingWarmupStatus, WarmupOptions } from './storage/embedding-warmup';
 
 // Plugin API — the seam by which plugins
 // extend the substrate without editing core: EngramWriter / ToolProvider /

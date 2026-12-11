@@ -16,6 +16,10 @@
  *   CONNECTOME_SQLITE_PATH         default ./data/connectome.db
  *   CONNECTOME_KUZU_PATH           default ./data/connectome-kuzu
  *   CONNECTOME_EMBEDDING_HOST      Ollama URL, default http://localhost:11434
+ *   CONNECTOME_EMBED_WARMUP        "off" to skip the background embedding-model warm-up
+ *   CONNECTOME_EMBED_COLD_WAIT_MS  while the model warms up, how long a request waits for it
+ *                                  before degrading (lexical-only retrieval, deferred write
+ *                                  embedding); default 2000
  *   CONNECTOME_VAULT_WATCH         "true" to keep CONNECTOME_VAULT_PATH (a markdown folder) ingested live
  *   CONNECTOME_EXTRACT_SCHEDULE    "on" to register the example extraction schema
  *   MYELIN_ENABLED                 "on" to add the myelin_* Anki spaced-repetition tools
@@ -305,6 +309,18 @@ async function main(): Promise<void> {
       scopes: oauth.grantableScopes,
       opsEnabled: !!opsConfig,
     });
+  }
+
+  // Load the embedding model in the background, after the listeners are up.
+  // On a CPU-only host the first embed can take minutes; requests are served
+  // meanwhile — those that need a query vector wait at most
+  // CONNECTOME_EMBED_COLD_WAIT_MS, then degrade (see storage/embedding-warmup.ts).
+  // connectome_status reports the warm-up state. Never awaited here.
+  if (process.env.CONNECTOME_EMBED_WARMUP !== 'off') {
+    void connectome.storage.startEmbeddingWarmup({
+      log: (msg, extra) => log(`connectome.${msg}`, extra),
+    });
+    log('connectome.embedding_warmup_started', { model: connectome.storage.embedding.model });
   }
 
   // Optional: keep a markdown folder in sync (CONNECTOME_VAULT_WATCH=true + CONNECTOME_VAULT_PATH).

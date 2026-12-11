@@ -23,6 +23,8 @@ All settings are read from environment variables. Copy `.env.example` to `.env` 
 | Variable | Default | Effect |
 |---|---|---|
 | `CONNECTOME_EMBEDDING_HOST` | `http://localhost:11434` | Ollama URL for bge-m3 embeddings. |
+| `CONNECTOME_EMBED_WARMUP` | `on` | Set to `off` to skip loading the embedding model in the background after the listeners start. |
+| `CONNECTOME_EMBED_COLD_WAIT_MS` | `2000` | Until the embedding model has answered once, how long a request waits for it. After that, retrieval runs lexical-only (BM25, flagged in the result's `_meta`) and writes are stored with the embedding deferred until the model is ready. `connectome_status` reports the warm-up state. |
 | `CONNECTOME_LLM_HOST` | `http://localhost:11434` | Ollama URL for the LLM used in consolidation and extraction. |
 | `CONNECTOME_LLM_MODEL` | `qwen3:8b` | Local Ollama model for consolidation and extraction. |
 | `CONNECTOME_LLM_PROVIDER` | `ollama` | LLM backend. Set to `claude` to use the Claude API instead. |

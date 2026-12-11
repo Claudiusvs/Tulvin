@@ -29,6 +29,7 @@ import {
   isProspective,
 } from '../types';
 import { cosineSimilarity } from '../storage/embedding';
+import { embedForRequest } from '../storage/embedding-warmup';
 
 /** A candidate for composite scoring. relevance is the raw [0,1] score. */
 export interface Candidate {
@@ -88,8 +89,8 @@ async function queryVector(
   query: RetrieveQuery,
 ): Promise<Float32Array | null> {
   if (query._queryVec) return query._queryVec;
-  if (!query.text) return null;
-  return storage.embedding.embed(query.text);
+  if (!query.text || query._vectorUnavailable) return null;
+  return embedForRequest(storage.embedding, query.text);
 }
 
 // ─── Episodic retriever ────────────────────────────────────────────────────
