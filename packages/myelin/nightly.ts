@@ -68,11 +68,10 @@ const fail = (msg: string, err: unknown): void => {
  * Returns the raw text of the first content block, or throws on failure.
  */
 async function mcpCall(toolName: string, args: Record<string, unknown> = {}): Promise<string> {
-  let Client: typeof import('@modelcontextprotocol/sdk/client/index.js').Client;
-  let StreamableHTTPClientTransport: typeof import('@modelcontextprotocol/sdk/client/streamableHttp.js').StreamableHTTPClientTransport;
+  let Client: typeof import('@modelcontextprotocol/client').Client;
+  let StreamableHTTPClientTransport: typeof import('@modelcontextprotocol/client').StreamableHTTPClientTransport;
   try {
-    ({ Client } = await import('@modelcontextprotocol/sdk/client/index.js'));
-    ({ StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js'));
+    ({ Client, StreamableHTTPClientTransport } = await import('@modelcontextprotocol/client'));
   } catch (err) {
     throw new Error(`MCP SDK unavailable: ${(err as Error).message}`);
   }

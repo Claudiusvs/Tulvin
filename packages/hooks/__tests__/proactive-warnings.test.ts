@@ -19,11 +19,15 @@ const HOOK_PATH = join(import.meta.dir, '..', 'proactive-warnings.ts');
 const BASE_TMP   = join(tmpdir(), `proactive-warnings-test-${Date.now()}`);
 const CLAUDE_DIR = join(BASE_TMP, '.claude', 'projects');
 const PRIVATE_DIR_LITERAL = join(BASE_TMP, 'private', 'data');
+const SAFE_DIR     = join(BASE_TMP, 'project');
+const WORKTREE_DIR = join(BASE_TMP, 'repo', '.claude', 'worktrees', 'feature');
 
 // dirs that must exist on disk for the subprocess to chdir into
 beforeAll(() => {
   mkdirSync(CLAUDE_DIR, { recursive: true });
   mkdirSync(PRIVATE_DIR_LITERAL, { recursive: true });
+  mkdirSync(SAFE_DIR, { recursive: true });
+  mkdirSync(WORKTREE_DIR, { recursive: true });
 });
 
 afterAll(() => {
@@ -68,13 +72,23 @@ describe('proactive-warnings: sensitive-directory commit', () => {
     expect(stdout).toContain('SECURITY WARNING');
   });
 
-  test('git commit with no cwd override (hook runner dir) emits no warning', async () => {
-    // The hook runner's cwd (worktree dir) contains no sensitive patterns
+  test('git commit in an ordinary directory emits no warning', async () => {
+    // A plain project dir under the temp root. On macOS that root resolves to
+    // /private/var/…, which must not count as a "private" directory.
     const { stdout } = await runHook({
       hook_event_name: 'PreToolUse',
       tool_name: 'Bash',
       tool_input: { command: 'git commit -m "feat: add feature"' },
-    });
+    }, SAFE_DIR);
+    expect(stdout).toBe('');
+  });
+
+  test('git commit in a Claude Code worktree (.claude/worktrees/…) emits no warning', async () => {
+    const { stdout } = await runHook({
+      hook_event_name: 'PreToolUse',
+      tool_name: 'Bash',
+      tool_input: { command: 'git commit -m "feat: add feature"' },
+    }, WORKTREE_DIR);
     expect(stdout).toBe('');
   });
 });

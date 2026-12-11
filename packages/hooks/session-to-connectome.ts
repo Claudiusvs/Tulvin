@@ -493,11 +493,10 @@ async function writeConnectomeEpisodic(
   const artifactHash    = createHash('md5').update(description.slice(0, 200)).digest('hex').slice(0, 8);
   const conversationRef = overrideConversationRef ?? `session:${sessionId.slice(0, 8)}-${artifactHash}`;
 
-  let Client: typeof import('@modelcontextprotocol/sdk/client/index.js').Client;
-  let StreamableHTTPClientTransport: typeof import('@modelcontextprotocol/sdk/client/streamableHttp.js').StreamableHTTPClientTransport;
+  let Client: typeof import('@modelcontextprotocol/client').Client;
+  let StreamableHTTPClientTransport: typeof import('@modelcontextprotocol/client').StreamableHTTPClientTransport;
   try {
-    ({ Client } = await import('@modelcontextprotocol/sdk/client/index.js'));
-    ({ StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js'));
+    ({ Client, StreamableHTTPClientTransport } = await import('@modelcontextprotocol/client'));
   } catch (err) {
     logFn(`MCP SDK unavailable — skipping Connectome write: ${(err as Error).message}`);
     return false;

@@ -388,7 +388,11 @@ describe('passkey sign-in and MCP calls', () => {
     expect(names).toContain('load_identity');
     expect(names).toContain('remember');
     expect(names).toContain('connectome_retrieve');
-    expect(names).toContain('connectome_episodic_add');
+    expect(names).toContain('connectome_feedback');
+    // Durable raw writes would bypass quarantine, so only `remember` stores
+    // new memories on the standard connector.
+    expect(names).not.toContain('connectome_episodic_add');
+    expect(names).not.toContain('connectome_semantic_add');
     expect(names).not.toContain('connectome_decay');
     expect(names).not.toContain('connectome_purge_extraction_run');
     expect(names.every((n) => scopeForTool(n) !== 'admin')).toBe(true);

@@ -876,11 +876,24 @@ describe('Default-off: gateway tools absent without feature flags', () => {
     expect(scopeForTool('delegate_start')).toBe('delegate');
     expect(scopeForTool('delegate_status')).toBe('delegate');
     expect(scopeForTool('delegate_result')).toBe('delegate');
-    // Any other prefix also works via suffix match
-    expect(scopeForTool('alfred_start')).toBe('delegate');
-    expect(scopeForTool('alfred_status')).toBe('delegate');
-    expect(scopeForTool('alfred_result')).toBe('delegate');
-    expect(scopeForTool('mybot_start')).toBe('delegate');
+    // Other names ending in _start/_status/_result are not delegate tools
+    expect(scopeForTool('connectome_status')).toBe('memory:read');
+    expect(scopeForTool('cortex_search_async_start')).toBe('memory:read');
+    expect(scopeForTool('cortex_search_async_status')).toBe('memory:read');
+    expect(scopeForTool('code_crosslink_backfill_async_start')).toBe('admin');
+    expect(scopeForTool('mybot_start')).toBe('admin');
+    // A configured prefix is honoured
+    const saved = process.env.CONNECTOME_DELEGATE_TOOL_PREFIX;
+    process.env.CONNECTOME_DELEGATE_TOOL_PREFIX = 'mybot';
+    try {
+      expect(scopeForTool('mybot_start')).toBe('delegate');
+      expect(scopeForTool('mybot_status')).toBe('delegate');
+      expect(scopeForTool('mybot_result')).toBe('delegate');
+      expect(scopeForTool('delegate_start')).toBe('admin');
+    } finally {
+      if (saved === undefined) delete process.env.CONNECTOME_DELEGATE_TOOL_PREFIX;
+      else process.env.CONNECTOME_DELEGATE_TOOL_PREFIX = saved;
+    }
   });
 });
 

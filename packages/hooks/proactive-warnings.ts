@@ -75,8 +75,16 @@ if (toolData.tool_name === 'Bash' && toolData.tool_input?.command) {
 
   if (command.includes('git commit')) {
     const sensitivePatterns = ['.claude', 'private', 'secrets', 'credentials', '.env', 'keys'];
+    // Match per path segment, skipping two false positives: macOS's system
+    // prefix (/private/var, /private/tmp) and git worktrees that Claude Code
+    // creates under .claude/worktrees/, which are ordinary checkouts.
+    const segments = cwd.split('/').filter((seg, i, all) => {
+      if (i === 1 && seg === 'private' && /^(var|tmp|etc)$/.test(all[2] ?? '')) return false;
+      if (seg === '.claude' && all[i + 1] === 'worktrees') return false;
+      return seg.length > 0;
+    });
     for (const pattern of sensitivePatterns) {
-      if (cwd.includes(pattern)) {
+      if (segments.some(seg => seg.includes(pattern))) {
         warnings.push(`
 SECURITY WARNING: Git Commit in Sensitive Directory
 

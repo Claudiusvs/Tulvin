@@ -47,8 +47,18 @@ const RULES: Array<[RegExp, Scope]> = [
 
   // Writes
   [/^remember$/, 'memory:write'],
+  // Raw tools that create or rewrite durable memories. Over the public
+  // listener these would bypass the quarantine that `remember` applies, so
+  // they need `admin` (the Ops connector, or the local bearer token). The
+  // standard connector stores new memories only through `remember`.
   [
-    /^connectome_(episodic_add|episodic_group_add|episodic_group_add_episodic_member|episodic_group_add_group_member|semantic_add|semantic_supersede|implicit_add|prospective_add|prospective_mark_status|complete_prospective|working_add|working_bind|workspace_open|workspace_bind|workspace_unbind|workspace_close|feedback|update|review_enrol|review_update|surface_implicit)$/,
+    /^connectome_(episodic_add|episodic_group_add|episodic_group_add_episodic_member|episodic_group_add_group_member|semantic_add|semantic_supersede|implicit_add|prospective_add|update)$/,
+    'admin',
+  ],
+  // Writes that change state rather than content: session working memory,
+  // workspaces, task status, review scheduling and recall feedback.
+  [
+    /^connectome_(prospective_mark_status|complete_prospective|working_add|working_bind|workspace_open|workspace_bind|workspace_unbind|workspace_close|feedback|review_enrol|review_update|surface_implicit)$/,
     'memory:write',
   ],
 
@@ -68,11 +78,6 @@ const RULES: Array<[RegExp, Scope]> = [
   // Gateway upstream proxy (phase 5.2b) — unknown upstreams treated as admin
   // The proxy enforces its own tool-level scope; unknown ones default to admin below.
 
-  // Gateway delegate — delegated jobs (phase 5.3)
-  // Matches any tool whose name ends in _start, _status, or _result, regardless of prefix.
-  // The prefix is configured via CONNECTOME_DELEGATE_TOOL_PREFIX (default "delegate").
-  [/_(start|status|result)$/, 'delegate'],
-
   // Reads
   [
     /^connectome_(retrieve|prefetch|episodic_search|episodic_recent|episodic_timeline|episodic_by_parent_group|episodic_group_by_kind|episodic_group_walk_down|episodic_group_walk_up|semantic_search|semantic_by_subtype|semantic_traverse|semantic_valid_at|implicit_by_subtype|implicit_find_by_trigger|implicit_apply_to_context|surface_uncertainty|prospective_check|prospective_surface|history|meta_children|working_find_in_session|workspace_snapshot|review_due|review_stats|stats|status|ingestion_counts)$/,
@@ -83,9 +88,23 @@ const RULES: Array<[RegExp, Scope]> = [
   [/^myelin_(status|suggest)$/, 'memory:read'],
 ];
 
+/**
+ * Gateway delegate tools (phase 5.3) are `<prefix>_start`, `<prefix>_status` and
+ * `<prefix>_result`, with the prefix from CONNECTOME_DELEGATE_TOOL_PREFIX
+ * (default "delegate"; same normalisation as gateway-delegate.ts). Matching the
+ * exact prefix keeps `connectome_status` and the `*_async_start/_status` tools
+ * out of the delegate scope; an earlier suffix-only rule swallowed them.
+ */
+function delegatePrefix(): string {
+  const raw = process.env.CONNECTOME_DELEGATE_TOOL_PREFIX ?? '';
+  return raw.toLowerCase().replace(/[^a-z0-9_]/g, '') || 'delegate';
+}
+
 /** The scope a tool call needs. Unknown tools need `admin`. */
 export function scopeForTool(name: string): Scope {
   for (const [re, scope] of RULES) if (re.test(name)) return scope;
+  const prefix = delegatePrefix();
+  if (name === `${prefix}_start` || name === `${prefix}_status` || name === `${prefix}_result`) return 'delegate';
   return 'admin';
 }
 

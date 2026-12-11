@@ -4,7 +4,7 @@ Claude Code hooks that run at specific lifecycle events. All hooks exit 0
 and never block the agent — warnings are informational only.
 
 Each hook is a standalone Bun script: no runtime dependencies beyond
-standard Node.js built-ins and the `@modelcontextprotocol/sdk` package
+standard Node.js built-ins and the `@modelcontextprotocol/client` package
 (session-to-connectome only, lazily imported).
 
 ---
