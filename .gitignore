@@ -7,3 +7,7 @@ data/
 # Optional Python environment for the Cortex sidecars
 packages/cortex/sidecar/.venv/
 __pycache__/
+
+# README figure build intermediates
+docs/assets/**/hero-type.png
+docs/panels/src/__pycache__/
