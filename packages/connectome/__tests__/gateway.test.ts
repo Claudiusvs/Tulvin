@@ -665,13 +665,13 @@ describe('JobStore', () => {
     const job = {
       task_id: 'test-id-001',
       status: 'queued' as const,
-      prompt: 'test prompt',
+      task: 'test task description',
       submitted_at: new Date().toISOString(),
     };
     store.add(job);
     const got = store.get('test-id-001');
     expect(got).not.toBeUndefined();
-    expect(got!.prompt).toBe('test prompt');
+    expect(got!.task).toBe('test task description');
   });
 
   test('update job status', () => {
@@ -679,7 +679,7 @@ describe('JobStore', () => {
     const job = {
       task_id: 'test-id-002',
       status: 'queued' as const,
-      prompt: 'test',
+      task: 'test',
       submitted_at: new Date().toISOString(),
     };
     store.add(job);
@@ -689,16 +689,16 @@ describe('JobStore', () => {
 
   test('countRunning counts only running jobs', () => {
     const store = new JobStore(':memory:');
-    store.add({ task_id: 'r1', status: 'running', prompt: 'p', submitted_at: new Date().toISOString() });
-    store.add({ task_id: 'r2', status: 'running', prompt: 'p', submitted_at: new Date().toISOString() });
-    store.add({ task_id: 'q1', status: 'queued', prompt: 'p', submitted_at: new Date().toISOString() });
+    store.add({ task_id: 'r1', status: 'running', task: 'p', submitted_at: new Date().toISOString() });
+    store.add({ task_id: 'r2', status: 'running', task: 'p', submitted_at: new Date().toISOString() });
+    store.add({ task_id: 'q1', status: 'queued', task: 'p', submitted_at: new Date().toISOString() });
     expect(store.countRunning()).toBe(2);
   });
 
   test('countTodayTotal counts all jobs today', () => {
     const store = new JobStore(':memory:');
-    store.add({ task_id: 'td1', status: 'queued', prompt: 'p', submitted_at: new Date().toISOString() });
-    store.add({ task_id: 'td2', status: 'completed', prompt: 'p', submitted_at: new Date().toISOString() });
+    store.add({ task_id: 'td1', status: 'queued', task: 'p', submitted_at: new Date().toISOString() });
+    store.add({ task_id: 'td2', status: 'completed', task: 'p', submitted_at: new Date().toISOString() });
     expect(store.countTodayTotal()).toBeGreaterThanOrEqual(2);
   });
 });
@@ -711,7 +711,7 @@ describe('alfred_start / alfred_status / alfred_result', () => {
 
   beforeAll(async () => {
     delegateCfg = {
-      dispatchUrl: 'https://mock-dispatch.invalid/jobs', // will fail dispatch, that's ok
+      baseUrl: 'https://mock-dispatch.invalid', // will fail dispatch (network unreachable), that's ok
       dbPath: ':memory:',
       maxConcurrent: 2,
       maxDaily: 30,
@@ -724,7 +724,7 @@ describe('alfred_start / alfred_status / alfred_result', () => {
     const result = await callTool(
       createGatewayDelegateProvider(delegateCfg, store),
       'alfred_start',
-      { prompt: 'test' },
+      { task: 'test' },
       makeAuthInfo({ scopes: ['memory:read'] }),
     );
     expect(result.isError).toBe(true);
@@ -733,28 +733,28 @@ describe('alfred_start / alfred_status / alfred_result', () => {
 
   test('alfred_start enforces concurrency budget', async () => {
     // Fill up running slots.
-    store.add({ task_id: 'running-1', status: 'running', prompt: 'p', submitted_at: new Date().toISOString() });
-    store.add({ task_id: 'running-2', status: 'running', prompt: 'p', submitted_at: new Date().toISOString() });
+    store.add({ task_id: 'running-1', status: 'running', task: 'p', submitted_at: new Date().toISOString() });
+    store.add({ task_id: 'running-2', status: 'running', task: 'p', submitted_at: new Date().toISOString() });
     // maxConcurrent=2, so the next one should fail.
     const result = await callTool(
       createGatewayDelegateProvider(delegateCfg, store),
       'alfred_start',
-      { prompt: 'extra job' },
+      { task: 'extra job' },
       makeAuthInfo({ scopes: ['delegate'] }),
     );
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toContain('concurrent');
     // Cleanup
-    store['jobs'].delete('running-1');
-    store['jobs'].delete('running-2');
+    store.jobs.delete('running-1');
+    store.jobs.delete('running-2');
   });
 
   test('alfred_status returns queued status for a known job', async () => {
-    // Inject a job directly into the store.
+    // Inject a job directly into the store (no worker_job_id → no polling attempted).
     store.add({
       task_id: '00000000-0000-0000-0000-000000000001',
       status: 'queued',
-      prompt: 'test status',
+      task: 'test status',
       submitted_at: new Date().toISOString(),
     });
     const result = await callTool(
@@ -772,7 +772,7 @@ describe('alfred_start / alfred_status / alfred_result', () => {
     store.add({
       task_id: '00000000-0000-0000-0000-000000000002',
       status: 'running',
-      prompt: 'in progress',
+      task: 'in progress',
       submitted_at: new Date().toISOString(),
     });
     const result = await callTool(

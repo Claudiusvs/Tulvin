@@ -221,7 +221,7 @@ async function main(): Promise<void> {
   const delegateCfg = delegateConfigFromEnv();
   if (delegateCfg) {
     toolProviders.push(createGatewayDelegateProvider(delegateCfg));
-    log('connectome.plugin_ready', { plugin: 'gateway-delegate', dispatchUrl: delegateCfg.dispatchUrl, maxConcurrent: delegateCfg.maxConcurrent, maxDaily: delegateCfg.maxDaily });
+    log('connectome.plugin_ready', { plugin: 'gateway-delegate', baseUrl: delegateCfg.baseUrl, maxConcurrent: delegateCfg.maxConcurrent, maxDaily: delegateCfg.maxDaily });
   }
 
   // allowedHosts: an optional explicit Host allowlist for the tailnet listener.
