@@ -14,8 +14,7 @@
 </p>
 
 <p align="center"><b>Every new chat starts from zero. Tulvin ends that.</b><br>
-It gives Claude Code, the Claude apps and any MCP client one long-term memory and one picture of who you are,<br>
-running on a machine you control.</p>
+It gives Claude Code, the Claude apps and any MCP client one long-term memory and one picture of who you are, running on a machine you control.</p>
 
 <p align="center"><a href="#quickstart">Quickstart</a> · <a href="#the-engram">The engram</a> · <a href="#how-it-fits-together">How it fits together</a> · <a href="docs/connectome.md">Docs</a> · <a href="https://github.com/Claudiusvs/Tulvin/releases">Releases</a></p>
 
