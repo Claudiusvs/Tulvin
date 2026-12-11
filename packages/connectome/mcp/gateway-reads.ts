@@ -1,13 +1,13 @@
 /**
  * Gateway read tools — phase 5.1
  *
- * Vault and Batcave READ tools, confined to configured roots.
+ * Vault and findings READ tools, confined to configured roots.
  * All are OFF by default. Enable with:
  *
  *   CONNECTOME_GATEWAY_READS=on
- *   GOTHAM_VAULT=<absolute path to vault root>
- *   CONNECTOME_BATCAVE_FINDINGS_DIR=<absolute path to Batcave findings dir>
- *                                    (default: $GOTHAM_VAULT/batcave/findings)
+ *   CONNECTOME_VAULT_ROOT=<absolute path to vault root>
+ *   CONNECTOME_FINDINGS_DIR=<absolute path to findings dir>
+ *                           (default: $CONNECTOME_VAULT_ROOT/findings)
  *
  * Security properties:
  *   - Path traversal: every path is canonicalized and checked to be a strict
@@ -15,21 +15,25 @@
  *     an error; nothing is read.
  *   - Size caps: vault_read returns at most GATEWAY_READ_MAX_BYTES (default 128 KiB).
  *     vault_search returns at most GATEWAY_SEARCH_MAX_RESULTS (default 20) results.
- *   - Scope enforcement: vault_* need vault:read; batcave_* need batcave:read.
+ *   - Scope enforcement: vault_* need vault:read; findings_* need findings:read.
  *     Scope is enforced inside each tool even if the upstream filter was skipped.
  *   - Root containment: tool never reads outside vaultRoot / findingsDir.
  *   - No writes — all tools are readOnlyHint: true.
  *
  * Tools registered (all behind CONNECTOME_GATEWAY_READS=on):
- *   vault_search   grep/glob within the vault
- *   vault_read     read one vault file (size-capped)
- *   vault_list     list a directory within the vault
- *   batcave_findings_list   list finding files in the findings dir
- *   batcave_finding_read    read one finding file (size-capped)
+ *   vault_search    grep/glob within the vault
+ *   vault_read      read one vault file (size-capped)
+ *   vault_list      list a directory within the vault
+ *   findings_list   list finding files in the findings dir
+ *   finding_read    read one finding file (size-capped)
  *
- * Scope: vault_* → 'vault:read'; batcave_* → 'batcave:read'
- * (batcave:read also requires vault:read per SCOPE_PROFILE; this is enforced at
+ * Scope: vault_* → 'vault:read'; findings_* / finding_* → 'findings:read'
+ * (findings:read also requires vault:read per SCOPE_PROFILE; this is enforced at
  * the OAuth listener level, not duplicated here.)
+ *
+ * Legacy aliases (for private instances that relied on the old batcave_* names):
+ *   CONNECTOME_VAULT_ROOT falls back to GOTHAM_VAULT if set.
+ *   CONNECTOME_FINDINGS_DIR falls back to CONNECTOME_BATCAVE_FINDINGS_DIR if set.
  */
 
 import { readdirSync, readFileSync, statSync, existsSync, realpathSync } from 'node:fs';
@@ -46,27 +50,29 @@ export const DEFAULT_SEARCH_MAX_RESULTS = 20;
 export const DEFAULT_LIST_MAX_ENTRIES = 200;
 
 export interface GatewayReadsConfig {
-  /** Absolute path to the vault root ($GOTHAM_VAULT). */
+  /** Absolute path to the vault root ($CONNECTOME_VAULT_ROOT). */
   vaultRoot: string;
-  /** Absolute path to the Batcave findings directory. */
+  /** Absolute path to the findings directory. */
   findingsDir: string;
-  /** Maximum bytes returned by vault_read / batcave_finding_read. */
+  /** Maximum bytes returned by vault_read / finding_read. */
   readMaxBytes?: number;
   /** Maximum results returned by vault_search. */
   searchMaxResults?: number;
-  /** Maximum entries returned by vault_list / batcave_findings_list. */
+  /** Maximum entries returned by vault_list / findings_list. */
   listMaxEntries?: number;
 }
 
 /** Read from env. Returns null when CONNECTOME_GATEWAY_READS is not "on". */
 export function gatewayReadsConfigFromEnv(): GatewayReadsConfig | null {
   if (process.env.CONNECTOME_GATEWAY_READS !== 'on') return null;
-  const vault = process.env.GOTHAM_VAULT;
-  if (!vault) throw new Error('CONNECTOME_GATEWAY_READS=on but GOTHAM_VAULT is not set');
-  const findingsDefault = join(vault, 'batcave', 'findings');
+  // CONNECTOME_VAULT_ROOT is the canonical name; GOTHAM_VAULT is a legacy alias.
+  const vault = process.env.CONNECTOME_VAULT_ROOT ?? process.env.GOTHAM_VAULT;
+  if (!vault) throw new Error('CONNECTOME_GATEWAY_READS=on but CONNECTOME_VAULT_ROOT is not set');
+  const findingsDefault = join(vault, 'findings');
   return {
     vaultRoot: vault,
-    findingsDir: process.env.CONNECTOME_BATCAVE_FINDINGS_DIR ?? findingsDefault,
+    // CONNECTOME_FINDINGS_DIR is canonical; CONNECTOME_BATCAVE_FINDINGS_DIR is a legacy alias.
+    findingsDir: process.env.CONNECTOME_FINDINGS_DIR ?? process.env.CONNECTOME_BATCAVE_FINDINGS_DIR ?? findingsDefault,
     readMaxBytes: Number(process.env.GATEWAY_READ_MAX_BYTES ?? DEFAULT_READ_MAX_BYTES),
     searchMaxResults: Number(process.env.GATEWAY_SEARCH_MAX_RESULTS ?? DEFAULT_SEARCH_MAX_RESULTS),
     listMaxEntries: Number(process.env.GATEWAY_LIST_MAX_ENTRIES ?? DEFAULT_LIST_MAX_ENTRIES),
@@ -251,14 +257,14 @@ export function createGatewayReadsProvider(cfg: GatewayReadsConfig): ToolProvide
       },
     );
 
-    // ── batcave_findings_list ────────────────────────────────────────────────
+    // ── findings_list ────────────────────────────────────────────────────────
 
     server.registerTool(
-      'batcave_findings_list',
+      'findings_list',
       {
-        title: 'List Batcave findings',
+        title: 'List findings',
         description:
-          'List finding files in the Batcave findings directory. Each finding is a structured output from a Batcave run.',
+          'List finding files in the findings directory. Each finding is a structured output from an autonomous harness run.',
         inputSchema: {
           limit: z.number().int().min(1).max(200).optional().describe('Maximum number of results (default 50)'),
           since: z.string().max(50).optional().describe('ISO date string; only findings created at or after this time'),
@@ -267,7 +273,7 @@ export function createGatewayReadsProvider(cfg: GatewayReadsConfig): ToolProvide
       },
       async ({ limit = 50, since }, extra) => {
         const authInfo = extra.http?.authInfo;
-        if (lacks(authInfo, 'batcave:read')) return text('This connection lacks the batcave:read permission.', true);
+        if (lacks(authInfo, 'findings:read')) return text('This connection lacks the findings:read permission.', true);
         if (!existsSync(cfg.findingsDir)) {
           return text(JSON.stringify({ findings_dir: cfg.findingsDir, count: 0, findings: [] }));
         }
@@ -280,21 +286,21 @@ export function createGatewayReadsProvider(cfg: GatewayReadsConfig): ToolProvide
       },
     );
 
-    // ── batcave_finding_read ─────────────────────────────────────────────────
+    // ── finding_read ─────────────────────────────────────────────────────────
 
     server.registerTool(
-      'batcave_finding_read',
+      'finding_read',
       {
-        title: 'Read Batcave finding',
-        description: `Read a single Batcave finding file by name. The name must be one of the files returned by batcave_findings_list. Returns the content up to ${readMaxBytes} bytes.`,
+        title: 'Read finding',
+        description: `Read a single finding file by name. The name must be one of the files returned by findings_list. Returns the content up to ${readMaxBytes} bytes.`,
         inputSchema: {
-          name: z.string().min(1).max(260).describe('Finding file name (from batcave_findings_list)'),
+          name: z.string().min(1).max(260).describe('Finding file name (from findings_list)'),
         },
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       },
       async ({ name }, extra) => {
         const authInfo = extra.http?.authInfo;
-        if (lacks(authInfo, 'batcave:read')) return text('This connection lacks the batcave:read permission.', true);
+        if (lacks(authInfo, 'findings:read')) return text('This connection lacks the findings:read permission.', true);
         // Only allow plain file names (no path separators).
         if (name.includes('/') || name.includes('\\') || name.includes('..')) {
           return text('Finding name must be a plain file name without path separators.', true);

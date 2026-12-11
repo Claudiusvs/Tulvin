@@ -11,7 +11,7 @@
  * Host/Origin validation — per MCP spec §security:
  *
  *   DNS rebinding requires a browser. Browsers always send an Origin header on
- *   cross-origin requests. Server-to-server callers (Wayne Manor → Connectome via
+ *   cross-origin requests. Server-to-server callers (the interactive harness → Connectome via
  *   Docker hostname, Mac Claude Code → Connectome via tailnet) never send Origin and
  *   are not rebinding targets. Therefore:
  *
@@ -239,7 +239,7 @@ export async function createConnectomeMcpServer(connectome: Connectome, config: 
    *   - Origin is ALWAYS validated when present (primary DNS-rebinding defense).
    *     Browsers always send Origin on cross-origin requests.
    *   - Host is validated ONLY when strictHostValidation is true (opt-in).
-   *     Server-to-server callers like Wayne Manor (connectome:8766) or tailnet IPs
+   *     Server-to-server callers like the interactive harness (connectome:8766) or tailnet IPs
    *     never send Origin and are not rebinding targets; bearer token is sufficient.
    */
   const checkHostOrigin = (request: Request): Response | undefined => {

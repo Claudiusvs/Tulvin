@@ -4,17 +4,17 @@
  *   identity:read   read the identity layer (load_identity, identity:// resources)
  *   memory:read     search and read memory
  *   memory:write    add to memory (remember, *_add, feedback, …)
- *   vault:read      read vault files and Batcave findings (gateway reads, phase 5.1)
- *   batcave:read    alias for vault:read sub-scope; both are required for Batcave finding reads
- *   delegate        dispatch jobs to Wayne Manor / Batcave (gateway delegate, phase 5.3)
+ *   vault:read      read vault files and autonomous-harness findings (gateway reads, phase 5.1)
+ *   findings:read   sub-scope for findings-directory reads; both vault:read and findings:read required
+ *   delegate        dispatch jobs to the delegate harness (gateway delegate, phase 5.3)
  *   admin           maintenance: decay, backfills, purges, re-indexing, library management;
- *                   also required for Ops gateway tools (vault_write, vault_move, batcave_run)
+ *                   also required for Ops gateway tools (vault_write, vault_move, ops_run)
  *
  * A tool that no rule names needs `admin`. Fail closed: a new tool is invisible
  * to app connectors until someone decides which scope it belongs to.
  */
 
-export const SCOPES = ['identity:read', 'memory:read', 'memory:write', 'vault:read', 'batcave:read', 'delegate', 'admin'] as const;
+export const SCOPES = ['identity:read', 'memory:read', 'memory:write', 'vault:read', 'findings:read', 'delegate', 'admin'] as const;
 export type Scope = (typeof SCOPES)[number];
 
 export function isScope(s: string): s is Scope {
@@ -33,10 +33,10 @@ export const SCOPE_DESCRIPTIONS: Record<Scope, string> = {
   'identity:read': 'Read your identity layer (Soma, persona, pinned memories, recent activity, lessons)',
   'memory:read': 'Search and read your memory',
   'memory:write': 'Add new memories',
-  'vault:read': 'Read vault files and Batcave findings (read-only; confined to your vault root)',
-  'batcave:read': 'Read Batcave findings (requires vault:read; confined to the findings directory)',
-  delegate: 'Dispatch jobs to Wayne Manor / Batcave (creates async tasks)',
-  admin: 'Run maintenance on your memory (decay, backfills, purges, library management); required for vault writes and Batcave run',
+  'vault:read': 'Read vault files and autonomous-harness findings (read-only; confined to your vault root)',
+  'findings:read': 'Read autonomous-harness findings (requires vault:read; confined to the findings directory)',
+  delegate: 'Dispatch jobs to the delegate harness (creates async tasks)',
+  admin: 'Run maintenance on your memory (decay, backfills, purges, library management); required for vault writes and ops_run',
 };
 
 // Order matters: the first matching rule wins.
@@ -52,24 +52,26 @@ const RULES: Array<[RegExp, Scope]> = [
     'memory:write',
   ],
 
-  // Quarantine management (admin only — Batcave/Bruce-side operations)
+  // Quarantine management (admin only — autonomous-harness / operator operations)
   [/^connectome_quarantine_(list|promote|reject)$/, 'admin'],
 
   // Gateway vault reads (phase 5.1)
   [/^vault_(search|read|list)$/, 'vault:read'],
-  // Gateway Batcave reads (phase 5.1) — also require vault:read (enforced in tool impl)
-  [/^batcave_finding_(read|list)$/, 'batcave:read'],
-  [/^batcave_findings_list$/, 'batcave:read'],
+  // Gateway findings reads (phase 5.1) — also require vault:read (enforced in tool impl)
+  [/^findings_list$/, 'findings:read'],
+  [/^finding_read$/, 'findings:read'],
 
-  // Gateway ops — vault writes, batcave_run (phase 5.2); only on Ops profile
+  // Gateway ops — vault writes, ops_run (phase 5.2); only on Ops profile
   [/^vault_(write|move)$/, 'admin'],
-  [/^batcave_run$/, 'admin'],
+  [/^ops_run$/, 'admin'],
 
   // Gateway upstream proxy (phase 5.2b) — unknown upstreams treated as admin
   // The proxy enforces its own tool-level scope; unknown ones default to admin below.
 
-  // Gateway delegate — Wayne Manor jobs (phase 5.3)
-  [/^alfred_(start|status|result)$/, 'delegate'],
+  // Gateway delegate — delegated jobs (phase 5.3)
+  // Matches any tool whose name ends in _start, _status, or _result, regardless of prefix.
+  // The prefix is configured via CONNECTOME_DELEGATE_TOOL_PREFIX (default "delegate").
+  [/_(start|status|result)$/, 'delegate'],
 
   // Reads
   [

@@ -1,14 +1,18 @@
 /**
- * Wayne Manor job dispatch — phase 5.3
+ * Delegated job dispatch — phase 5.3
  *
- * Implements alfred_start, alfred_status, alfred_result — shaped to match the
- * MCP Tasks extension (so a later swap to the native Tasks extension is
+ * Implements {prefix}_start, {prefix}_status, {prefix}_result — shaped to match
+ * the MCP Tasks extension (so a later swap to the native Tasks extension is
  * mechanical) — backed by a SQLite job table.
  *
+ * The tool name prefix is configured via CONNECTOME_DELEGATE_TOOL_PREFIX
+ * (default "delegate"), giving tools named delegate_start, delegate_status,
+ * delegate_result by default.
+ *
  * Shape mirrors the MCP Tasks extension:
- *   alfred_start(task, persona?, budget?)   → { task_id, jobId, status: 'queued' }
- *   alfred_status(task_id)                  → { task_id, status, submitted_at, … }
- *   alfred_result(task_id)                  → { task_id, status, result?, error?, tokensUsed?, auditLog? }
+ *   {prefix}_start(task, persona?, budget?)   → { task_id, jobId, status: 'queued' }
+ *   {prefix}_status(task_id)                  → { task_id, status, submitted_at, … }
+ *   {prefix}_result(task_id)                  → { task_id, status, result?, error?, tokensUsed?, auditLog? }
  *
  * Worker contract (harnesses/delegate-worker/server.ts):
  *   POST  {base}/delegate/jobs
@@ -39,6 +43,7 @@
  *   CONNECTOME_DELEGATE_URL            Base URL (required when enabled; docker-network; RFC1918 OK)
  *   CONNECTOME_DELEGATE_TOKEN          Static token to send in Authorization header
  *   CONNECTOME_DELEGATE_DB             SQLite file for the job table (default ./data/delegate.db)
+ *   CONNECTOME_DELEGATE_TOOL_PREFIX    Tool name prefix (default "delegate")
  *   … budget vars above …
  */
 
@@ -76,6 +81,20 @@ export function delegateConfigFromEnv(): DelegateConfig | null {
     maxDaily: Number(process.env.CONNECTOME_DELEGATE_MAX_DAILY ?? 30),
     jobTimeoutMs: Number(process.env.CONNECTOME_DELEGATE_JOB_TIMEOUT_MS ?? 300_000),
   };
+}
+
+/**
+ * Returns the tool name prefix for the delegate tools.
+ *
+ * Reads CONNECTOME_DELEGATE_TOOL_PREFIX from the environment (default "delegate").
+ * Set to any identifier (e.g. "mybot") to use "mybot_start", "mybot_status" etc.
+ * Only lowercase letters, digits, and underscores are accepted; anything else is
+ * replaced with the default.
+ */
+export function toolPrefixFromEnv(): string {
+  const raw = process.env.CONNECTOME_DELEGATE_TOOL_PREFIX ?? '';
+  const clean = raw.toLowerCase().replace(/[^a-z0-9_]/g, '');
+  return clean || 'delegate';
 }
 
 // ─── Worker response shapes ───────────────────────────────────────────────────
@@ -341,22 +360,23 @@ async function syncFromWorker(cfg: DelegateConfig, job: Job, store: JobStore): P
 
 // ─── Tool provider ────────────────────────────────────────────────────────────
 
-export function createGatewayDelegateProvider(cfg: DelegateConfig, store?: JobStore): ToolProvider {
+export function createGatewayDelegateProvider(cfg: DelegateConfig, store?: JobStore, prefix?: string): ToolProvider {
   const jobStore = store ?? new JobStore(cfg.dbPath);
+  const p = prefix ?? toolPrefixFromEnv();
 
   return (server: McpServer, _connectome: Connectome) => {
 
-    // ── alfred_start ─────────────────────────────────────────────────────────
+    // ── {prefix}_start ───────────────────────────────────────────────────────
 
     server.registerTool(
-      'alfred_start',
+      `${p}_start`,
       {
-        title: 'Start Alfred job',
+        title: 'Start delegated job',
         description:
-          'Start an asynchronous Wayne Manor job. Dispatches to the internal delegate worker. ' +
-          'Returns a task_id. Poll with alfred_status; retrieve the result with alfred_result.',
+          'Start an asynchronous delegated job. Dispatches to the internal delegate worker. ' +
+          `Returns a task_id. Poll with ${p}_status; retrieve the result with ${p}_result.`,
         inputSchema: {
-          task: z.string().min(1).max(2000).describe('The task description for the Wayne Manor harness'),
+          task: z.string().min(1).max(2000).describe('The task description for the delegated harness'),
           persona: z.string().max(64).optional().describe('Optional persona to use (e.g. "batman", "oracle")'),
           budget: z.object({
             maxTurns: z.number().int().min(1).max(100).optional(),
@@ -440,17 +460,17 @@ export function createGatewayDelegateProvider(cfg: DelegateConfig, store?: JobSt
       },
     );
 
-    // ── alfred_status ────────────────────────────────────────────────────────
+    // ── {prefix}_status ──────────────────────────────────────────────────────
 
     server.registerTool(
-      'alfred_status',
+      `${p}_status`,
       {
-        title: 'Alfred job status',
+        title: 'Delegated job status',
         description:
-          'Check the status of an Alfred job. Polls the worker for live status; falls back to ' +
+          'Check the status of a delegated job. Polls the worker for live status; falls back to ' +
           'cached state if the worker is unreachable.',
         inputSchema: {
-          task_id: z.string().uuid().describe('The task_id returned by alfred_start'),
+          task_id: z.string().uuid().describe(`The task_id returned by ${p}_start`),
         },
         annotations: {
           readOnlyHint: true,
@@ -481,17 +501,17 @@ export function createGatewayDelegateProvider(cfg: DelegateConfig, store?: JobSt
       },
     );
 
-    // ── alfred_result ────────────────────────────────────────────────────────
+    // ── {prefix}_result ──────────────────────────────────────────────────────
 
     server.registerTool(
-      'alfred_result',
+      `${p}_result`,
       {
-        title: 'Alfred job result',
+        title: 'Delegated job result',
         description:
-          'Retrieve the full result of an Alfred job. Polls the worker for the latest state; ' +
+          'Retrieve the full result of a delegated job. Polls the worker for the latest state; ' +
           'returns null result while still running.',
         inputSchema: {
-          task_id: z.string().uuid().describe('The task_id returned by alfred_start'),
+          task_id: z.string().uuid().describe(`The task_id returned by ${p}_start`),
         },
         annotations: {
           readOnlyHint: true,

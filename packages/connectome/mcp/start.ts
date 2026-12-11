@@ -32,14 +32,14 @@
  *                                  Use for A/B testing against directive before promoting to default.
  *
  * Phase 5 — gateway (all off by default):
- *   CONNECTOME_GATEWAY_READS=on   Enable vault and Batcave read tools (phase 5.1)
- *   GOTHAM_VAULT=<path>           Vault root (required for gateway reads/ops)
- *   CONNECTOME_BATCAVE_FINDINGS_DIR  Batcave findings dir (default $GOTHAM_VAULT/batcave/findings)
- *   CONNECTOME_GATEWAY_OPS=on     Enable vault write and Batcave run tools (phase 5.2)
- *   CONNECTOME_BATCAVE_REQUESTS_DIR  Batcave requests dir (default $GOTHAM_VAULT/batcave/requests)
+ *   CONNECTOME_GATEWAY_READS=on   Enable vault and findings read tools (phase 5.1)
+ *   CONNECTOME_VAULT_ROOT=<path>  Vault root (required for gateway reads/ops); legacy alias: GOTHAM_VAULT
+ *   CONNECTOME_FINDINGS_DIR       Findings dir (default $CONNECTOME_VAULT_ROOT/findings); legacy alias: CONNECTOME_BATCAVE_FINDINGS_DIR
+ *   CONNECTOME_GATEWAY_OPS=on     Enable vault write and job-queue tools (phase 5.2)
+ *   CONNECTOME_JOBS_DIR           Jobs dir (default $CONNECTOME_VAULT_ROOT/jobs); legacy alias: CONNECTOME_BATCAVE_REQUESTS_DIR
  *   CONNECTOME_OPS_AUDIT_LOG      JSON-lines audit log for ops writes
  *   CONNECTOME_PROXY_CONFIG       Path to proxy config JSON or inline JSON (phase 5.2b)
- *   CONNECTOME_DELEGATE=on        Enable Wayne Manor job dispatch (phase 5.3)
+ *   CONNECTOME_DELEGATE=on        Enable delegate job dispatch (phase 5.3)
  *   CONNECTOME_DELEGATE_URL       Dispatch URL (docker-network only; required when delegate enabled)
  *   CONNECTOME_DELEGATE_TOKEN     Static token for the dispatch URL
  *   CONNECTOME_DELEGATE_DB        SQLite job table (default ./data/delegate.db)
@@ -177,7 +177,7 @@ async function main(): Promise<void> {
     log('connectome.plugin_ready', { plugin: 'connectome-code', repos: codeConfig.repos.map((r) => r.id) });
   }
 
-  // Identity over MCP (load_identity, identity://, remember, start-as-alfred) when a Soma folder is configured.
+  // Identity over MCP (load_identity, identity://, remember, start-as-<persona-slug>) when a Soma folder is configured.
   const oauth = oauthConfigFromEnv();
   const identity = identityFromEnv();
   const owner = process.env.CONNECTOME_IDENTITY_SUBJECT ?? oauth?.subjects[0]?.id;
@@ -195,18 +195,18 @@ async function main(): Promise<void> {
     log('connectome.plugin_ready', { plugin: 'probe', http: !!probe.key, marker: !!probe.marker });
   }
 
-  // Phase 5.1 — gateway vault + Batcave reads (CONNECTOME_GATEWAY_READS=on).
+  // Phase 5.1 — gateway vault + findings reads (CONNECTOME_GATEWAY_READS=on).
   const gatewayReadsCfg = gatewayReadsConfigFromEnv();
   if (gatewayReadsCfg) {
     toolProviders.push(createGatewayReadsProvider(gatewayReadsCfg));
     log('connectome.plugin_ready', { plugin: 'gateway-reads', vaultRoot: gatewayReadsCfg.vaultRoot, findingsDir: gatewayReadsCfg.findingsDir });
   }
 
-  // Phase 5.2 — gateway ops: vault writes + Batcave run (CONNECTOME_GATEWAY_OPS=on).
+  // Phase 5.2 — gateway ops: vault writes + job queue (CONNECTOME_GATEWAY_OPS=on).
   const gatewayOpsCfg = gatewayOpsConfigFromEnv();
   if (gatewayOpsCfg) {
     toolProviders.push(createGatewayOpsProvider(gatewayOpsCfg));
-    log('connectome.plugin_ready', { plugin: 'gateway-ops', vaultRoot: gatewayOpsCfg.vaultRoot, batcaveRequestsDir: gatewayOpsCfg.batcaveRequestsDir });
+    log('connectome.plugin_ready', { plugin: 'gateway-ops', vaultRoot: gatewayOpsCfg.vaultRoot, jobsDir: gatewayOpsCfg.jobsDir });
   }
 
   // Phase 5.2b — upstream MCP proxy (CONNECTOME_PROXY_CONFIG set).
@@ -217,7 +217,7 @@ async function main(): Promise<void> {
     log('connectome.plugin_ready', { plugin: 'gateway-proxy', upstreams: proxyConfig.upstreams.map((u) => u.name) });
   }
 
-  // Phase 5.3 — Wayne Manor job dispatch (CONNECTOME_DELEGATE=on).
+  // Phase 5.3 — Delegate job dispatch (CONNECTOME_DELEGATE=on).
   const delegateCfg = delegateConfigFromEnv();
   if (delegateCfg) {
     toolProviders.push(createGatewayDelegateProvider(delegateCfg));
@@ -251,8 +251,10 @@ async function main(): Promise<void> {
   // self-contained (ChatGPT uses only that prefix). Longer content is for
   // clients that expose the full instructions string.
   const principalName = identity?.principalName ?? 'the user';
-  const personaName = identity?.personaName ?? 'Alfred';
-  const instructionsBrief = `Connectome MCP — memory and identity for ${personaName} (${principalName}'s assistant on Tulvin). To start: call load_identity or the start-as-alfred prompt. Memory: connectome_retrieve, connectome_episodic_search, connectome_semantic_search, remember. Quarantine review: connectome_quarantine_* (admin scope).`.slice(0, 512);
+  const personaName = identity?.personaName ?? 'Assistant';
+  const { personaSlug } = await import('./identity-tools');
+  const promptSlug = personaSlug(identity?.personaName);
+  const instructionsBrief = `Connectome MCP — memory and identity for ${personaName} (${principalName}'s assistant on Tulvin). To start: call load_identity or the start-as-${promptSlug} prompt. Memory: connectome_retrieve, connectome_episodic_search, connectome_semantic_search, remember. Quarantine review: connectome_quarantine_* (admin scope).`.slice(0, 512);
   const instructionsFull = probe?.marker
     ? `${instructionsBrief}\n\nProbe marker: ${probe.marker}`
     : instructionsBrief;

@@ -53,19 +53,19 @@ describe('deckForEngram', () => {
   });
 
   test('a topic tag routes to its topic deck, ahead of the papers source', () => {
-    const topical = decksUnder('Gotham', { neuroscience: 'Neuroscience', Vocab: 'Vocabulary' });
+    const topical = decksUnder('Workspace', { neuroscience: 'Neuroscience', Vocab: 'Vocabulary' });
     const tagged = (tags: string[], source?: string) => ({ ...semantic('t', 'a', 'b', 'c', source), tags });
-    expect(deckForEngram(tagged(['misc', 'Neuroscience']), topical)).toBe('Gotham::Neuroscience');
-    expect(deckForEngram(tagged(['#vocab']), topical)).toBe('Gotham::Vocabulary');
-    expect(deckForEngram(tagged(['neuroscience'], 'papers'), topical)).toBe('Gotham::Neuroscience');
-    expect(deckForEngram(tagged(['other'], 'papers'), topical)).toBe('Gotham::Papers');
-    expect(deckForEngram(tagged([]), topical)).toBe('Gotham::Notes');
+    expect(deckForEngram(tagged(['misc', 'Neuroscience']), topical)).toBe('Workspace::Neuroscience');
+    expect(deckForEngram(tagged(['#vocab']), topical)).toBe('Workspace::Vocabulary');
+    expect(deckForEngram(tagged(['neuroscience'], 'papers'), topical)).toBe('Workspace::Neuroscience');
+    expect(deckForEngram(tagged(['other'], 'papers'), topical)).toBe('Workspace::Papers');
+    expect(deckForEngram(tagged([]), topical)).toBe('Workspace::Notes');
   });
 
   test('allDecks lists topic decks between Papers and Suggested', () => {
-    const topical = decksUnder('Gotham', { vocab: 'Vocabulary', neuro: 'Neuroscience', neuroscience: 'Neuroscience' });
+    const topical = decksUnder('Workspace', { vocab: 'Vocabulary', neuro: 'Neuroscience', neuroscience: 'Neuroscience' });
     expect(allDecks(topical)).toEqual([
-      'Gotham::Notes', 'Gotham::Papers', 'Gotham::Neuroscience', 'Gotham::Vocabulary', 'Gotham::Suggested',
+      'Workspace::Notes', 'Workspace::Papers', 'Workspace::Neuroscience', 'Workspace::Vocabulary', 'Workspace::Suggested',
     ]);
   });
 });
@@ -81,12 +81,12 @@ describe('parseTopicDecks', () => {
 });
 
 describe('resolveDeck', () => {
-  const d = decksUnder('Gotham');
+  const d = decksUnder('Workspace');
   test('bare names go under the parent; full names under it are kept', () => {
-    expect(resolveDeck('Vocabulary', d)).toBe('Gotham::Vocabulary');
-    expect(resolveDeck('Gotham::Neuroscience::Memory', d)).toBe('Gotham::Neuroscience::Memory');
-    expect(resolveDeck('Other::X', d)).toBe('Gotham::Other::X');
-    expect(resolveDeck('  ', d)).toBe('Gotham::Notes');
+    expect(resolveDeck('Vocabulary', d)).toBe('Workspace::Vocabulary');
+    expect(resolveDeck('Workspace::Neuroscience::Memory', d)).toBe('Workspace::Neuroscience::Memory');
+    expect(resolveDeck('Other::X', d)).toBe('Workspace::Other::X');
+    expect(resolveDeck('  ', d)).toBe('Workspace::Notes');
   });
 });
 

@@ -1,14 +1,14 @@
 /**
  * Gateway ops tools — phase 5.2
  *
- * Vault write tools and Batcave job dispatch, available only on the Ops profile
- * (connector profile 'tulvin-ops') with the 'admin' scope, and only when
+ * Vault write tools and autonomous-harness job dispatch, available only on the Ops
+ * profile (connector profile 'tulvin-ops') with the 'admin' scope, and only when
  * CONNECTOME_GATEWAY_OPS=on.
  *
  * Tools:
- *   vault_write     Write (create or overwrite) a file in the vault with provenance
- *   vault_move      Move or rename a file within the vault with provenance
- *   batcave_run     Write a Batcave job request file (Batcave picks it up; no process control)
+ *   vault_write   Write (create or overwrite) a file in the vault with provenance
+ *   vault_move    Move or rename a file within the vault with provenance
+ *   ops_run       Write a job request file (the autonomous harness picks it up; no process control)
  *
  * Security:
  *   - Ops profile only: each tool checks connectorProfile === 'tulvin-ops'. A
@@ -30,8 +30,8 @@
  *
  * Env:
  *   CONNECTOME_GATEWAY_OPS=on          Enable these tools (default off)
- *   GOTHAM_VAULT=<path>                Vault root (required when ops enabled)
- *   CONNECTOME_BATCAVE_REQUESTS_DIR    Dir Batcave polls for job requests (default $GOTHAM_VAULT/batcave/requests)
+ *   CONNECTOME_VAULT_ROOT=<path>       Vault root (required when ops enabled); legacy alias: GOTHAM_VAULT
+ *   CONNECTOME_JOBS_DIR                Dir the autonomous harness polls for job requests (default $CONNECTOME_VAULT_ROOT/jobs)
  *   CONNECTOME_OPS_AUDIT_LOG           JSON-lines audit file for ops writes (default none → process log)
  */
 
@@ -54,17 +54,20 @@ import { containPath } from './gateway-reads';
 
 export interface GatewayOpsConfig {
   vaultRoot: string;
-  batcaveRequestsDir: string;
+  /** Directory the autonomous harness polls for job requests. */
+  jobsDir: string;
   auditLogPath?: string;
 }
 
 export function gatewayOpsConfigFromEnv(): GatewayOpsConfig | null {
   if (process.env.CONNECTOME_GATEWAY_OPS !== 'on') return null;
-  const vault = process.env.GOTHAM_VAULT;
-  if (!vault) throw new Error('CONNECTOME_GATEWAY_OPS=on but GOTHAM_VAULT is not set');
+  // CONNECTOME_VAULT_ROOT is canonical; GOTHAM_VAULT is a legacy alias.
+  const vault = process.env.CONNECTOME_VAULT_ROOT ?? process.env.GOTHAM_VAULT;
+  if (!vault) throw new Error('CONNECTOME_GATEWAY_OPS=on but CONNECTOME_VAULT_ROOT is not set');
   return {
     vaultRoot: vault,
-    batcaveRequestsDir: process.env.CONNECTOME_BATCAVE_REQUESTS_DIR ?? join(vault, 'batcave', 'requests'),
+    // CONNECTOME_JOBS_DIR is canonical; CONNECTOME_BATCAVE_REQUESTS_DIR is a legacy alias.
+    jobsDir: process.env.CONNECTOME_JOBS_DIR ?? process.env.CONNECTOME_BATCAVE_REQUESTS_DIR ?? join(vault, 'jobs'),
     auditLogPath: process.env.CONNECTOME_OPS_AUDIT_LOG,
   };
 }
@@ -287,16 +290,16 @@ export function createGatewayOpsProvider(cfg: GatewayOpsConfig): ToolProvider {
       },
     );
 
-    // ── batcave_run ──────────────────────────────────────────────────────────
+    // ── ops_run ──────────────────────────────────────────────────────────────
 
     server.registerTool(
-      'batcave_run',
+      'ops_run',
       {
-        title: 'Request Batcave run',
+        title: 'Queue autonomous job',
         description:
-          'Write a job request file to the Batcave requests directory. The Batcave daemon polls this directory and picks up requests. This tool does NOT start a process — it queues a job for the autonomous harness to handle asynchronously. Requires the tulvin-ops connector profile and the admin scope.',
+          'Write a job request file to the jobs directory. The autonomous harness polls this directory and picks up requests. This tool does NOT start a process — it queues a job for the autonomous harness to handle asynchronously. Requires the tulvin-ops connector profile and the admin scope.',
         inputSchema: {
-          task: z.string().min(1).max(2000).describe('Task description for the Batcave job'),
+          task: z.string().min(1).max(2000).describe('Task description for the autonomous harness job'),
           context: z.record(z.string(), z.unknown()).optional().describe('Additional context key-value pairs for the job'),
           priority: z.enum(['low', 'normal', 'high']).optional().describe('Job priority (default normal)'),
         },
@@ -313,20 +316,20 @@ export function createGatewayOpsProvider(cfg: GatewayOpsConfig): ToolProvider {
         if (lacks(authInfo, 'admin')) return text('This tool requires the admin scope.', true);
         if (!isOpsProfile(authInfo)) return text('This tool is only available on the tulvin-ops connector profile.', true);
 
-        // Always confirm before queuing a Batcave job.
+        // Always confirm before queuing a job.
         const { confirmed, reason: why } = await requestConfirmation(
           extra as Parameters<typeof requestConfirmation>[0],
-          `Confirm batcave_run: "${task.slice(0, 100)}${task.length > 100 ? '…' : ''}"`,
+          `Confirm ops_run: "${task.slice(0, 100)}${task.length > 100 ? '…' : ''}"`,
           { task: task.slice(0, 200), priority, tainted: isTainted(authInfo) },
         );
         if (!confirmed) {
-          return text(`Batcave run refused: ${why ?? 'confirmation_required'}. Provide explicit confirmation via the confirmation prompt.`, true);
+          return text(`ops_run refused: ${why ?? 'confirmation_required'}. Provide explicit confirmation via the confirmation prompt.`, true);
         }
 
         try {
-          mkdirSync(cfg.batcaveRequestsDir, { recursive: true });
+          mkdirSync(cfg.jobsDir, { recursive: true });
         } catch (e) {
-          return text(`Failed to create requests directory: ${(e as Error).message}`, true);
+          return text(`Failed to create jobs directory: ${(e as Error).message}`, true);
         }
 
         const jobId = randomUUID();
@@ -342,14 +345,14 @@ export function createGatewayOpsProvider(cfg: GatewayOpsConfig): ToolProvider {
           tainted: isTainted(authInfo),
         };
 
-        const jobFile = join(cfg.batcaveRequestsDir, `${jobId}.json`);
+        const jobFile = join(cfg.jobsDir, `${jobId}.json`);
         try {
           writeFileSync(jobFile, JSON.stringify(request, null, 2), 'utf-8');
         } catch (e) {
           return text(`Failed to write job request: ${(e as Error).message}`, true);
         }
 
-        writeAudit(cfg.auditLogPath, { op: 'batcave_run', ...request });
+        writeAudit(cfg.auditLogPath, { op: 'ops_run', ...request });
         return text(JSON.stringify({ queued: true, job_id: jobId, file: jobFile, priority }));
       },
     );

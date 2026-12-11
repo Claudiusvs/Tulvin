@@ -12,7 +12,8 @@
  *   connectome_quarantine_promote approve a quarantined engram into the main corpus
  *   connectome_quarantine_reject  mark a quarantined engram as rejected
  *
- *   start-as-alfred   MCP prompt: load the identity bundle at conversation start
+ *   start-as-<persona-slug>   MCP prompt: load the identity bundle at conversation start
+ *                             (slug derived from CONNECTOME_IDENTITY_PERSONA; default "start-as-assistant")
  *
  * The caller comes from `extra.authInfo` (set by the OAuth listener). On the
  * private listener there is none, and the default subject applies.
@@ -21,7 +22,7 @@
  *   Writes that arrive via the public (OAuth) listener — where `authInfo` is
  *   defined and `connectorProfile` is 'tulvin' (or absent, defaulting to quarantine)
  *   — are tagged `'quarantine'` before storage. Recall tools exclude quarantined
- *   engrams by default. Only a Batcave/Bruce-side admin call can promote or reject.
+ *   engrams by default. Only an admin call can promote or reject.
  *   Writes over the tailnet static token (`authInfo === undefined`) are never quarantined.
  */
 
@@ -37,6 +38,25 @@ export interface IdentityToolOptions {
   resolve: (subject: string | undefined) => IdentitySources | null;
   /** Longest text `remember` accepts. Default 4000. */
   maxRememberChars?: number;
+  /**
+   * Slug used as the MCP prompt name: `start-as-<promptSlug>`.
+   * When omitted the slug is derived from the configured persona name
+   * (lowercase, non-alphanumeric runs replaced with hyphens), falling back to
+   * "assistant".  Set this explicitly when you need a stable prompt name that
+   * does not depend on the persona name.
+   */
+  promptSlug?: string;
+}
+
+/**
+ * Derive a URL/slug-safe identifier from a persona name.
+ *
+ * "Assistant" → "assistant", "My Helper" → "my-helper", "" → "assistant".
+ */
+export function personaSlug(name?: string): string {
+  if (!name) return 'assistant';
+  const s = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return s || 'assistant';
 }
 
 const text = (t: string, isError = false) => ({ content: [{ type: 'text' as const, text: t }], ...(isError ? { isError: true } : {}) });
@@ -69,7 +89,7 @@ export function connectorLabel(client: string): string {
  * Returns true when this write should be quarantined.
  *
  * Rule: quarantine all writes from the OAuth public listener UNLESS the caller
- * has the 'tulvin-ops' connector profile (Ops endpoint, explicit Bruce/Batcave grant).
+ * has the 'tulvin-ops' connector profile (Ops endpoint, explicit operator grant).
  * Writes from the tailnet static token (authInfo === undefined) are always trusted.
  */
 export function shouldQuarantine(authInfo: AuthInfo | undefined): boolean {
@@ -130,6 +150,10 @@ export const CLAUDE_CODE_STARTUP_MAX_CHARS = 10_000;
 
 export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvider {
   const maxChars = opts.maxRememberChars ?? 4000;
+  // Determine the prompt slug: explicit option, or derived from the persona name, or fallback.
+  const resolvedSrc = opts.resolve(undefined);
+  const slug = opts.promptSlug ?? personaSlug(resolvedSrc?.personaName);
+  const personaDisplayName = resolvedSrc?.personaName ?? 'assistant';
 
   return (server: McpServer, connectome: Connectome) => {
     server.registerTool(
@@ -204,11 +228,13 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
     }
 
     // MCP prompt: explicit session-start loader for clients that support prompts.
-    // User-invocable (e.g. via /start-as-alfred in Claude Code) — not auto-injected.
+    // User-invocable (e.g. via /start-as-<persona-slug> in Claude Code) — not auto-injected.
+    // The prompt name is derived from the persona's display name; configure it via
+    // opts.promptSlug or CONNECTOME_IDENTITY_PERSONA.
     server.registerPrompt(
-      'start-as-alfred',
+      `start-as-${slug}`,
       {
-        title: 'Start as Alfred',
+        title: `Start as ${personaDisplayName}`,
         description:
           'Load the identity bundle for this workspace. Invoke at the start of a session before answering, as an alternative to calling the load_identity tool.',
       },

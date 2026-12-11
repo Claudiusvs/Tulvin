@@ -25,7 +25,7 @@ import { scopeForTool } from '../mcp/oauth/scopes';
 import type { AuditEvent } from '../mcp/oauth/audit';
 import type { EmbeddingAdapter } from '../storage/embedding';
 
-const ISSUER = 'https://alfred.example.ts.net';
+const ISSUER = 'https://assistant.example.ts.net';
 const RESOURCE = `${ISSUER}/mcp`;
 const STATIC = 'static-tailnet-token-0123456789';
 const REDIRECT = 'https://claude.ai/api/mcp/auth_callback';
@@ -254,7 +254,7 @@ beforeAll(async () => {
       }) as typeof fetch,
     },
   });
-  h = { dir, connectome, mcp, pub, store, config, audit, clock, authn: new SoftAuthenticator('alfred.example.ts.net', ISSUER), cimdDocs };
+  h = { dir, connectome, mcp, pub, store, config, audit, clock, authn: new SoftAuthenticator('assistant.example.ts.net', ISSUER), cimdDocs };
 });
 
 afterAll(async () => {
@@ -350,7 +350,7 @@ describe('passkey sign-in and MCP calls', () => {
   test('enrollment stores a passkey; the link works once', async () => {
     const t = h.store.createEnrollment('bruce');
     const opts = await (await call('/oauth/enroll/options', postJson({ t }))).json();
-    expect(opts.rp.id).toBe('alfred.example.ts.net');
+    expect(opts.rp.id).toBe('assistant.example.ts.net');
     expect(opts.authenticatorSelection.userVerification).toBe('required');
     const ok = await call('/oauth/enroll/verify', postJson({ t, response: h.authn.register(opts.challenge), label: 'iPhone' }));
     expect(ok.status).toBe(200);
@@ -640,7 +640,7 @@ describe('authorization server refuses', () => {
   });
 
   test('an unknown passkey', async () => {
-    const stranger = new SoftAuthenticator('alfred.example.ts.net', ISSUER);
+    const stranger = new SoftAuthenticator('assistant.example.ts.net', ISSUER);
     const q = new URLSearchParams({ response_type: 'code', client_id: clientId, redirect_uri: REDIRECT, code_challenge: pkce().challenge, code_challenge_method: 'S256' });
     const flow = /const flow="([^"]+)"/.exec(await (await call(`/authorize?${q}`)).text())![1];
     const opts = await (await call('/oauth/passkey/options', postJson({ flow }))).json();

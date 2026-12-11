@@ -5,7 +5,7 @@
  * Chat apps run no hooks, so the same blocks are served over MCP
  * (`load_identity`, `identity://…`). Both paths build the blocks here, from
  * the same files and with the same truncation rules, so an app connector and
- * a terminal session see the same Alfred.
+ * a terminal session see the same assistant.
  *
  * Sections, in order (each optional):
  *   principal  the principal's Soma           <{principal}-soma>
@@ -26,7 +26,7 @@ export interface IdentitySources {
   principalDir?: string;
   /** Pinned-memories file; excluded from the Soma list when it sits in principalDir. */
   pinnedFile?: string;
-  /** Display name of the assistant persona, e.g. "Alfred". */
+  /** Display name of the assistant persona, e.g. "Assistant". */
   personaName?: string;
   personaDir?: string;
   /** Recent-activity file; its last ~500 characters are shown. */

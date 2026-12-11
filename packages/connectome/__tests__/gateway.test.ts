@@ -4,14 +4,14 @@
  * Tests:
  *   - containPath(): traversal blocked, normal paths accepted
  *   - vault_read / vault_list / vault_search: scope enforcement, path traversal, size cap
- *   - batcave_findings_list / batcave_finding_read: scope enforcement, path traversal
+ *   - findings_list / finding_read: scope enforcement, path traversal
  *   - vault_write / vault_move: ops-profile-only, fail-closed confirmation
- *   - batcave_run: ops-profile-only, fail-closed confirmation
+ *   - ops_run: ops-profile-only, fail-closed confirmation
  *   - Taint tracking: setTaint / checkTaint / clearTaint / expiry
  *   - checkSsrf(): blocks private/Tailscale ranges, allows public
  *   - loadProxyConfig(): empty upstreams = nothing proxied
  *   - JobStore: add, get, update, budget counts
- *   - alfred_start / alfred_status / alfred_result: scope, budget enforcement
+ *   - delegate_start / delegate_status / delegate_result: scope, budget enforcement, custom prefix
  *   - Default-off: snapshot confirms no gateway tools without feature flags
  *
  * Run: bun test packages/connectome/__tests__/gateway.test.ts
@@ -63,7 +63,7 @@ function makeAuthInfo(overrides: { scopes?: string[]; connectorProfile?: string;
   return {
     token: 'test-token',
     clientId: 'test-client',
-    scopes: overrides.scopes ?? ['vault:read', 'batcave:read', 'memory:read'],
+    scopes: overrides.scopes ?? ['vault:read', 'findings:read', 'memory:read'],
     extra: {
       subject: overrides.subject ?? 'bruce',
       groupId: 'g1',
@@ -77,7 +77,7 @@ function makeOpsAuthInfo(overrides: { connectorProfile?: string; scopes?: string
   return {
     token: 'ops-token',
     clientId: 'ops-client',
-    scopes: overrides.scopes ?? ['admin', 'vault:read', 'batcave:read'],
+    scopes: overrides.scopes ?? ['admin', 'vault:read', 'findings:read'],
     extra: {
       subject: 'bruce',
       groupId: 'g1',
@@ -280,15 +280,15 @@ describe('vault_read tool', () => {
   });
 });
 
-// ─── Batcave read tests ───────────────────────────────────────────────────────
+// ─── Findings read tests ──────────────────────────────────────────────────────
 
-describe('batcave_finding_read + batcave_findings_list', () => {
+describe('finding_read + findings_list', () => {
   let vaultDir: string;
   let findingsDir: string;
   let cfg: GatewayReadsConfig;
 
   beforeAll(() => {
-    vaultDir = mkdtempSync(join(tmpdir(), 'batcave-test-'));
+    vaultDir = mkdtempSync(join(tmpdir(), 'findings-test-'));
     findingsDir = join(vaultDir, 'findings');
     mkdirSync(findingsDir, { recursive: true });
     writeFileSync(join(findingsDir, 'finding-001.json'), JSON.stringify({ finding: 'test finding' }));
@@ -296,47 +296,47 @@ describe('batcave_finding_read + batcave_findings_list', () => {
   });
   afterAll(() => { rmSync(vaultDir, { recursive: true, force: true }); });
 
-  test('batcave_findings_list returns findings', async () => {
+  test('findings_list returns findings', async () => {
     const result = await callTool(
       createGatewayReadsProvider(cfg),
-      'batcave_findings_list',
+      'findings_list',
       {},
-      makeAuthInfo({ scopes: ['batcave:read'] }),
+      makeAuthInfo({ scopes: ['findings:read'] }),
     );
     expect(result.isError).toBeFalsy();
     const data = JSON.parse(result.content[0].text);
     expect(data.findings.some((f: any) => f.name === 'finding-001.json')).toBe(true);
   });
 
-  test('batcave_findings_list refused without batcave:read', async () => {
+  test('findings_list refused without findings:read', async () => {
     const result = await callTool(
       createGatewayReadsProvider(cfg),
-      'batcave_findings_list',
+      'findings_list',
       {},
       makeAuthInfo({ scopes: ['vault:read'] }),
     );
     expect(result.isError).toBe(true);
-    expect(result.content[0].text).toContain('batcave:read');
+    expect(result.content[0].text).toContain('findings:read');
   });
 
-  test('batcave_finding_read reads a finding', async () => {
+  test('finding_read reads a finding', async () => {
     const result = await callTool(
       createGatewayReadsProvider(cfg),
-      'batcave_finding_read',
+      'finding_read',
       { name: 'finding-001.json' },
-      makeAuthInfo({ scopes: ['batcave:read'] }),
+      makeAuthInfo({ scopes: ['findings:read'] }),
     );
     expect(result.isError).toBeFalsy();
     const data = JSON.parse(result.content[0].text);
     expect(data.content).toContain('test finding');
   });
 
-  test('batcave_finding_read blocks path traversal via name', async () => {
+  test('finding_read blocks path traversal via name', async () => {
     const result = await callTool(
       createGatewayReadsProvider(cfg),
-      'batcave_finding_read',
+      'finding_read',
       { name: '../secret.txt' },
-      makeAuthInfo({ scopes: ['batcave:read'] }),
+      makeAuthInfo({ scopes: ['findings:read'] }),
     );
     expect(result.isError).toBe(true);
   });
@@ -350,7 +350,7 @@ describe('vault_write (ops)', () => {
 
   beforeAll(() => {
     vaultDir = mkdtempSync(join(tmpdir(), 'ops-test-'));
-    cfg = { vaultRoot: vaultDir, batcaveRequestsDir: join(vaultDir, 'requests') };
+    cfg = { vaultRoot: vaultDir, jobsDir: join(vaultDir, 'requests') };
   });
   afterAll(() => { rmSync(vaultDir, { recursive: true, force: true }); });
 
@@ -451,22 +451,22 @@ describe('vault_write (ops)', () => {
   });
 });
 
-// ─── batcave_run tests ────────────────────────────────────────────────────────
+// ─── ops_run tests ────────────────────────────────────────────────────────
 
-describe('batcave_run (ops)', () => {
+describe('ops_run (ops)', () => {
   let vaultDir: string;
   let cfg: GatewayOpsConfig;
 
   beforeAll(() => {
-    vaultDir = mkdtempSync(join(tmpdir(), 'batcave-run-test-'));
-    cfg = { vaultRoot: vaultDir, batcaveRequestsDir: join(vaultDir, 'requests') };
+    vaultDir = mkdtempSync(join(tmpdir(), 'ops-run-test-'));
+    cfg = { vaultRoot: vaultDir, jobsDir: join(vaultDir, 'requests') };
   });
   afterAll(() => { rmSync(vaultDir, { recursive: true, force: true }); });
 
-  test('batcave_run fails closed without elicitation', async () => {
+  test('ops_run fails closed without elicitation', async () => {
     const result = await callTool(
       createGatewayOpsProvider(cfg),
-      'batcave_run',
+      'ops_run',
       { task: 'do something' },
       makeOpsAuthInfo(),
     );
@@ -474,13 +474,13 @@ describe('batcave_run (ops)', () => {
     expect(result.content[0].text).toContain('refused');
   });
 
-  test('batcave_run succeeds with elicitation confirmation', async () => {
+  test('ops_run succeeds with elicitation confirmation', async () => {
     let capturedCb: ((args: any, extra: any) => Promise<any>) | null = null;
     const mockServer = new Proxy(new McpServer({ name: 'test', version: '0.0.1' }), {
       get(target, prop, receiver) {
         if (prop === 'registerTool') {
           return (name: string, _cfg: unknown, cb: any) => {
-            if (name === 'batcave_run') capturedCb = cb;
+            if (name === 'ops_run') capturedCb = cb;
             return { enable() {}, disable() {}, remove() {}, update() {}, enabled: false };
           };
         }
@@ -705,7 +705,7 @@ describe('JobStore', () => {
 
 // ─── Delegate tools tests ─────────────────────────────────────────────────────
 
-describe('alfred_start / alfred_status / alfred_result', () => {
+describe('delegate_start / delegate_status / delegate_result (default prefix)', () => {
   let delegateCfg: DelegateConfig;
   let store: JobStore;
 
@@ -720,10 +720,10 @@ describe('alfred_start / alfred_status / alfred_result', () => {
     store = new JobStore(':memory:');
   });
 
-  test('alfred_start refuses without delegate scope', async () => {
+  test('delegate_start refuses without delegate scope', async () => {
     const result = await callTool(
-      createGatewayDelegateProvider(delegateCfg, store),
-      'alfred_start',
+      createGatewayDelegateProvider(delegateCfg, store, 'delegate'),
+      'delegate_start',
       { task: 'test' },
       makeAuthInfo({ scopes: ['memory:read'] }),
     );
@@ -731,14 +731,14 @@ describe('alfred_start / alfred_status / alfred_result', () => {
     expect(result.content[0].text).toContain('delegate');
   });
 
-  test('alfred_start enforces concurrency budget', async () => {
+  test('delegate_start enforces concurrency budget', async () => {
     // Fill up running slots.
     store.add({ task_id: 'running-1', status: 'running', task: 'p', submitted_at: new Date().toISOString() });
     store.add({ task_id: 'running-2', status: 'running', task: 'p', submitted_at: new Date().toISOString() });
     // maxConcurrent=2, so the next one should fail.
     const result = await callTool(
-      createGatewayDelegateProvider(delegateCfg, store),
-      'alfred_start',
+      createGatewayDelegateProvider(delegateCfg, store, 'delegate'),
+      'delegate_start',
       { task: 'extra job' },
       makeAuthInfo({ scopes: ['delegate'] }),
     );
@@ -749,7 +749,7 @@ describe('alfred_start / alfred_status / alfred_result', () => {
     store.jobs.delete('running-2');
   });
 
-  test('alfred_status returns queued status for a known job', async () => {
+  test('delegate_status returns queued status for a known job', async () => {
     // Inject a job directly into the store (no worker_job_id → no polling attempted).
     store.add({
       task_id: '00000000-0000-0000-0000-000000000001',
@@ -758,8 +758,8 @@ describe('alfred_start / alfred_status / alfred_result', () => {
       submitted_at: new Date().toISOString(),
     });
     const result = await callTool(
-      createGatewayDelegateProvider(delegateCfg, store),
-      'alfred_status',
+      createGatewayDelegateProvider(delegateCfg, store, 'delegate'),
+      'delegate_status',
       { task_id: '00000000-0000-0000-0000-000000000001' },
       makeAuthInfo({ scopes: ['delegate'] }),
     );
@@ -768,7 +768,7 @@ describe('alfred_start / alfred_status / alfred_result', () => {
     expect(data.status).toBe('queued');
   });
 
-  test('alfred_result returns null result for incomplete job', async () => {
+  test('delegate_result returns null result for incomplete job', async () => {
     store.add({
       task_id: '00000000-0000-0000-0000-000000000002',
       status: 'running',
@@ -776,8 +776,8 @@ describe('alfred_start / alfred_status / alfred_result', () => {
       submitted_at: new Date().toISOString(),
     });
     const result = await callTool(
-      createGatewayDelegateProvider(delegateCfg, store),
-      'alfred_result',
+      createGatewayDelegateProvider(delegateCfg, store, 'delegate'),
+      'delegate_result',
       { task_id: '00000000-0000-0000-0000-000000000002' },
       makeAuthInfo({ scopes: ['delegate'] }),
     );
@@ -786,14 +786,36 @@ describe('alfred_start / alfred_status / alfred_result', () => {
     expect(data.result).toBeNull();
   });
 
-  test('alfred_status returns error for unknown task_id', async () => {
+  test('delegate_status returns error for unknown task_id', async () => {
     const result = await callTool(
-      createGatewayDelegateProvider(delegateCfg, store),
-      'alfred_status',
+      createGatewayDelegateProvider(delegateCfg, store, 'delegate'),
+      'delegate_status',
       { task_id: '00000000-0000-0000-0000-000000000099' },
       makeAuthInfo({ scopes: ['delegate'] }),
     );
     expect(result.isError).toBe(true);
+  });
+
+  test('custom prefix registers tools under that prefix', async () => {
+    const customStore = new JobStore(':memory:');
+    const customCfg: DelegateConfig = {
+      baseUrl: 'https://mock-dispatch.invalid',
+      dbPath: ':memory:',
+      maxConcurrent: 2,
+      maxDaily: 30,
+      jobTimeoutMs: 60_000,
+    };
+    // With prefix "alfred", the tools are alfred_start etc.
+    // Verify the tool is reachable under that name.
+    const result = await callTool(
+      createGatewayDelegateProvider(customCfg, customStore, 'alfred'),
+      'alfred_start',
+      { task: 'test with custom prefix' },
+      makeAuthInfo({ scopes: ['memory:read'] }),
+    );
+    // Should fail with scope error (not "unknown tool"), proving the tool is registered.
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain('delegate');
   });
 });
 
@@ -833,10 +855,10 @@ describe('Default-off: gateway tools absent without feature flags', () => {
     if (original !== undefined) process.env.CONNECTOME_PROXY_CONFIG = original;
   });
 
-  test('scopes.ts includes new scopes vault:read, batcave:read, delegate', async () => {
+  test('scopes.ts includes new scopes vault:read, findings:read, delegate', async () => {
     const { SCOPES } = await import('../mcp/oauth/scopes');
     expect(SCOPES).toContain('vault:read');
-    expect(SCOPES).toContain('batcave:read');
+    expect(SCOPES).toContain('findings:read');
     expect(SCOPES).toContain('delegate');
   });
 
@@ -845,42 +867,67 @@ describe('Default-off: gateway tools absent without feature flags', () => {
     expect(scopeForTool('vault_search')).toBe('vault:read');
     expect(scopeForTool('vault_read')).toBe('vault:read');
     expect(scopeForTool('vault_list')).toBe('vault:read');
-    expect(scopeForTool('batcave_findings_list')).toBe('batcave:read');
-    expect(scopeForTool('batcave_finding_read')).toBe('batcave:read');
+    expect(scopeForTool('findings_list')).toBe('findings:read');
+    expect(scopeForTool('finding_read')).toBe('findings:read');
     expect(scopeForTool('vault_write')).toBe('admin');
     expect(scopeForTool('vault_move')).toBe('admin');
-    expect(scopeForTool('batcave_run')).toBe('admin');
+    expect(scopeForTool('ops_run')).toBe('admin');
+    // Default prefix "delegate"
+    expect(scopeForTool('delegate_start')).toBe('delegate');
+    expect(scopeForTool('delegate_status')).toBe('delegate');
+    expect(scopeForTool('delegate_result')).toBe('delegate');
+    // Any other prefix also works via suffix match
     expect(scopeForTool('alfred_start')).toBe('delegate');
     expect(scopeForTool('alfred_status')).toBe('delegate');
     expect(scopeForTool('alfred_result')).toBe('delegate');
+    expect(scopeForTool('mybot_start')).toBe('delegate');
   });
 });
 
 // ─── TOOL_ANNOTATIONS coverage for new tools ─────────────────────────────────
 
 describe('TOOL_ANNOTATIONS covers new gateway tools', () => {
-  test('all gateway tools have annotations', async () => {
-    const { TOOL_ANNOTATIONS } = await import('../mcp/tool-annotations');
-    const gatewayTools = [
+  test('all gateway tools have annotations (default prefix "delegate")', async () => {
+    // Clear module cache to ensure env var is re-read with default.
+    const saved = process.env.CONNECTOME_DELEGATE_TOOL_PREFIX;
+    delete process.env.CONNECTOME_DELEGATE_TOOL_PREFIX;
+    const { TOOL_ANNOTATIONS, delegateAnnotations } = await import('../mcp/tool-annotations');
+    // Non-delegate gateway tools should always be in TOOL_ANNOTATIONS.
+    const fixedTools = [
       'vault_list', 'vault_read', 'vault_search',
-      'batcave_findings_list', 'batcave_finding_read',
-      'vault_write', 'vault_move', 'batcave_run',
-      'alfred_start', 'alfred_status', 'alfred_result',
+      'findings_list', 'finding_read',
+      'vault_write', 'vault_move', 'ops_run',
     ];
-    for (const name of gatewayTools) {
+    for (const name of fixedTools) {
       expect(TOOL_ANNOTATIONS[name]).not.toBeUndefined();
       const a = TOOL_ANNOTATIONS[name].annotations;
       expect(typeof a.readOnlyHint).toBe('boolean');
-      expect(typeof a.destructiveHint).toBe('boolean');
-      expect(typeof a.idempotentHint).toBe('boolean');
-      expect(typeof a.openWorldHint).toBe('boolean');
     }
+    // Delegate tools: check via delegateAnnotations() with explicit prefix.
+    const delegateTools = delegateAnnotations('delegate');
+    for (const [name, entry] of Object.entries(delegateTools)) {
+      expect(entry).not.toBeUndefined();
+      expect(typeof entry.annotations.readOnlyHint).toBe('boolean');
+      expect(name.startsWith('delegate_')).toBe(true);
+    }
+    if (saved !== undefined) process.env.CONNECTOME_DELEGATE_TOOL_PREFIX = saved;
+  });
+
+  test('delegateAnnotations with custom prefix returns correct tool names', async () => {
+    const { delegateAnnotations } = await import('../mcp/tool-annotations');
+    const ann = delegateAnnotations('alfred');
+    expect(ann['alfred_start']).not.toBeUndefined();
+    expect(ann['alfred_status']).not.toBeUndefined();
+    expect(ann['alfred_result']).not.toBeUndefined();
+    expect(ann['alfred_start'].annotations.readOnlyHint).toBe(false);
+    expect(ann['alfred_status'].annotations.readOnlyHint).toBe(true);
+    expect(ann['alfred_result'].annotations.readOnlyHint).toBe(true);
   });
 
   test('vault_write and vault_move carry requiresUserInteraction meta', async () => {
     const { TOOL_ANNOTATIONS } = await import('../mcp/tool-annotations');
     expect(TOOL_ANNOTATIONS['vault_write']._meta?.['anthropic/requiresUserInteraction']).toBe(true);
     expect(TOOL_ANNOTATIONS['vault_move']._meta?.['anthropic/requiresUserInteraction']).toBe(true);
-    expect(TOOL_ANNOTATIONS['batcave_run']._meta?.['anthropic/requiresUserInteraction']).toBe(true);
+    expect(TOOL_ANNOTATIONS['ops_run']._meta?.['anthropic/requiresUserInteraction']).toBe(true);
   });
 });

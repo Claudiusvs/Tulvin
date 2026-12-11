@@ -29,6 +29,34 @@ export interface ToolAnnotationEntry {
   _meta?: Record<string, unknown>;
 }
 
+// ─── Delegate tool annotations (prefix-aware) ────────────────────────────────
+
+/**
+ * Returns annotation entries for the three delegate tools using the configured
+ * tool name prefix (CONNECTOME_DELEGATE_TOOL_PREFIX, default "delegate").
+ *
+ * Called at module initialisation so TOOL_ANNOTATIONS is fully populated at
+ * import time, whatever the prefix is.
+ */
+export function delegateAnnotations(prefix?: string): Record<string, ToolAnnotationEntry> {
+  const raw = prefix ?? (typeof process !== 'undefined' ? process.env.CONNECTOME_DELEGATE_TOOL_PREFIX ?? '' : '');
+  const p = raw.toLowerCase().replace(/[^a-z0-9_]/g, '') || 'delegate';
+  return {
+    [`${p}_start`]: {
+      title: 'Start delegated job',
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    [`${p}_status`]: {
+      title: 'Delegated job status',
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    [`${p}_result`]: {
+      title: 'Delegated job result',
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+  };
+}
+
 // ─── Classification table ────────────────────────────────────────────────────
 
 export const TOOL_ANNOTATIONS: Record<string, ToolAnnotationEntry> = {
@@ -369,12 +397,12 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotationEntry> = {
     title: 'Search vault',
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
-  batcave_findings_list: {
-    title: 'List Batcave findings',
+  findings_list: {
+    title: 'List findings',
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
-  batcave_finding_read: {
-    title: 'Read Batcave finding',
+  finding_read: {
+    title: 'Read finding',
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
 
@@ -389,25 +417,17 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotationEntry> = {
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     _meta: { 'anthropic/requiresUserInteraction': true },
   },
-  batcave_run: {
-    title: 'Request Batcave run',
+  ops_run: {
+    title: 'Queue autonomous job',
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     _meta: { 'anthropic/requiresUserInteraction': true },
   },
 
-  // ── Gateway delegate / Wayne Manor jobs (phase 5.3) ──────────────────────
-  alfred_start: {
-    title: 'Start Alfred job',
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-  },
-  alfred_status: {
-    title: 'Alfred job status',
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-  },
-  alfred_result: {
-    title: 'Alfred job result',
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-  },
+  // ── Gateway delegate jobs (phase 5.3) ────────────────────────────────────
+  // Entries keyed by the configured tool prefix (CONNECTOME_DELEGATE_TOOL_PREFIX,
+  // default "delegate"). The autoAnnotate proxy looks up tools by exact name, so
+  // the entries must match the prefix used at registration time.
+  ...delegateAnnotations(),
 };
 
 // ─── Annotation-injecting proxy ───────────────────────────────────────────────

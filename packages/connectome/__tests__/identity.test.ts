@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { composeIdentity, listSections, readSection, identityFromEnv, type IdentitySources } from '../../soma/identity';
 import { loadSomaBlock } from '../../soma';
-import { connectorLabel, framing } from '../mcp/identity-tools';
+import { connectorLabel, framing, personaSlug } from '../mcp/identity-tools';
 
 let dir: string;
 let src: IdentitySources;
@@ -31,10 +31,10 @@ beforeAll(() => {
   writeFileSync(join(dir, 'hot.md'), 'x'.repeat(600) + 'END');
   writeFileSync(join(dir, 'mistakes.md'), '# Ledger\n' + 'm'.repeat(10000));
   src = {
-    principalName: 'Bruce',
+    principalName: 'Demo',
     principalDir: soma,
     pinnedFile: join(soma, 'PINNED.md'),
-    personaName: 'Alfred',
+    personaName: 'Assistant',
     personaDir: persona,
     hotCacheFile: join(dir, 'hot.md'),
     mistakesFile: join(dir, 'mistakes.md'),
@@ -47,9 +47,9 @@ describe('composeIdentity', () => {
   test('sections in order, with the hook tags', () => {
     const b = composeIdentity(src);
     expect(b.sections.map((s) => s.name)).toEqual(['principal', 'pinned', 'persona', 'hot-cache', 'mistakes']);
-    expect(b.sections[0].text.startsWith("<bruce-soma>\nBruce's Principal Identity Layer:")).toBe(true);
-    expect(b.sections[1].text.startsWith('<bruce-pinned-memories>\nGlobally-persistent facts/preferences for Bruce')).toBe(true);
-    expect(b.sections[2].text.startsWith("<agent-soma>\nAlfred's Identity Layer:")).toBe(true);
+    expect(b.sections[0].text.startsWith("<demo-soma>\nDemo's Principal Identity Layer:")).toBe(true);
+    expect(b.sections[1].text.startsWith('<demo-pinned-memories>\nGlobally-persistent facts/preferences for Demo')).toBe(true);
+    expect(b.sections[2].text.startsWith("<agent-soma>\nAssistant's Identity Layer:")).toBe(true);
     expect(b.text).toBe(b.sections.map((s) => s.text).join('\n\n'));
   });
 
@@ -76,7 +76,7 @@ describe('composeIdentity', () => {
 
   test('the principal block equals loadSomaBlock with the hook priority', () => {
     const files = [join(src.principalDir!, 'MISSION.md'), join(src.principalDir!, 'GOALS.md')];
-    const direct = loadSomaBlock(files, 'bruce-soma', "Bruce's Principal Identity Layer:", {
+    const direct = loadSomaBlock(files, 'demo-soma', "Demo's Principal Identity Layer:", {
       priority: 'PINNED,SOMA,BELIEFS,STRATEGIES,GOALS,NARRATIVES,MISSION,LEARNED,CHALLENGES,PROJECTS,MODELS,IDEAS',
     });
     // Directory order may differ; both orders must yield the same priority-sorted preview.
@@ -105,16 +105,16 @@ describe('sections', () => {
 
 describe('config', () => {
   test('identityFromEnv reads the folders and finds PINNED.md', () => {
-    const s = identityFromEnv({ CONNECTOME_IDENTITY_SOMA_DIR: src.principalDir, CONNECTOME_IDENTITY_PRINCIPAL: 'Bruce' })!;
+    const s = identityFromEnv({ CONNECTOME_IDENTITY_SOMA_DIR: src.principalDir, CONNECTOME_IDENTITY_PRINCIPAL: 'Demo' })!;
     expect(s.pinnedFile).toBe(src.pinnedFile);
     expect(identityFromEnv({})).toBeNull();
   });
 
   test('framing directive mode (default) — imperative, byte-identical to origin/main', () => {
     const f = framing(src, 'directive');
-    expect(f).toContain('The user you are talking with is Bruce');
-    // Directive framing: "You are Alfred. <agent-soma> is YOUR identity: adopt…"
-    expect(f).toContain('You are Alfred.');
+    expect(f).toContain('The user you are talking with is Demo');
+    // Directive framing: "You are <persona>. <agent-soma> is YOUR identity: adopt…"
+    expect(f).toContain('You are Assistant.');
     expect(f).toContain('adopt its name, voice, beliefs and ways of working');
     // No persona framing when there is no personaName/personaDir
     expect(framing({ principalName: 'Ann' }, 'directive')).not.toContain('You are');
@@ -122,13 +122,13 @@ describe('config', () => {
 
   test('framing factual mode — labelled data, no imperative', () => {
     const f = framing(src, 'factual');
-    expect(f).toContain('The user you are talking with is Bruce');
-    // Non-imperative: must NOT contain "adopt" or "You are Alfred."
+    expect(f).toContain('The user you are talking with is Demo');
+    // Non-imperative: must NOT contain "adopt" or "You are Assistant."
     expect(f).not.toContain('adopt');
-    expect(f).not.toContain('You are Alfred.');
+    expect(f).not.toContain('You are Assistant.');
     // Should name the persona as a configuration label
-    expect(f).toContain('The assistant persona configured for this workspace is Alfred');
-    expect(f).toContain('<agent-soma> contains Alfred');
+    expect(f).toContain('The assistant persona configured for this workspace is Assistant');
+    expect(f).toContain('<agent-soma> contains Assistant');
     // No persona framing when there is no personaName/personaDir
     expect(framing({ principalName: 'Ann' }, 'factual')).not.toContain('The assistant persona');
   });
@@ -154,5 +154,17 @@ describe('config', () => {
     expect(connectorLabel('https://claude.ai/oauth/x.json')).toBe('claude.ai-oauth-x.json');
     expect(connectorLabel('ChatGPT <script>')).toBe('chatgpt-script');
     expect(connectorLabel('')).toBe('unknown');
+  });
+
+  test('personaSlug derives a URL-safe slug from a persona name', () => {
+    // Arbitrary persona names → consistent slug for the MCP prompt name.
+    expect(personaSlug('Alfred')).toBe('alfred');
+    expect(personaSlug('My Assistant')).toBe('my-assistant');
+    expect(personaSlug('Assistant')).toBe('assistant');
+    expect(personaSlug('')).toBe('assistant');
+    expect(personaSlug(undefined)).toBe('assistant');
+    // The private instance sets CONNECTOME_IDENTITY_PERSONA=Alfred to keep
+    // the prompt name "start-as-alfred"; verify that round-trips correctly.
+    expect(`start-as-${personaSlug('Alfred')}`).toBe('start-as-alfred');
   });
 });

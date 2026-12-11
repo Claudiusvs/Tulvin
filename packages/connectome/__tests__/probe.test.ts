@@ -14,7 +14,7 @@ import { OAuthStore } from '../mcp/oauth/store';
 import { appendProbe, createProbeToolProvider, probeConfigFromEnv, type ProbeConfig } from '../mcp/probe';
 import type { EmbeddingAdapter } from '../storage/embedding';
 
-const ISSUER = 'https://alfred.example.ts.net';
+const ISSUER = 'https://assistant.example.ts.net';
 const KEY = 'probe-key-0123456789abcdef';
 class Mock implements EmbeddingAdapter {
   readonly dimension = 1024; readonly model = 'mock';

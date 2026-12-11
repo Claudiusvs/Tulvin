@@ -48,9 +48,9 @@ export const SCOPE_PROFILE: Record<ConnectorProfile, Scope[]> = {
   // Standard public connector: reads + memory writes only. Gateway reads and
   // delegate are OFF by default; a future Tulvin profile can add vault:read.
   'tulvin':     ['identity:read', 'memory:read', 'memory:write'],
-  // Ops connector: full access including vault writes and Batcave run.
-  // Also includes vault:read and batcave:read for read-first workflows.
-  'tulvin-ops': ['identity:read', 'memory:read', 'memory:write', 'vault:read', 'batcave:read', 'delegate', 'admin'],
+  // Ops connector: full access including vault writes and job queue (ops_run).
+  // Also includes vault:read and findings:read for read-first workflows.
+  'tulvin-ops': ['identity:read', 'memory:read', 'memory:write', 'vault:read', 'findings:read', 'delegate', 'admin'],
 };
 
 export interface OAuthConfig {
