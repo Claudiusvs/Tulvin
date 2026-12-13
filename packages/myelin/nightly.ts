@@ -142,6 +142,8 @@ export async function runMyelinNightly(options: MyelinNightlyOptions = {}): Prom
 
   try {
     const res = await mcpCall('myelin_sync', {});
+    // The tool reports a failed pass as a normal result, so look inside it.
+    if (/"error"\s*:/.test(res)) throw new Error(res.slice(0, 240));
     log('myelin.nightly.sync.done', { snippet: res.slice(0, 240) });
   } catch (err) {
     fail('myelin.nightly.sync.failed', err);

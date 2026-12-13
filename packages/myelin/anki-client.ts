@@ -107,7 +107,10 @@ export class AnkiClient {
   /** Fetch metadata for the given note ids — its `cards` array is what review-history lookups need. */
   async notesInfo(notes: number[]): Promise<Array<{ noteId: number; cards: number[] }>> {
     if (notes.length === 0) return [];
-    return this.invoke<Array<{ noteId: number; cards: number[] }>>('notesInfo', { notes });
+    const infos = await this.invoke<Array<{ noteId?: number; cards?: number[] }>>('notesInfo', { notes });
+    // AnkiConnect returns `{}` for a note that no longer exists. Passed on, its undefined
+    // `cards` becomes a null card id and getReviewsOfCards rejects the whole batch.
+    return infos.filter((n): n is { noteId: number; cards: number[] } => typeof n?.noteId === 'number' && Array.isArray(n.cards));
   }
 
   /** Move the given cards into the named deck (creates it if missing — `ensureDeck` first). */

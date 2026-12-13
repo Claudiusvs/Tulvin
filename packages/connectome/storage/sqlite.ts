@@ -642,14 +642,15 @@ export class SqliteAdapter {
    * All engrams that carry the given tag (exact JSON value match).
    * Uses json_each so "quarantine" does not accidentally match "quarantine:rejected".
    */
-  listTagged(tag: string, limit = 100): Engram[] {
+  listTagged(tag: string, limit = 100, type?: EngramType): Engram[] {
+    // `type` first: without it the scan reads the tags of every semantic engram.
     const rows = this.db
       .prepare(
-        `SELECT e.* FROM engrams e WHERE e.tags IS NOT NULL AND EXISTS (
+        `SELECT e.* FROM engrams e WHERE ${type ? 'e.type = $type AND ' : ''}e.tags IS NOT NULL AND EXISTS (
            SELECT 1 FROM json_each(e.tags) jt WHERE jt.value = $tag
          ) ORDER BY e.created_at DESC LIMIT $limit`,
       )
-      .all({ $tag: tag, $limit: limit }) as EngramRow[];
+      .all({ $tag: tag, $limit: limit, ...(type ? { $type: type } : {}) }) as EngramRow[];
     return rows.map(hydrateEngram);
   }
 

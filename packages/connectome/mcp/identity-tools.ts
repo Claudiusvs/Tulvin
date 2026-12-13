@@ -322,7 +322,7 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
       async ({ limit }, extra) => {
         const authInfo = extra.http?.authInfo;
         if (lacks(authInfo, 'admin')) return text('This operation requires the admin scope.', true);
-        const items = connectome.storage.sqlite.listTagged('quarantine', limit ?? 50);
+        const items = connectome.storage.sqlite.listTagged('quarantine', limit ?? 50, 'episodic');
         return text(JSON.stringify({ count: items.length, engrams: items.map((e) => ({ id: e.id, type: e.type, created_at: e.created_at, tags: e.tags, metadata: e.metadata, description: (e.content as any)?.description })) }));
       },
     );

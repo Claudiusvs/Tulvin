@@ -66,6 +66,11 @@ describe('AnkiClient', () => {
     await expect(new AnkiClient().version()).rejects.toThrow('HTTP 500');
   });
 
+  test('notesInfo drops notes that no longer exist in Anki', async () => {
+    stubFetch(() => ({ result: [{}, { noteId: 7, cards: [70, 71] }], error: null }));
+    expect(await new AnkiClient().notesInfo([1, 7])).toEqual([{ noteId: 7, cards: [70, 71] }]);
+  });
+
   test('empty id lists short-circuit without a request', async () => {
     const calls = stubFetch(() => ({ result: [], error: null }));
     const client = new AnkiClient();
