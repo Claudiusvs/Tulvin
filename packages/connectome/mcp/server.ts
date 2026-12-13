@@ -296,7 +296,13 @@ export async function createConnectomeMcpServer(connectome: Connectome, config: 
     // Strip any client-supplied x-connectome-request-id BEFORE injecting our own.
     // This ensures the factory always reads the UUID we set, never one the client
     // may have pre-injected to try to alias another request's allowTool entry.
-    let dispatchRequest = stripAllowToolHeader(request);
+    //
+    // Read the body into memory first. The public listener has already cloned this request,
+    // and under Bun 1.3.13 re-wrapping a cloned socket request leaves a body that never ends.
+    const body = request.body ? await request.text() : undefined;
+    let dispatchRequest = stripAllowToolHeader(
+      new Request(request.url, { method: request.method, headers: request.headers, body, signal: request.signal }),
+    );
     if (ctx.allowTool) {
       _allowToolMap.set(requestId, ctx.allowTool);
       dispatchRequest = new Request(dispatchRequest, {

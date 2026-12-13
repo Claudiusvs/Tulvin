@@ -730,6 +730,27 @@ describe('limits and flags', () => {
     pub.close();
   });
 
+  test('answers signed-in calls that arrive over a real socket', async () => {
+    const config = buildOAuthConfig({ publicUrl: ISSUER, dbPath: ':memory:', subjects: [{ id: 'owner', groupId: 'g' }] });
+    const store = new OAuthStore(':memory:');
+    const pub = createPublicListener({ config, mcp: h.mcp, store, audit: () => {} });
+    const t = store.issueToken({ kind: 'access', client_id: 'c', subject: 'owner', scopes: ['memory:read'], resource: RESOURCE, family_id: 'f', expires_at: Date.now() + 60_000 });
+    const server = Bun.serve({ port: 0, fetch: (req, srv) => pub.fetch(req, srv) });
+    try {
+      const res = await fetch(`http://localhost:${server.port}/mcp`, {
+        method: 'POST',
+        signal: AbortSignal.timeout(4000),
+        headers: { authorization: `Bearer ${t}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+      });
+      expect(res.status).toBe(200);
+      expect(await res.text()).toContain('"result"');
+    } finally {
+      server.stop(true);
+      pub.close();
+    }
+  });
+
   test('with two subjects only tenant-aware tools are offered', async () => {
     const config = buildOAuthConfig({ publicUrl: ISSUER, dbPath: ':memory:', subjects: [{ id: 'bruce', groupId: 'g1' }, { id: 'selina', groupId: 'g2' }] });
     const store = new OAuthStore(':memory:');
