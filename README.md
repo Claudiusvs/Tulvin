@@ -3,7 +3,7 @@
     <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/assets/dark/hero.png">
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/hero.png">
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/hero.webp">
-    <img src="docs/assets/hero.webp" alt="Tulvin. Architecture is recollection. One memory and one identity, shared by every AI you use." width="100%">
+    <img src="docs/assets/hero.webp" alt="Tulvin. Remember what matters, everywhere. A living network, modelled on human memory." width="100%">
   </picture>
 </p>
 
@@ -13,12 +13,19 @@
   <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-55d5ec?style=flat-square&labelColor=0d1117"></a>
 </p>
 
-<p align="center"><b>Every new chat starts from zero. Tulvin ends that.</b><br>
+<p align="center"><b>Every AI you use keeps its own memory. Tulvin gives them one to share.</b><br>
 It gives Claude Code, the Claude apps and any MCP client one long-term memory and one picture of who you are, running on a machine you control.</p>
 
-<p align="center"><a href="#quickstart">Quickstart</a> · <a href="#the-engram">The engram</a> · <a href="#how-it-fits-together">How it fits together</a> · <a href="docs/connectome.md">Docs</a> · <a href="https://github.com/Claudiusvs/Tulvin/releases">Releases</a></p>
+<p align="center"><a href="#how-it-fits-together">How it fits together</a> · <a href="#quickstart">Quickstart</a> · <a href="#the-engram">The engram</a> · <a href="docs/connectome.md">Docs</a> · <a href="https://github.com/Claudiusvs/Tulvin/releases">Releases</a></p>
 
-<br>
+## In practice
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/practice.png">
+    <img src="docs/assets/practice.png" alt="An example: tell one AI, the others know. Three things you say once, on the left, run as nerve-cell traces across a gap into other AIs on the right, where they spike again. A finding told to Claude Code, 'Suppression quiets the hippocampus', lets Gemini CLI say 'Expect less hippocampal activity'. A preference told to Gemini CLI, 'Always report confidence intervals', has Claude on your phone say 'I've added the confidence intervals'. Who you are, written in Soma, 'I study memory control', has Claude Code say 'Then I'll skip the basics'." width="100%">
+  </picture>
+</p>
 
 <table>
 <tr><td width="30%"><b>One memory, everywhere</b></td><td>Tell Claude Code something today; Claude on your phone can recall it tomorrow. Every tool reads and writes the same store.</td></tr>
@@ -28,14 +35,30 @@ It gives Claude Code, the Claude apps and any MCP client one long-term memory an
 <tr><td><b>Yours, and local by default</b></td><td>Storage, embeddings and consolidation run on your machine with SQLite and Ollama. Apache-2.0.</td></tr>
 </table>
 
-## In practice
+## How it fits together
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/practice.png">
-    <img src="docs/assets/practice.png" alt="An example, two days and two devices apart. In Claude Code on Tuesday: 'remember that billing moved to Postgres, because we need transactions', answered with 'remembered, engram 7f3a9c2e'. The memory goes to Connectome on your server. In Claude on iPhone on Wednesday: 'what database does billing use, and why?', answered with 'Postgres. You moved it on Tuesday because billing needs transactions.'" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/system.png">
+    <img src="docs/assets/system.png" alt="FIG 01, one memory, every surface, drawn as a circuit. Your server sits in the middle as a chip: Connectome and Soma, memory and identity, on SQLite, Kùzu and Ollama. Live traces connect it to Claude Code, Claude desktop, Claude iOS and Claude web; ChatGPT and the Gemini app are coming. Optional add-ons below: Cortex for Zotero papers, Myelin for Anki review, Code graph for repositories, Gateway for notes, jobs and a proxy." width="100%">
   </picture>
 </p>
+
+| | Today | |
+|---|---|---|
+| **Claude Code** | All 72 memory tools, identity at session start, hooks, 10 agent roles, 33 skills | Live |
+| **Claude apps** (desktop, iOS, web) | Memory and identity through the OAuth connector; new memories wait for review | Live |
+| **Any other MCP client**, such as Gemini CLI | The same endpoint, `load_identity` and `remember` | Works, unpackaged |
+| **ChatGPT, Gemini app** | Ready-made host packs | Planned |
+
+<details>
+<summary><b>What's in the repository</b></summary>
+<br>
+
+- **Core:** [Connectome](packages/connectome), the memory engine · [Soma](packages/soma), the identity layer · Claude Code [hooks](packages/hooks/docs/hooks.md) · a station [scheduler](packages/harness) · 10 [agent roles](agents) · 33 [skills](docs/skills.md)
+- **Add-ons, off by default:** [Cortex](packages/cortex/README.md) (`CORTEX_ENABLED`) brings a Zotero library into memory · Myelin (`MYELIN_ENABLED`) turns memories into Anki cards · Code graph (`CONNECTOME_CODE_ENABLED`) indexes repositories into the same graph · Gateway (`CONNECTOME_GATEWAY_*`) adds notes, findings, delegated jobs and a guarded MCP proxy
+- **Next:** host packs for each platform, a public benchmark
+</details>
 
 ## Quickstart
 
@@ -75,7 +98,7 @@ bun run connectome:start          # serves http://127.0.0.1:8766/mcp
 ```
 </details>
 
-**Try it.** Tell Claude *"remember that we chose Postgres for billing because we need transactions"*. In a new session, ask *"which database did we pick for billing, and why?"*
+**Try it.** Tell Claude *"remember that suppressing a memory quiets the hippocampus, through prefrontal control"*. In a new session, ask *"what does memory suppression do to the hippocampus, and how?"*
 
 Step-by-step guides: [Claude Code](docs/hosts/claude-code.md) · [Claude apps](docs/hosts/claude-apps.md) · [every setting](docs/configuration.md)
 
@@ -86,19 +109,19 @@ Richard Semon named it in 1904: the physical trace an experience leaves in the b
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/engram.png">
-    <img src="docs/assets/engram.png" alt="FIG 01, every memory is an engram, with a life of its own. One memory, 'Billing runs on Postgres, because it needs transactions', as a record with all 21 of its fields, numbered and grouped, and a key that explains each on the same line. Content: the memory itself, searchable by meaning. Type: semantic, general. Strength 0.62, decay rate and floor, 4 retrievals. Certainty: confidence 0.90, source confidence 0.95, uncertainty 0.10. Importance: salience 0.70, priority normal, emotion neutral, identity relevance 0.20. Time: valid since 3 March 2026; created 3 March, last used 20 March. Origin: source Claude Code, session 41; version v2 with parent v1. Structure: 4 links, part of the episode 'the billing rewrite', a place on the memory map, tags. Review: due in 6 days; an eligibility trace. Below, two fates forking from today's strength of 0.62: recalled, it grows stronger every time; unused, it fades below the recall threshold." width="100%">
+    <img src="docs/assets/engram.png" alt="FIG 02, every memory is an engram, with a life of its own. One memory, 'Suppressing a memory quiets the hippocampus', as a record with all 21 of its fields, numbered and grouped, and a key that explains each on the same line. Content: the memory itself, searchable by meaning. Type: semantic, general. Strength 0.62, decay rate and floor, 4 retrievals. Certainty: confidence 0.90, source confidence 0.95, uncertainty 0.10. Importance: salience 0.70, priority normal, emotion neutral, identity relevance 0.20. Time: valid since 3 March 2026; created 3 March, last used 20 March. Origin: source Claude Code, session 41; version v2 with parent v1. Structure: 4 links, part of the episode 'the suppression study', a place on the memory map, tags. Review: due in 6 days; an eligibility trace. Below, two fates from today's strength of 0.62, which part at the first recall: recalled, it grows stronger every time; unused, it fades to its floor of 0.30." width="100%">
   </picture>
 </p>
 
 Engrams come in six kinds, each with its own rules for being written, recalled and forgotten:
 
 <table>
-<tr><td width="22%"><b>Episodic</b></td><td>What happened, and when</td><td><i>"On Tuesday we migrated billing to Postgres."</i></td></tr>
-<tr><td><b>Semantic</b></td><td>What is true, and since when</td><td><i>"Billing uses Postgres."</i></td></tr>
-<tr><td><b>Episodic groups</b></td><td>Episodes nested into events, periods and themes</td><td><i>"The billing rewrite, spring 2026."</i></td></tr>
-<tr><td><b>Working</b></td><td>What matters in this session</td><td><i>The three files you are editing.</i></td></tr>
-<tr><td><b>Implicit</b></td><td>How you like things done</td><td><i>"Use British spelling in reports."</i></td></tr>
-<tr><td><b>Prospective</b></td><td>What to do later, when a trigger appears</td><td><i>"When the audit lands, update the risk register."</i></td></tr>
+<tr><td width="22%"><b>Episodic</b></td><td>What happened, and when</td><td><i>"On Tuesday we piloted the Think/No-Think task in the scanner."</i></td></tr>
+<tr><td><b>Semantic</b></td><td>What is true, and since when</td><td><i>"Suppressing a memory quiets the hippocampus."</i></td></tr>
+<tr><td><b>Episodic groups</b></td><td>Episodes nested into events, periods and themes</td><td><i>"The memory suppression study, spring 2026."</i></td></tr>
+<tr><td><b>Working</b></td><td>What matters in this session</td><td><i>The two fMRI contrasts you are comparing.</i></td></tr>
+<tr><td><b>Implicit</b></td><td>How you like things done</td><td><i>"Report effect sizes with confidence intervals."</i></td></tr>
+<tr><td><b>Prospective</b></td><td>What to do later, when a trigger appears</td><td><i>"When the scans are preprocessed, check them for head motion."</i></td></tr>
 </table>
 
 <details>
@@ -123,31 +146,6 @@ Engrams come in six kinds, each with its own rules for being written, recalled a
 These are engineering analogies, not claims that the software reproduces the brain. Every field, stage and source file: **[docs/connectome.md](docs/connectome.md)**.
 </details>
 
-## How it fits together
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/system.png">
-    <img src="docs/assets/system.png" alt="FIG 02, one memory, every surface, drawn as a circuit. Your server sits in the middle as a chip: Connectome and Soma, memory and identity, on SQLite, Kùzu and Ollama. Live traces connect it to Claude Code, Claude desktop, Claude iOS and Claude web; ChatGPT and Gemini are coming. Optional add-ons below: Cortex for Zotero papers, Myelin for Anki review, Code graph for repositories, Gateway for notes, jobs and a proxy." width="100%">
-  </picture>
-</p>
-
-| | Today | |
-|---|---|---|
-| **Claude Code** | All 72 memory tools, identity at session start, hooks, 10 agent roles, 33 skills | Live |
-| **Claude apps** (desktop, iOS, web) | Memory and identity through the OAuth connector; new memories wait for review | Live |
-| **Any other MCP client** | The same endpoint, `load_identity` and `remember` | Works, unpackaged |
-| **ChatGPT, Gemini** | Ready-made host packs | Planned |
-
-<details>
-<summary><b>What's in the repository</b></summary>
-<br>
-
-- **Core:** [Connectome](packages/connectome), the memory engine · [Soma](packages/soma), the identity layer · Claude Code [hooks](packages/hooks/docs/hooks.md) · a station [scheduler](packages/harness) · 10 [agent roles](agents) · 33 [skills](docs/skills.md)
-- **Add-ons, off by default:** [Cortex](packages/cortex/README.md) (`CORTEX_ENABLED`) brings a Zotero library into memory · Myelin (`MYELIN_ENABLED`) turns memories into Anki cards · Code graph (`CONNECTOME_CODE_ENABLED`) indexes repositories into the same graph · Gateway (`CONNECTOME_GATEWAY_*`) adds notes, findings, delegated jobs and a guarded MCP proxy
-- **Next:** host packs for each platform, a public benchmark
-</details>
-
 ## Your identity: Soma
 
 Soma is a folder of short Markdown files (mission, goals, beliefs, strategies, the story you are in) that every session loads first. Claude Code reads it through a session-start hook; the Claude apps and other clients call `load_identity`.
@@ -163,17 +161,6 @@ Then add the hook to `~/.claude/settings.json`:
   "command": "bun /path/to/Tulvin/packages/soma/session-start.ts" } ] } ] } }
 ```
 
-## Use it from the Claude apps
-
-Claude on desktop, iOS and the web connects through a separate public listener: OAuth 2.1 with passkey sign-in. The local server's bearer token is never accepted from the internet.
-
-1. **Give the server an HTTPS address**, for example `tailscale funnel --bg --https=443 http://127.0.0.1:8767`
-2. **Enable it in `.env`:** `CONNECTOME_OAUTH_ENABLED=on`, `CONNECTOME_PUBLIC_URL=https://your-host.example.com`, `CONNECTOME_OAUTH_SUBJECTS=you:your-group`. With Docker, also set `CONNECTOME_PUBLIC_HOST: 0.0.0.0` and publish `127.0.0.1:8767:8767`.
-3. **Enroll a passkey:** `bun packages/connectome/mcp/oauth/cli.ts enroll you`, then open the link it prints.
-4. **Add the connector:** *Settings → Connectors → Add custom connector*, URL `https://your-host.example.com/mcp`.
-
-The apps don't run hooks, so ask Claude to call `load_identity` at the start of a chat, or put that in your profile instructions. Full guide: [docs/hosts/claude-apps.md](docs/hosts/claude-apps.md).
-
 ## Agents and skills
 
 Plain Markdown for Claude Code, installed by the Quickstart. With Connectome connected, the memory-aware ones check what is already known before they start.
@@ -188,6 +175,17 @@ Plain Markdown for Claude Code, installed by the Quickstart. With Connectome con
 | `autonomous` | Scheduled work and a short daily brief |
 
 **33 skills** cover memory (`recall`, `remember`, `notes`, `flashcards`), research and writing (`research`, `cite`, `writing`, `revise`), the empirical research cycle from `ideate` to `submit`, structured thinking (`first-principles`, `red-team`) and security work. All of them: [docs/skills.md](docs/skills.md).
+
+## Use it from the Claude apps
+
+Claude on desktop, iOS and the web connects through a separate public listener: OAuth 2.1 with passkey sign-in. The local server's bearer token is never accepted from the internet.
+
+1. **Give the server an HTTPS address**, for example `tailscale funnel --bg --https=443 http://127.0.0.1:8767`
+2. **Enable it in `.env`:** `CONNECTOME_OAUTH_ENABLED=on`, `CONNECTOME_PUBLIC_URL=https://your-host.example.com`, `CONNECTOME_OAUTH_SUBJECTS=you:your-group`. With Docker, also set `CONNECTOME_PUBLIC_HOST: 0.0.0.0` and publish `127.0.0.1:8767:8767`.
+3. **Enroll a passkey:** `bun packages/connectome/mcp/oauth/cli.ts enroll you`, then open the link it prints.
+4. **Add the connector:** *Settings → Connectors → Add custom connector*, URL `https://your-host.example.com/mcp`.
+
+The apps don't run hooks, so ask Claude to call `load_identity` at the start of a chat, or put that in your profile instructions. Full guide: [docs/hosts/claude-apps.md](docs/hosts/claude-apps.md).
 
 ## Security
 
@@ -246,7 +244,7 @@ Issues and pull requests are welcome; start with [CONTRIBUTING.md](CONTRIBUTING.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/footer.png">
-    <img src="docs/assets/footer.png" alt="Tulvin. Architecture is recollection." width="100%">
+    <img src="docs/assets/footer.png" alt="Tulvin" width="100%">
   </picture>
 </p>
 

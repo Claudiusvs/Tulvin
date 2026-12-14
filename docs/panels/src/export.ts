@@ -23,9 +23,9 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../../..');
 const boardsDir = join(here, 'boards');
-const LIGHT = `:root{--bg-dot:#ffffff;--ink:#1f2328;--body:#3f515b;--muted:#5a6d77;--faint:#6e8591;--cyan:#0b88a6;--ice:#0a6f88;
+const LIGHT = `:root{--bg-dot:#ffffff;--ink:#1f2328;--body:#3f515b;--muted:#526570;--faint:#5f7580;--cyan:#097a95;--ice:#0a6f88;
   --line:rgba(11,136,166,.45);--rule:rgba(90,109,119,.34);--grid:rgba(90,109,119,.2);--card:rgba(11,136,166,.04);
-  --dead:#8b9ba3;--glow:none}`;
+  --dead:#7f9099;--glow:none}`;
 const OUT = [
   { theme: 'light', dir: join(root, 'docs/assets') },
   { theme: 'dark', dir: join(root, 'docs/assets/dark') },
@@ -55,7 +55,8 @@ try {
       await tab.evaluate(() => document.fonts.ready);
       const el = await tab.$('body > *');
       if (!el) throw new Error(`${id}: no root element`);
-      const out = join(dir, `${id}.png`);
+      // the hero's type layer is an intermediate; hero.py composites the animated seahorse onto it
+      const out = join(dir, id === 'hero' ? 'hero-type.png' : `${id}.png`);
       await el.screenshot({ path: out, omitBackground: true });
       const box = await el.boundingBox();
       const slot = await tab.$('[data-export="seahorse"]');

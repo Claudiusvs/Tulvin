@@ -5,7 +5,7 @@ export.ts rendered (docs/assets[/dark]/hero.png, with the seahorse slot left
 empty) plus the pulsing seahorse from seahorse_pulse.py.
 
 Writes, per theme:
-  hero.webp  the animation (img2webp, lossy, 120 ms a frame, endless loop)
+  hero.webp  the animation (lossy, 60 ms a frame, endless loop)
   hero.png   frame 0, the still for readers who prefer reduced motion
 
 Also composites a still seahorse (frame 0) into every other board that has
@@ -13,9 +13,9 @@ a seahorse slot: footer (both themes) and social-preview (GitHub's link
 preview, dark only; upload it under Settings → General → Social preview).
 
 Run after export.ts:  python3 docs/panels/src/hero.py
-Needs Pillow, NumPy and img2webp (libwebp).
+Needs Pillow (with WebP) and NumPy.
 """
-import json, os, subprocess, tempfile
+import json, os
 from PIL import Image
 from seahorse_pulse import frames
 
@@ -23,25 +23,23 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '../../..'))
 box = json.load(open(os.path.join(HERE, 'hero.box.json')))
 k = box['scale']
+OUT_W = 1660  # twice the ~830 px GitHub shows a README image at; more only adds file size
 
 for theme, sub in (('light', ''), ('dark', 'dark')):
     out_dir = os.path.join(ROOT, 'docs/assets', sub)
     layer_path = os.path.join(out_dir, 'hero-type.png')
-    if not os.path.exists(layer_path):
-        os.replace(os.path.join(out_dir, 'hero.png'), layer_path)
     layer = Image.open(layer_path).convert('RGBA')
     x, y, h = round(box['x'] * k), round(box['y'] * k), round(box['h'] * k)
-    with tempfile.TemporaryDirectory() as tmp:
-        paths = []
-        for i, sea in enumerate(frames(theme, h)):
-            frame = layer.copy()
-            frame.alpha_composite(sea, (x, y))
-            p = os.path.join(tmp, f'{i:03d}.png'); frame.save(p); paths.append(p)
-            if i == 0:
-                frame.save(os.path.join(out_dir, 'hero.png'))
-        webp = os.path.join(out_dir, 'hero.webp')
-        subprocess.run(['img2webp', '-loop', '0', '-kmin', '29', '-kmax', '30', '-lossy', '-q', '68', '-m', '6', '-d', '120', *paths, '-o', webp],
-                       check=True, capture_output=True)
+    shots = []
+    for sea in frames(theme, h):
+        frame = layer.copy()
+        frame.alpha_composite(sea, (x, y))
+        shots.append(frame.resize((OUT_W, round(frame.height * OUT_W / frame.width)), Image.LANCZOS))
+    shots[0].save(os.path.join(out_dir, 'hero.png'))
+    webp = os.path.join(out_dir, 'hero.webp')
+    # most of the weight is the glow's transparency, so alpha_quality sets the size; below ~75 it shows rings
+    shots[0].save(webp, save_all=True, append_images=shots[1:], duration=60, loop=0,
+                  quality=60, alpha_quality=75, method=6, kmin=59, kmax=60)
     print(f'{theme}: {webp} {os.path.getsize(webp) // 1024} KB')
 
 def still(board, themes):

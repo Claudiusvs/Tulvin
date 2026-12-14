@@ -18,12 +18,12 @@ from collections import deque
 import numpy as np
 from PIL import Image, ImageFilter
 
-FRAMES, SPACING, SIGMA = 30, 620.0, 60.0
+FRAMES, SPACING, SIGMA = 60, 620.0, 60.0
 HERE = os.path.dirname(os.path.abspath(__file__))
 THEMES = {
     #        base line RGB, base alpha, pulse RGB,      glow RGB,       glow strength
     'dark':  ((122, 166, 184), 0.58, (200, 246, 255), (85, 213, 236), 1.0),
-    'light': ((26, 60, 74),    0.88, (0, 168, 210),   (0, 168, 210),  0.45),
+    'light': ((125, 147, 158), 0.80, (0, 122, 165),   (0, 190, 235),  1.6),
 }
 
 def distances(mask):
