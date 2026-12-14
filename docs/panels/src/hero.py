@@ -23,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '../../..'))
 box = json.load(open(os.path.join(HERE, 'hero.box.json')))
 k = box['scale']
-OUT_W = 1660  # twice the ~830 px GitHub shows a README image at; more only adds file size
+OUT_W = round(box['width'] * 2)  # twice the width the README shows it at; more only adds file size
 
 for theme, sub in (('light', ''), ('dark', 'dark')):
     out_dir = os.path.join(ROOT, 'docs/assets', sub)

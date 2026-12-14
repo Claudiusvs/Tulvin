@@ -3,7 +3,7 @@
     <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/assets/dark/hero.png">
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/hero.png">
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/hero.webp">
-    <img src="docs/assets/hero.webp" alt="Tulvin. Remember what matters, everywhere. A living network, modelled on human memory." width="100%">
+    <img src="docs/assets/hero.webp" alt="Tulvin. Remember what matters, everywhere. A living network, modelled on human memory." width="460">
   </picture>
 </p>
 
@@ -23,7 +23,7 @@ It gives Claude Code, the Claude apps and any MCP client one long-term memory an
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/practice.png">
-    <img src="docs/assets/practice.png" alt="An example: tell one AI, the others know. Three things you say once, on the left, run as nerve-cell traces across a gap into other AIs on the right, where they spike again. A finding told to Claude Code, 'Suppression quiets the hippocampus', lets Gemini CLI say 'Expect less hippocampal activity'. A preference told to Gemini CLI, 'Always report confidence intervals', has Claude on your phone say 'I've added the confidence intervals'. Who you are, written in Soma, 'I study memory control', has Claude Code say 'Then I'll skip the basics'." width="100%">
+    <img src="docs/assets/practice.png" alt="An example: tell one AI, the others know. Three things you say once, on the left, run as nerve-cell traces across a gap into other AIs on the right, where they spike again. A finding told to Claude Code, 'Suppression quiets the hippocampus', lets Gemini CLI say 'Expect less hippocampal activity'. A preference told to Gemini CLI, 'Always report confidence intervals', has Claude on your phone say 'I've added the confidence intervals'. Who you are, written in Soma, 'I study memory control', has Claude Code say 'Then I'll skip the basics'." width="680">
   </picture>
 </p>
 
@@ -40,12 +40,12 @@ It gives Claude Code, the Claude apps and any MCP client one long-term memory an
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/system.png">
-    <img src="docs/assets/system.png" alt="FIG 01, one memory, every surface, drawn as a circuit. Your server sits in the middle as a chip: Connectome and Soma, memory and identity, on SQLite, Kùzu and Ollama. Live traces connect it to Claude Code, Claude desktop, Claude iOS and Claude web; ChatGPT and the Gemini app are coming. Optional add-ons below: Cortex for Zotero papers, Myelin for Anki review, Code graph for repositories, Gateway for notes, jobs and a proxy." width="100%">
+    <img src="docs/assets/system.png" alt="One memory, every surface, drawn as a circuit. Your server sits in the middle as a chip: Connectome and Soma, memory and identity, on SQLite, Kùzu and Ollama. Live traces connect it to Claude Code, Claude desktop, Claude iOS and Claude web; ChatGPT and the Gemini app are coming. Optional add-ons below: Cortex for Zotero papers, Myelin for Anki review, Code graph for repositories, Gateway for notes, jobs and a proxy." width="680">
   </picture>
 </p>
 
 | | Today | |
-|---|---|---|
+|:---|:---|:---|
 | **Claude Code** | All 72 memory tools, identity at session start, hooks, 10 agent roles, 33 skills | Live |
 | **Claude apps** (desktop, iOS, web) | Memory and identity through the OAuth connector; new memories wait for review | Live |
 | **Any other MCP client**, such as Gemini CLI | The same endpoint, `load_identity` and `remember` | Works, unpackaged |
@@ -109,7 +109,7 @@ Richard Semon named it in 1904: the physical trace an experience leaves in the b
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/engram.png">
-    <img src="docs/assets/engram.png" alt="FIG 02, every memory is an engram, with a life of its own. One memory, 'Suppressing a memory quiets the hippocampus', as a record with all 21 of its fields, numbered and grouped, and a key that explains each on the same line. Content: the memory itself, searchable by meaning. Type: semantic, general. Strength 0.62, decay rate and floor, 4 retrievals. Certainty: confidence 0.90, source confidence 0.95, uncertainty 0.10. Importance: salience 0.70, priority normal, emotion neutral, identity relevance 0.20. Time: valid since 3 March 2026; created 3 March, last used 20 March. Origin: source Claude Code, session 41; version v2 with parent v1. Structure: 4 links, part of the episode 'the suppression study', a place on the memory map, tags. Review: due in 6 days; an eligibility trace. Below, two fates from today's strength of 0.62, which part at the first recall: recalled, it grows stronger every time; unused, it fades to its floor of 0.30." width="100%">
+    <img src="docs/assets/engram.png" alt="Every memory is an engram, with a life of its own. One memory, 'Suppressing a memory quiets the hippocampus', as a record with all 21 of its fields, numbered and grouped, and a key that explains each on the same line. Content: the memory itself, searchable by meaning. Type: semantic, general. Strength 0.62, decay rate and floor, 4 retrievals. Certainty: confidence 0.90, source confidence 0.95, uncertainty 0.10. Importance: salience 0.70, priority normal, emotion neutral, identity relevance 0.20. Time: valid since 3 March 2026; created 3 March, last used 20 March. Origin: source Claude Code, session 41; version v2 with parent v1. Structure: 4 links, part of the episode 'the suppression study', a place on the memory map, tags. Review: due in 6 days; an eligibility trace. Below, two fates from today's strength of 0.62, which part at the first recall: recalled, it grows stronger every time; unused, it fades to its floor of 0.30." width="680">
   </picture>
 </p>
 
@@ -129,7 +129,7 @@ Engrams come in six kinds, each with its own rules for being written, recalled a
 <br>
 
 | Mechanism | What it does | Modelled on |
-|---|---|---|
+|:---|:---|:---|
 | Forgetting curves | Unused memories fade at a rate set per type; well-learned ones level off | Ebbinghaus 1885 |
 | Spaced review | Memories worth keeping come back at growing intervals (SM-2, FSRS or Leitner) | Ebbinghaus |
 | Strengthening with use | Memories recalled together grow linked; unhelpful links weaken | Hebb 1949; LTP/LTD |
@@ -166,7 +166,7 @@ Then add the hook to `~/.claude/settings.json`:
 Plain Markdown for Claude Code, installed by the Quickstart. With Connectome connected, the memory-aware ones check what is already known before they start.
 
 | Role | For |
-|---|---|
+|:---|:---|
 | `orchestrator` | Holding context, delegating to the specialists, reviewing their work |
 | `researcher` · `analyst` | Sourced answers; statistics and reproducible analysis |
 | `architect` · `engineer` | Specifications and design; building and fixing |
@@ -244,7 +244,7 @@ Issues and pull requests are welcome; start with [CONTRIBUTING.md](CONTRIBUTING.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark/footer.png">
-    <img src="docs/assets/footer.png" alt="Tulvin" width="100%">
+    <img src="docs/assets/footer.png" alt="Tulvin" width="220">
   </picture>
 </p>
 
