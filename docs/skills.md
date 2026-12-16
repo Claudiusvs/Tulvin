@@ -1,11 +1,12 @@
 # Skills
 
-Thirty-six skills ship in [`skills/`](../skills). Each is a folder with a `SKILL.md` that Claude Code loads when your request matches its description. Copy them into `~/.claude/skills/`.
+Thirty-eight skills ship in [`skills/`](../skills). Each is a folder with a `SKILL.md` that Claude Code loads when your request matches its description. Copy them into `~/.claude/skills/`.
 
 | Skill | What it is for |
 |---|---|
 | `academic` | Automated academic research workflow orchestration. |
 | `analyze` | Data-analysis phase of the research lifecycle. |
+| `background-report` | Report what the autonomous harness did in the background: finished and failed handoff requests with their results, the latest daily brief and weekly report. |
 | `cite` | Handle citations in two modes. |
 | `content-analysis` | Extract what is genuinely worth knowing from a long piece of content (article, paper, talk or podcast transcript, video transcript, report). |
 | `context-search` | Reconstruct past work from session history: searches Claude Code conversation history, per-project memory files and git logs to find… |
@@ -19,6 +20,7 @@ Thirty-six skills ship in [`skills/`](../skills). Each is a folder with a `SKILL
 | `flashcards` | Turn material worth mastering (a paper, notes, a conversation, a document) into high-quality retrieval-practice flashcards: one concept… |
 | `global-economics` | Global economic indicators with trend analysis and cross-metric correlation. |
 | `harden` | Defense-proofing / integrity phase of the research lifecycle. |
+| `handoff-to-background` | Hand slow, high-volume or non-urgent work from the conversation to the autonomous harness through its inbox folder. |
 | `ideate` | Ideation phase of the research lifecycle — the FRONT of an empirical study. |
 | `investigation` | OSINT and people-finding — structured investigations, company intel, due diligence, and ethical people search across public records and… |
 | `manuscript-pipeline` | Orchestrates the authoring→publication arc of a research output — takes work from draft to published paper. |
