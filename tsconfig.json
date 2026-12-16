@@ -14,7 +14,9 @@
       "@soma": ["./packages/soma/index.ts"],
       "@soma/*": ["./packages/soma/*"],
       "@harness": ["./packages/harness/index.ts"],
-      "@harness/*": ["./packages/harness/*"]
+      "@harness/*": ["./packages/harness/*"],
+      "@interactive": ["./packages/interactive/index.ts"],
+      "@interactive/*": ["./packages/interactive/*"]
     }
   }
 }
