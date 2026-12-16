@@ -175,7 +175,7 @@ Plain Markdown for Claude Code, installed by the Quickstart. With Connectome con
 | `autonomous` | Scheduled work and a short daily brief |
 | `tutor` | Teaching at your level and quizzing you, with subject specialists you choose |
 
-**35 skills** cover memory (`recall`, `remember`, `identity-protocol`, `notes`, `flashcards`), research and writing (`research`, `cite`, `writing`, `revise`), the empirical research cycle from `ideate` to `submit`, structured thinking (`first-principles`, `red-team`) and security work. All of them: [docs/skills.md](docs/skills.md).
+**36 skills** cover memory (`recall`, `remember`, `identity-protocol`, `notes`, `flashcards`), research and writing (`research`, `cite`, `writing`, `revise`), the empirical research cycle from `ideate` to `submit`, structured thinking (`first-principles`, `red-team`) and security work, and `workspace` sets up separate themed [workspaces](docs/workspaces.md), each with its own vault and Round Table. All of them: [docs/skills.md](docs/skills.md).
 
 ## Use it from the Claude apps
 

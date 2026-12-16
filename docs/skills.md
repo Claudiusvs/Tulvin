@@ -1,6 +1,6 @@
 # Skills
 
-Thirty-three skills ship in [`skills/`](../skills). Each is a folder with a `SKILL.md` that Claude Code loads when your request matches its description. Copy them into `~/.claude/skills/`.
+Thirty-six skills ship in [`skills/`](../skills). Each is a folder with a `SKILL.md` that Claude Code loads when your request matches its description. Copy them into `~/.claude/skills/`.
 
 | Skill | What it is for |
 |---|---|
@@ -38,4 +38,5 @@ Thirty-three skills ship in [`skills/`](../skills). Each is a folder with a `SKI
 | `submit` | Package a hardened manuscript for a specific publication venue — the one-time, venue-specific PUBLICATION-PACKAGING phase of the… |
 | `thinking` | Structured thinking modes for hard or open questions: multi-lens analysis (look at one problem through several distinct frames), council… |
 | `workflow-optimizer` | Analyzes workflow patterns and suggests optimizations based on usage data. |
+| `workspace` | Create or change a workspace (its own vault, Round Table, theme, harness settings, memory namespace and packs) by a short interview, writing into your own folders. See [workspaces.md](workspaces.md). |
 | `writing` | Professional academic and technical writing workflows with integrated editing and peer review. |
