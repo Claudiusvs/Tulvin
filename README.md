@@ -46,7 +46,7 @@ It gives Claude Code, the Claude apps and any MCP client one long-term memory an
 
 | | Today | |
 |:---|:---|:---|
-| **Claude Code** | All 72 memory tools, identity at session start, hooks, 10 agent roles, 35 skills | Live |
+| **Claude Code** | All 72 memory tools, identity at session start, hooks, 10 agent roles, 36 skills | Live |
 | **Claude apps** (desktop, iOS, web) | Memory and identity through the OAuth connector; skills and agents through the plugin; new memories wait for review | Live |
 | **Any other MCP client**, such as Gemini CLI | The same endpoint, `load_identity` and `remember` | Works, unpackaged |
 | **ChatGPT, Gemini app** | Ready-made host packs | Planned |
@@ -55,7 +55,7 @@ It gives Claude Code, the Claude apps and any MCP client one long-term memory an
 <summary><b>What's in the repository</b></summary>
 <br>
 
-- **Core:** [Connectome](packages/connectome), the memory engine · [Soma](packages/soma), the identity layer · Claude Code [hooks](packages/hooks/docs/hooks.md) · a station [scheduler](packages/harness) · 10 [agent roles](agents) · 35 [skills](docs/skills.md)
+- **Core:** [Connectome](packages/connectome), the memory engine · [Soma](packages/soma), the identity layer · Claude Code [hooks](packages/hooks/docs/hooks.md) · a station [scheduler](packages/harness) · 10 [agent roles](agents) · 36 [skills](docs/skills.md)
 - **Add-ons, off by default:** [Cortex](packages/cortex/README.md) (`CORTEX_ENABLED`) brings a Zotero library into memory · Myelin (`MYELIN_ENABLED`) turns memories into Anki cards · Code graph (`CONNECTOME_CODE_ENABLED`) indexes repositories into the same graph · Gateway (`CONNECTOME_GATEWAY_*`) adds notes, findings, delegated jobs and a guarded MCP proxy
 - **Next:** host packs for each platform, a public benchmark
 </details>
@@ -174,7 +174,7 @@ Plain Markdown for Claude Code, installed by the Quickstart. With Connectome con
 | `communications` | Drafting messages, never sending them |
 | `autonomous` | Scheduled work and a short daily brief |
 
-**35 skills** cover memory (`recall`, `remember`, `identity-protocol`, `notes`, `flashcards`), research and writing (`research`, `cite`, `writing`, `revise`), the empirical research cycle from `ideate` to `submit`, structured thinking (`first-principles`, `red-team`) and security work. All of them: [docs/skills.md](docs/skills.md).
+**36 skills** cover memory (`recall`, `remember`, `identity-protocol`, `notes`, `flashcards`), research and writing (`research`, `cite`, `writing`, `revise`), the empirical research cycle from `ideate` to `submit`, structured thinking (`first-principles`, `red-team`) and security work, and `workspace` sets up separate themed [workspaces](docs/workspaces.md), each with its own vault and Round Table. All of them: [docs/skills.md](docs/skills.md).
 
 ## Use it from the Claude apps
 

@@ -1,0 +1,60 @@
+# Workspace manifest. One file per workspace.
+#
+# Copy to ~/.tulvin/workspaces/<id>/workspace.yaml and edit, or let the
+# `workspace` skill write it for you. Never keep a filled-in manifest in the
+# Tulvin repository: names, paths and themes are personal data.
+#
+# Paths may start with ~ (your home folder). A relative path is read from the
+# folder this file sits in. Validate with:
+#   bun packages/soma/workspace-manifest.ts <path/to/workspace.yaml>
+
+schema: 1
+
+# Short lowercase id: letters, digits and hyphens. Used for folder names and,
+# by default, as the memory namespace.
+id: studio
+name: "Studio"
+description: "Writing, reading and side projects."
+
+vault:
+  # Your own markdown folder (Obsidian-compatible). Must not be inside the
+  # Tulvin repository.
+  path: ~/Tulvin/studio/vault
+  # para-zettelkasten: the skeleton in templates/workspace/vault/.
+  # custom: you already have a folder layout and want to keep it.
+  layout: para-zettelkasten
+
+# A preset from templates/workspace/themes/ (neutral, workshop, observatory),
+# or a path to your own theme file.
+theme: neutral
+
+# The Round Table roster for this workspace (see templates/round-table/).
+# Leave it out to use the generic roles without names.
+roster: ./round-table/roster.yaml
+
+memory:
+  # Every memory this workspace writes is tagged with this namespace. Recall
+  # searches it first. Connectome and your Soma stay shared across workspaces.
+  namespace: studio
+  # Also search the other workspaces' memories when this one has no answer.
+  recall_across_workspaces: true
+
+harness:
+  interactive:
+    enabled: true
+    # The seat you talk to. Must be a seat id in the roster; leave it out to
+    # use the generic orchestrator.
+    orchestrator_seat: host
+  autonomous:
+    # Scheduled work while you are away. Off until you turn it on.
+    enabled: false
+    timezone: UTC
+    # Hours when stations must not run, as HH:MM-HH:MM in `timezone`.
+    quiet_hours: "22:00-07:00"
+    # Station names the scheduler may run for this workspace.
+    stations: []
+
+# Packs this workspace uses. `core` is always on. Adding or removing a pack is
+# always shown to you and confirmed first; nothing turns a pack on silently.
+packs:
+  - core
