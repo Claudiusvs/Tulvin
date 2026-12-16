@@ -63,7 +63,16 @@ scheduler.start();
 process.on('SIGTERM', () => { scheduler.stop(); process.exit(0); });
 ```
 
-See `examples/runner.ts` for a runnable end-to-end example.
+See `examples/runner.ts` for a runnable end-to-end example, and `serve.ts`
+for the long-running harness with all starter stations wired from the
+environment:
+
+```sh
+HARNESS_DATA_DIR=~/.tulvin/harness bun packages/harness/serve.ts
+```
+
+Running it as a service, on a server beside Connectome, and every
+`HARNESS_*` setting: [docs/autonomous-harness.md](../../docs/autonomous-harness.md).
 
 ## Modules
 
@@ -74,14 +83,34 @@ See `examples/runner.ts` for a runnable end-to-end example.
 | `retry-policy.ts` | `runWithRetry()` — exponential backoff + circuit breaker |
 | `finding-store.ts` | `createFindingStore()` — staging → findings / quarantine pipeline |
 | `env-loader.ts` | `loadEnvFile()` — idempotent KEY=VALUE env loader |
+| `inbox.ts` | Handoff inbox contract: `createRequest()`, `listRequests()`, `claimRequest()`, `transitionRequest()`, … |
+| `inbox-cli.ts` | CLI for the interactive side: `add`, `list`, `show`, `ack`, `cancel`, `retry` |
+| `frontmatter.ts` | Flat YAML frontmatter parse/serialise shared by findings, requests, briefs, reports |
+| `serve.ts` | Long-running entry point: `loadServeConfig()`, `registerStarterStations()` |
 
-## Example stations
+## Starter stations
+
+Each station is one exported function, configurable by options or `HARNESS_*`
+environment variables, with no hard-coded paths. Copy one to write your own.
 
 | File | What it does |
 |------|--------------|
-| `examples/memory-health-station.ts` | Checks an MCP server URL and writes a WARNING finding if unreachable |
-| `examples/daily-digest-station.ts` | Reads recent findings and writes a Markdown digest |
-| `examples/runner.ts` | Runnable example: wires both stations into a scheduler |
+| `examples/memory-health-station.ts` | Probes Connectome (`CONNECTOME_MCP_URL`, path `/mcp`); WARNING finding when down or slow, RESOLVED once on recovery |
+| `examples/inbox-poll-station.ts` | Runs queued handoff requests by priority through per-task handlers (`createCommandHandler` runs a command); every outcome is a finding with the `request_id`; recovers abandoned claims |
+| `examples/daily-brief-station.ts` | `briefs/brief-YYYY-MM-DD.md`: needs attention, background work finished, other findings grouped and capped |
+| `examples/weekly-report-station.ts` | `reports/weekly-YYYY-MM-DD.md`: git activity per repository, findings, quarantine, inbox, scheduled-task health, a "Worth a look" list |
+| `examples/daily-digest-station.ts` | Reads recent findings and writes a Markdown digest (full list, no prioritising) |
+| `examples/runner.ts` | Runnable demo: wires two stations into a scheduler for two seconds |
+
+## Handoff between the interactive and autonomous harnesses
+
+An interactive session writes a request file into the inbox (skill
+`handoff-to-background`, or `inbox-cli.ts add`). `inbox-poll` claims it
+(`queued → in_progress`, with a `.lock` file), runs it, writes a finding
+carrying the `request_id`, and sets `done` or `failed` with `result` / `error`.
+The session reads the outcome back with the `background-report` skill
+(`inbox-cli.ts list --unread`, `show`, `ack`). The file format and allowed
+status changes are documented at the top of `inbox.ts`.
 
 ## Running the example
 
@@ -92,9 +121,7 @@ bun packages/harness/examples/runner.ts
 ## Running tests
 
 ```sh
-bun test packages/harness/__tests__/scheduler.test.ts
-bun test packages/harness/__tests__/finding-store.test.ts
-bun test packages/harness/__tests__/env-loader.test.ts
+bun test packages/harness
 ```
 
 ## Design notes

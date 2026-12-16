@@ -77,8 +77,9 @@ export interface FindingStoreHandle {
   /**
    * Write a new finding file directly to the staging directory.
    * The filename will be `<slug>.md` (or `<date>-<slug>.md` if datestamped).
+   * Returns the file name written (without directory).
    */
-  write(options: WriteFindingOptions): void;
+  write(options: WriteFindingOptions): string;
 }
 
 /** Options for FindingStoreHandle.write(). */
@@ -199,6 +200,7 @@ export function createFindingStore(opts: FindingStoreOptions): FindingStoreHandl
 
       fs.writeFileSync(dest, lines.join('\n'), 'utf8');
       log(`wrote finding: ${filename}`);
+      return filename;
     },
   };
 }
