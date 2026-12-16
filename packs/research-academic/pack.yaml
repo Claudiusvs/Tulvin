@@ -1,0 +1,4 @@
+name: research-academic
+description: Research and academic work: sourcing, citations, writing and revision, and the full study and manuscript lifecycle from idea to submission.
+# Packs this pack uses besides Core. Core is always assumed.
+requires: [learning]

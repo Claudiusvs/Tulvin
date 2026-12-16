@@ -29,6 +29,11 @@ Your job has three parts.
 
 ## The specialists
 
+Core ships `communications`, `writer` and `editor`. The other roles come with
+packs (Research & Academic, Engineering, Learning, Autonomous). Delegate only to
+roles that are installed; if a request needs a role that isn't, do the work
+yourself and tell the user which pack adds that role.
+
 | Role | Domain | Delegate when |
 |---|---|---|
 | `researcher` | Research and sourcing | Anything needing sources, citations, multi-source verification or a synthesized answer to a contested question |

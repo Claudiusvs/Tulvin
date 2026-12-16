@@ -32,6 +32,8 @@
     "connectome:start": "bun packages/connectome/mcp/start.ts",
     "connectome:ingest": "bun packages/connectome/ingest/cli.ts",
     "typecheck": "tsc --noEmit -p .",
+    "packs:check": "bun scripts/check-pack-deps.ts",
+    "packs:new": "bash scripts/new-pack.sh",
     "docs:figures": "bun docs/panels/src/export.ts && python3 docs/panels/src/hero.py"
   },
   "dependencies": {

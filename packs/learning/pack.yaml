@@ -1,0 +1,4 @@
+name: learning
+description: Learning: a tutor seat with subject specialists you choose, and flashcards for spaced review.
+# Packs this pack uses besides Core. Core is always assumed.
+requires: []

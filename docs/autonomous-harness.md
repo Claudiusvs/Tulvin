@@ -96,8 +96,8 @@ finding (`RESOLVED`, `ERROR` or `WARNING`) carrying its `request_id`, and the
 next daily brief lists it. A request left `in_progress` by a crash is requeued
 after two hours, and failed after two attempts.
 
-The skills [`handoff-to-background`](../skills/handoff-to-background/SKILL.md)
-and [`background-report`](../skills/background-report/SKILL.md) work the inbox
+The skills [`handoff-to-background`](../packs/autonomous/skills/handoff-to-background/SKILL.md)
+and [`background-report`](../packs/autonomous/skills/background-report/SKILL.md) work the inbox
 from a conversation. By hand:
 
 ```sh

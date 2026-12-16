@@ -56,6 +56,7 @@ It gives Claude Code, the Claude apps and any MCP client one long-term memory an
 <br>
 
 - **Core:** [Connectome](packages/connectome), the memory engine · [Soma](packages/soma), the identity layer · Claude Code [hooks](packages/hooks/docs/hooks.md) · a station [scheduler](packages/harness) · 11 [agent roles](agents) · 38 [skills](docs/skills.md)
+- **Packs:** Core plus four packs you add as needed: [Research & Academic](packs/research-academic), [Learning](packs/learning), [Engineering](packs/engineering) and [Autonomous](packs/autonomous). No pack depends on another without saying so ([how](CONTRIBUTING.md#packs)).
 - **Add-ons, off by default:** [Cortex](packages/cortex/README.md) (`CORTEX_ENABLED`) brings a Zotero library into memory · Myelin (`MYELIN_ENABLED`) turns memories into Anki cards · Code graph (`CONNECTOME_CODE_ENABLED`) indexes repositories into the same graph · Gateway (`CONNECTOME_GATEWAY_*`) adds notes, findings, delegated jobs and a guarded MCP proxy
 - **Next:** host packs for each platform, a public benchmark
 </details>
@@ -186,7 +187,7 @@ Claude on desktop, iOS and the web connects through a separate public listener: 
 3. **Enroll a passkey:** `bun packages/connectome/mcp/oauth/cli.ts enroll you`, then open the link it prints.
 4. **Add the connector:** *Settings → Connectors → Add custom connector*, URL `https://your-host.example.com/mcp`.
 
-5. **Optional, the plugin:** zip this repository's root and add it under *Customize → Plugins → Upload plugin*. It brings the skills and agents into the apps, and a start-of-chat hook that reminds Claude to call `load_identity`. Hooks and agents run only in accounts with the unified Claude experience; elsewhere, put "call `load_identity` at the start of every chat" in your profile instructions.
+5. **Optional, the plugin:** zip this repository's root (Core) and add it under *Customize → Plugins → Upload plugin*; zip any folder under `packs/` the same way to add that pack. Core brings its skills and agents into the apps, and a start-of-chat hook that reminds Claude to call `load_identity`. Hooks and agents run only in accounts with the unified Claude experience; elsewhere, put "call `load_identity` at the start of every chat" in your profile instructions.
 
 Full guide: [docs/hosts/claude-apps.md](docs/hosts/claude-apps.md).
 

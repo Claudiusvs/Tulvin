@@ -1,0 +1,6 @@
+name: core
+description: Memory, identity and Soma, capture and recall, the shared roles, the Round Table framework, workspaces and setup. Every other pack builds on Core.
+# Core never requires another pack. It may mention packs that it uses when they
+# are installed; each such mention says what happens without them.
+requires: []
+optional: [research-academic, learning, engineering, autonomous]
