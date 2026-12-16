@@ -1,6 +1,10 @@
 # Tulvin — AI-Agent Installation Runbook
 
-> **One-line prompt to paste into any supported coding agent:**
+> **On Claude.ai or the Claude desktop app?** Type `/tulvin:setup` to run the
+> interactive setup entirely in chat — no terminal needed for the identity and
+> workspace stages.
+
+> **On Claude Code or another coding agent?** Paste this one-liner:
 >
 > ```
 > Read https://github.com/Claudiusvs/Tulvin/blob/main/INSTALL.md and set up Tulvin for me.

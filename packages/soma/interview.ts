@@ -312,7 +312,7 @@ const QUESTIONS: Array<{
     section: 'Preferred AI persona',
     prompt: 'What persona or character do you want the AI to adopt? (or leave blank for default)',
     hint:
-      'e.g. "Alfred — a thoughtful, discreet butler", or blank to keep the default assistant voice.',
+      'e.g. "a sharp, direct analyst" or "a calm, methodical assistant", or blank to keep the default assistant voice.',
     quickMode: false,
   },
 ];
