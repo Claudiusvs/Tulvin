@@ -32,7 +32,7 @@
  * Artifacts captured:
  *   research    — sessions that called researcher-type subagents
  *   academic    — sessions that called academic/reviewer subagents
- *   openspec    — sessions mentioning openspec/proposal keywords
+ *   synapse     — spec-driven change sessions (Synapse; also OpenSpec-method keywords)
  *   workflow    — sessions mentioning workflow-optimizer patterns
  *   development — sessions with heavy Bash/Edit/Write tool use + dev keywords
  *   finding     — catch-all for all other sessions
@@ -96,7 +96,7 @@ interface TranscriptEntry {
 }
 
 interface SessionArtifact {
-  domain: 'research' | 'academic' | 'openspec' | 'workflow' | 'development' | 'finding';
+  domain: 'research' | 'academic' | 'synapse' | 'workflow' | 'development' | 'finding';
   description: string;
   tags: string[];
   source_ref: string;
@@ -331,7 +331,7 @@ function readTranscript(path: string): TranscriptEntry[] {
 const RESEARCH_AGENT_PATTERNS = ['researcher', 'research-pipeline', 'semantic-scholar', 'perplexity', 'gemini-research'];
 const ACADEMIC_AGENT_PATTERNS = ['academic', 'reviewer', 'statistical', 'quantitative', 'manuscript'];
 const WORKFLOW_KEYWORDS       = ['workflow-optimizer', 'workflow optimization', 'automate', 'streamline', 'pattern-analysis'];
-const OPENSPEC_KEYWORDS       = ['openspec', 'proposal.md', 'tasks.md', '/openspec:', 'openspec:apply', 'openspec:proposal'];
+const SYNAPSE_KEYWORDS        = ['synapse', '/synapse:', 'synapse:apply', 'synapse:proposal', 'synapse:archive', 'openspec', 'proposal.md', 'tasks.md', '/openspec:', 'openspec:apply', 'openspec:proposal'];
 const DEV_KEYWORDS            = ['implement', 'refactor', 'fix', 'debug', 'deploy', 'build'];
 
 function matchesAny(text: string, patterns: string[]): boolean {
@@ -378,8 +378,8 @@ function detectDomain(entries: TranscriptEntry[], sessionText: string): {
     return { domain: 'academic', dominantContent: buildAcademicSummary(academicEntries) };
   }
 
-  if (matchesAny(sessionText, OPENSPEC_KEYWORDS)) {
-    return { domain: 'openspec', dominantContent: buildOpenSpecSummary(sessionText) };
+  if (matchesAny(sessionText, SYNAPSE_KEYWORDS)) {
+    return { domain: 'synapse', dominantContent: buildSynapseSummary(sessionText) };
   }
 
   if (matchesAny(sessionText, WORKFLOW_KEYWORDS)) {
@@ -417,10 +417,10 @@ function buildAcademicSummary(entries: TranscriptEntry[]): string {
   return `Academic work. Tasks: ${tasks.slice(0, 3).join('; ') || 'N/A'}.\n\n${texts[0]?.slice(0, 600) ?? ''}`;
 }
 
-function buildOpenSpecSummary(sessionText: string): string {
+function buildSynapseSummary(sessionText: string): string {
   const changeIds = [...sessionText.matchAll(/\d{4}-\d{2}-\d{2}-\d{3}-[a-z0-9-]+/g)].map(m => m[0]);
   const changeList = [...new Set(changeIds)].slice(0, 5).join(', ');
-  return `OpenSpec session. Changes: ${changeList || 'see transcript'}.\n${sessionText.slice(0, 500)}`;
+  return `Synapse session. Changes: ${changeList || 'see transcript'}.\n${sessionText.slice(0, 500)}`;
 }
 
 function buildWorkflowSummary(sessionText: string): string {
@@ -577,7 +577,7 @@ async function runIngest(
   const domainTags: Record<typeof domain, string[]> = {
     research:    ['research', 'knowledge'],
     academic:    ['academic', 'literature'],
-    openspec:    ['openspec', 'infra'],
+    synapse:     ['synapse', 'infra'],
     workflow:    ['workflow', 'automation'],
     development: ['development', 'code'],
     finding:     ['finding'],

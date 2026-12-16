@@ -137,7 +137,7 @@ Claude Code `PostToolUse` hook spec.
 **Events:** `SessionEnd`, `PreCompact`, `PostCompact`, `Stop`
 
 Reads the session transcript, classifies it by domain (research, academic,
-openspec, workflow, development, finding), and writes an `EpisodicEngram`
+synapse, workflow, development, finding), and writes an `EpisodicEngram`
 to Connectome via streamable-HTTP MCP.
 
 Idempotent: a `conversation_ref` derived from `session_id + content_hash`
@@ -158,7 +158,7 @@ prevents duplicate writes. Stop mode is gated to every 10 human turns.
 |--------|--------|
 | `research` | Subagent names matching researcher/perplexity patterns |
 | `academic` | Subagent names matching academic/reviewer/statistical patterns |
-| `openspec` | Keywords: openspec, proposal.md, openspec:apply |
+| `synapse` | Keywords: synapse, synapse:apply, proposal.md; also openspec keywords (the OpenSpec method, https://github.com/Fission-AI/OpenSpec) |
 | `workflow` | Keywords: workflow-optimizer, automate, streamline |
 | `development` | Heavy Bash/Edit/Write + dev keywords (implement, refactor, debug) |
 | `finding` | Catch-all for all other sessions |
