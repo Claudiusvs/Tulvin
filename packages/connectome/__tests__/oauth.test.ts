@@ -476,7 +476,7 @@ describe('passkey sign-in and MCP calls', () => {
     expect(r.headers.get('www-authenticate')).toContain('scope="memory:write"');
     const list = await mcp(t.access_token, { jsonrpc: '2.0', id: 2, method: 'tools/list' });
     const names: string[] = list.json.result.tools.map((x: any) => x.name);
-    expect(names).toEqual(['load_identity']);
+    expect(names.sort()).toEqual(['hook_context', 'load_identity']);
   });
 
   test('the consent page can narrow the grant', async () => {

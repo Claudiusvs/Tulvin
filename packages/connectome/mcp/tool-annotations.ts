@@ -365,6 +365,14 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotationEntry> = {
     title: 'Remember (write to identity)',
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
+  hook_context: {
+    title: 'Hook: context for a prompt',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
+  hook_capture: {
+    title: 'Hook: capture a conversation checkpoint',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
   connectome_quarantine_list: {
     title: 'List quarantined engrams',
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },

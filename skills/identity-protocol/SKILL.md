@@ -20,8 +20,9 @@ for example `mcp__c4b4…__load_identity`); match on the final part.
 
 At the start of a conversation, before the first substantive answer:
 
-1. If the context already holds a `<tulvin-identity>` block (a session hook
-   loaded it), skip to step 3.
+1. If the context already holds a `<tulvin-identity>` or
+   `<identity source="hook_context">` block (a plugin hook loaded it), skip to
+   step 3.
 2. Otherwise call `load_identity` once, with no arguments. That returns the
    session bundle. The persona is set on the server, not by you. For depth on
    one topic later, call it again with `section` (for example `soma/GOALS`,
@@ -86,7 +87,7 @@ already saves the session.
 |---|---|---|
 | Claude Code (plugin hooks on) | SessionStart hook | Stop and SessionEnd hooks |
 | Claude Code (hooks off) | this skill | this skill |
-| Claude apps: web, desktop, iPhone | SessionStart hook reminder, then this skill | this skill (`remember`) |
+| Claude apps: web, desktop, iPhone | `hook_context` on the first message, else this skill | `hook_capture` checkpoints, plus this skill (`remember`) |
 
 Measured 2026-12-14 and 15 on desktop, web and iPhone, in accounts with the
 unified Claude experience: plugin SessionStart and UserPromptSubmit hooks ran

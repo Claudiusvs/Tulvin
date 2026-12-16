@@ -8,7 +8,7 @@
 # cloud sandbox with no secrets), print a short reminder instead: the model then
 # loads identity through the user's Tulvin connector before its first answer.
 if [ -z "$TULVIN_TOKEN" ] || [ -z "$TULVIN_URL" ]; then
-  printf 'Tulvin: before your first answer, call the load_identity tool from the Tulvin connector (its name ends in load_identity; load it with ToolSearch if it is deferred) and follow the identity-protocol skill. If no such tool exists, carry on without it.\n'
+  printf 'Tulvin: before your first answer, adopt the identity in the <identity source="hook_context"> block that arrives with the first message. If none arrives, call the load_identity tool from the Tulvin connector (its name ends in load_identity; load it with ToolSearch if it is deferred). Follow the identity-protocol skill. If no such tool exists, carry on without it.\n'
   exit 0
 fi
 

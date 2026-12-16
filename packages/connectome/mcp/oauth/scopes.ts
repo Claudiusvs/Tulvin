@@ -44,6 +44,9 @@ const RULES: Array<[RegExp, Scope]> = [
   // Identity
   [/^load_identity$/, 'identity:read'],
   [/^plugin_probe$/, 'identity:read'],
+  // Hook tools: context needs identity:read (memory:read checked inside); capture writes like remember
+  [/^hook_context$/, 'identity:read'],
+  [/^hook_capture$/, 'memory:write'],
 
   // Writes
   [/^remember$/, 'memory:write'],
