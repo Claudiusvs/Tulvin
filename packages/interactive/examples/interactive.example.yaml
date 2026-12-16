@@ -1,0 +1,26 @@
+# Interactive harness config. Copy to ~/.tulvin/interactive.yaml and edit.
+# Environment variables override every key (see README). Secrets never go here:
+# the memory token is read from CONNECTOME_MCP_TOKEN only.
+
+# A workspace manifest may name the roster and the Soma folder.
+# workspaceManifest: ~/.tulvin/workspace.yaml
+
+roster: ~/.tulvin/round-table/roster.yaml
+model: opus
+
+# Optional fast path. Needs ANTHROPIC_API_KEY for the classifier call.
+triage:
+  enabled: false
+  model: haiku
+bands:
+  fast: sonnet
+  standard: opus
+  deep: opus
+
+memoryUrl: http://localhost:8766/
+cwd: ~/.tulvin/interactive
+stateDir: ~/.tulvin/interactive/state
+resumeAcrossRestarts: false
+
+# Chat user ids allowed to talk to the harness. Empty: anyone the adapter delivers.
+allowedUserIds: []
