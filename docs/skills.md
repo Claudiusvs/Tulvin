@@ -29,6 +29,7 @@ Thirty-three skills ship in [`skills/`](../skills). Each is a folder with a `SKI
 | `red-team` | Stress-test an argument, plan, design or draft adversarially: break it into atomic claims, attack each from several hostile expert… |
 | `remember` | Store information in Connectome long-term memory as the right kind of engram, so it can be recalled later. |
 | `identity-protocol` | Load the user's identity at the start of a conversation, recall before answering about past work, and save what lasts, on every Claude surface. |
+| `round-table` | Turn the generic roles into a named team: an interview gives each seat a name, voice, model and specialists, then writes the agent and persona files into your own folders. |
 | `research` | Run a research task end to end: check memory for what is already known, classify the question (quick fact, current events, technical,… |
 | `revise` | The PROSE-IMPROVEMENT phase of the research lifecycle — makes a draft READ well through clarity, concision, flow, structure, and… |
 | `scraping` | Web scraping via progressive escalation (Chrome-header curl, Playwright browser, Bright Data proxy) and social media platform actors… |
