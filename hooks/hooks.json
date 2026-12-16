@@ -1,0 +1,27 @@
+{
+  "description": "Thin Tulvin session hooks: load identity at start (or, without a hook token, remind the model to load it through the connector), capture the session at the end. Plain sh and curl.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/session-start.sh\"", "timeout": 20 }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/capture.sh\" stop", "timeout": 20 }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/capture.sh\" end", "timeout": 20 }
+        ]
+      }
+    ]
+  }
+}

@@ -28,6 +28,7 @@ Thirty-three skills ship in [`skills/`](../skills). Each is a folder with a `SKI
 | `recall` | Retrieve what the system already knows from Connectome long-term memory and return a ranked, deduplicated answer with a source for every… |
 | `red-team` | Stress-test an argument, plan, design or draft adversarially: break it into atomic claims, attack each from several hostile expert… |
 | `remember` | Store information in Connectome long-term memory as the right kind of engram, so it can be recalled later. |
+| `identity-protocol` | Load the user's identity at the start of a conversation, recall before answering about past work, and save what lasts, on every Claude surface. |
 | `research` | Run a research task end to end: check memory for what is already known, classify the question (quick fact, current events, technical,… |
 | `revise` | The PROSE-IMPROVEMENT phase of the research lifecycle — makes a draft READ well through clarity, concision, flow, structure, and… |
 | `scraping` | Web scraping via progressive escalation (Chrome-header curl, Playwright browser, Bright Data proxy) and social media platform actors… |

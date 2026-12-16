@@ -7,12 +7,11 @@ description: |
   outliers, exclusions per the pre-registered criteria, preprocessing-output
   validation), run the PRE-REGISTERED confirmatory analyses EXACTLY as the plan
   specified, then any exploratory analyses CLEARLY MARKED as exploratory —
-  reproducibility-first (re-runnable code, assumptions stated, uncertainty
-  reported). The "what does the data say" phase — distinct from `design`/prereg
+  reproducibility-first (re-runnable code, stated assumptions). The "what does the data say" phase — distinct from `design`/prereg
   (which fixes the plan, upstream) and `draft` (which writes it up, downstream).
   USE WHEN: "analyze", "analyze my data", "run the analysis", "statistical
   analysis", "data QC", "quality-control the data", "run the pre-registered
-  analyses", "fit the model", "run the model", "results", "produce the results",
+  analyses", "fit the model", "results",
   "exploratory analysis", "is my data clean". NOT FOR fixing the design or
   computing power before data exists (use `design`/prereg) or writing the results
   up into prose (use the `writing` skill / `draft`).

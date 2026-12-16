@@ -46,8 +46,8 @@ It gives Claude Code, the Claude apps and any MCP client one long-term memory an
 
 | | Today | |
 |:---|:---|:---|
-| **Claude Code** | All 72 memory tools, identity at session start, hooks, 10 agent roles, 33 skills | Live |
-| **Claude apps** (desktop, iOS, web) | Memory and identity through the OAuth connector; new memories wait for review | Live |
+| **Claude Code** | All 72 memory tools, identity at session start, hooks, 10 agent roles, 34 skills | Live |
+| **Claude apps** (desktop, iOS, web) | Memory and identity through the OAuth connector; skills and agents through the plugin; new memories wait for review | Live |
 | **Any other MCP client**, such as Gemini CLI | The same endpoint, `load_identity` and `remember` | Works, unpackaged |
 | **ChatGPT, Gemini app** | Ready-made host packs | Planned |
 
@@ -174,7 +174,7 @@ Plain Markdown for Claude Code, installed by the Quickstart. With Connectome con
 | `communications` | Drafting messages, never sending them |
 | `autonomous` | Scheduled work and a short daily brief |
 
-**33 skills** cover memory (`recall`, `remember`, `notes`, `flashcards`), research and writing (`research`, `cite`, `writing`, `revise`), the empirical research cycle from `ideate` to `submit`, structured thinking (`first-principles`, `red-team`) and security work. All of them: [docs/skills.md](docs/skills.md).
+**34 skills** cover memory (`recall`, `remember`, `identity-protocol`, `notes`, `flashcards`), research and writing (`research`, `cite`, `writing`, `revise`), the empirical research cycle from `ideate` to `submit`, structured thinking (`first-principles`, `red-team`) and security work. All of them: [docs/skills.md](docs/skills.md).
 
 ## Use it from the Claude apps
 
@@ -185,7 +185,9 @@ Claude on desktop, iOS and the web connects through a separate public listener: 
 3. **Enroll a passkey:** `bun packages/connectome/mcp/oauth/cli.ts enroll you`, then open the link it prints.
 4. **Add the connector:** *Settings → Connectors → Add custom connector*, URL `https://your-host.example.com/mcp`.
 
-The apps don't run hooks, so ask Claude to call `load_identity` at the start of a chat, or put that in your profile instructions. Full guide: [docs/hosts/claude-apps.md](docs/hosts/claude-apps.md).
+5. **Optional, the plugin:** zip this repository's root and add it under *Customize → Plugins → Upload plugin*. It brings the skills and agents into the apps, and a start-of-chat hook that reminds Claude to call `load_identity`. Hooks and agents run only in accounts with the unified Claude experience; elsewhere, put "call `load_identity` at the start of every chat" in your profile instructions.
+
+Full guide: [docs/hosts/claude-apps.md](docs/hosts/claude-apps.md).
 
 ## Security
 

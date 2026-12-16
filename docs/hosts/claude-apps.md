@@ -90,6 +90,6 @@ Skills installed via the plugin bundle include a doorbell skill that does this a
 ## 7. Known limits
 
 - **`instructions` field:** not injected on claude.ai for remote MCP servers (confirmed). It is injected on Claude Code (capped at 4,096 chars). Keep critical identity in Account preferences or Project instructions instead.
-- **Hooks in chat:** a probe plugin found that plugin hooks did not fire in Claude desktop or iOS chats (December 2026). Cloud tasks are untested.
-- **Mobile hooks:** where hook commands execute on iPhone (local vs. cloud VM) is not publicly documented. Test before relying on them.
+- **Hooks in chat:** with the unified Claude experience, plugin hooks, agents, skills and commands run in desktop, web and iPhone chats (probe, 14 and 15 December 2026). Hook commands run in Anthropic's cloud sandbox, not on your device, and have no hook token there, so the plugin's SessionStart hook only reminds Claude to call `load_identity`. Accounts without the unified experience ignore plugin hooks and agents in chat.
+- **Connector tools in agents:** connector tools are often deferred. Plugin agents load them with ToolSearch; an agent with a `tools:` allowlist that leaves out ToolSearch cannot reach them.
 - **Multiple subjects:** when `CONNECTOME_OAUTH_SUBJECTS` lists more than one person, only `load_identity` and `remember` are offered over the public listener — the core memory tools do not yet separate people.

@@ -1,0 +1,17 @@
+{
+  "name": "tulvin",
+  "owner": {
+    "name": "Claudius von Schröder",
+    "url": "https://github.com/Claudiusvs"
+  },
+  "metadata": {
+    "description": "Tulvin: a self-hosted memory and identity layer for Claude."
+  },
+  "plugins": [
+    {
+      "name": "tulvin",
+      "source": "./",
+      "description": "Identity and long-term memory on every Claude surface: the Connectome connector, Tulvin's skills, and thin session hooks."
+    }
+  ]
+}
