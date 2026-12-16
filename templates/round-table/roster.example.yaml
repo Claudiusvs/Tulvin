@@ -1,7 +1,8 @@
 # Round Table roster. Copy to ~/.tulvin/round-table/roster.yaml and edit,
 # or let the round-table skill write it for you.
 # role: one of the generic roles in agents/ (orchestrator, researcher, analyst,
-#       engineer, architect, communications, writer, editor, reviewer, autonomous)
+#       engineer, architect, communications, writer, editor, reviewer, autonomous,
+#       tutor)
 # model: inherit, or a model alias such as opus or sonnet
 
 table_name: "My Round Table"
@@ -24,3 +25,11 @@ seats:
     voice: "Plain-spoken, practical, shows the smallest working change."
     model: inherit
     specialists: [architect]
+  # A tutor seat's specialists are subject specialists written from
+  # templates/round-table/specialist.md, not other roles. Uncomment to try:
+  # - id: tutor
+  #   role: tutor
+  #   name: "Sage"
+  #   voice: "Patient and exact. Asks before it explains."
+  #   model: inherit
+  #   specialists: [statistics-concepts, writing-craft]
