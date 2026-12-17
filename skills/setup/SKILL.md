@@ -79,12 +79,12 @@ Do **not** proceed to Stage 2 until at least MISSION.md and GOALS.md are done.
 Ask:
 - Workspace name (the label for this instance; examples: "research", "work")
 - Purpose in one sentence
-- Theme preset: `minimal` (quiet, task-focused), `explorer` (curious,
-  expansive), or `professional` (formal, structured)
+- Theme preset, from `templates/workspace/themes/`: `neutral` (plain names,
+  calm and direct), `workshop` (practical, hands-on, a little warm) or
+  `observatory` (quiet, precise, curious)
 
-Show the resulting `workspace.json` stub and offer to save it via `remember`
-(key `workspace/NAME`) or display it for the user to save at
-`~/.tulvin/workspace.json`.
+Then follow the `workspace` skill to write the workspace manifest
+(`workspace.yaml`, see `templates/workspace/`) with that name, purpose and theme.
 
 ---
 

@@ -214,8 +214,9 @@ curl -s -o /dev/null -w "%{http_code}" \
 bun run doctor
 ```
 
-**Expected:** All checks print `✓`. Any `✗` has a one-line fix hint. Fix every failure before
-continuing — the doctor output is the definitive readiness signal.
+**Expected:** Most checks print `✓`. Any `✗` has a one-line fix hint. The identity
+check (`soma_files`) passes only after the interview in the next step, so a `✗` there is
+expected now; fix the others before continuing.
 
 ```bash
 # Or with JSON output for automated checks:

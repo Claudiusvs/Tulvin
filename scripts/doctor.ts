@@ -277,6 +277,11 @@ async function checkTailnet(): Promise<CheckResult> {
   const id = 'tailnet_listener';
   const label = 'Tailnet listener is local-only';
   const bindAll = host === '0.0.0.0' || host === '::';
+  // Inside a container 0.0.0.0 is the container's own interface; the compose file
+  // publishes the port on 127.0.0.1 only, which this check cannot see from inside.
+  if (bindAll && existsSync('/.dockerenv')) {
+    return skip(id, label, `host=${host} inside a container: check the host's published port is 127.0.0.1-bound`);
+  }
   if (bindAll) {
     if (oauthEnabled) {
       return pass(id, label, `host=${host} (token-protected, OAuth listener is the public surface)`);
@@ -303,11 +308,8 @@ async function checkBackups(): Promise<CheckResult> {
   if (found) {
     return pass(id, label, `found: ${found}`);
   }
-  return fail(
-    id, label,
-    'No backup script found',
-    'Create scripts/backup.sh (or a cron job) to back up ./data/. See docs/setup/ for an example.',
-  );
+  // A reminder, not a failure: a fresh install has nothing to back up yet.
+  return skip(id, label, 'No backup script found yet. Create scripts/backup.sh (or a cron job) to back up ./data/; see docs/setup/.');
 }
 
 // ── runner ───────────────────────────────────────────────────────────────────

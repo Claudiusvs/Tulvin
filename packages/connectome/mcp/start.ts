@@ -312,7 +312,27 @@ async function main(): Promise<void> {
         return runDoctor({ skipCli: true });
       },
     });
-    fetchPrivate = async (req) => (await setup(req)) ?? mcp.handler(req);
+    // DNS-rebinding guard for the browser page: a hostile site that rebinds its own
+    // name to this address sends a matching Origin, so check Host as well. Accept
+    // IP literals, localhost names, CONNECTOME_ALLOWED_HOSTS and the configured setup URL.
+    const setupHosts = new Set(allowedHosts.map((h) => h.toLowerCase()));
+    try {
+      if (process.env.CONNECTOME_SETUP_MCP_URL) setupHosts.add(new URL(process.env.CONNECTOME_SETUP_MCP_URL).host.toLowerCase());
+    } catch { /* ignore a malformed URL; the page reports it */ }
+    const setupHostOk = (req: Request): boolean => {
+      const host = (req.headers.get('host') ?? '').toLowerCase();
+      if (!host || setupHosts.has(host)) return true;
+      const name = host.startsWith('[') ? host.slice(1, host.indexOf(']')) : host.replace(/:\d+$/, '');
+      if (setupHosts.has(name)) return true;
+      if (name === 'localhost' || name.endsWith('.localhost')) return true;
+      return /^\d{1,3}(\.\d{1,3}){3}$/.test(name) || name.includes(':');
+    };
+    fetchPrivate = async (req) => {
+      if (new URL(req.url).pathname.startsWith('/setup') && !setupHostOk(req)) {
+        return new Response('Host not allowed for /setup. Add it to CONNECTOME_ALLOWED_HOSTS.\n', { status: 403 });
+      }
+      return (await setup(req)) ?? mcp.handler(req);
+    };
     log('connectome.setup_page_enabled', { path: '/setup' });
   }
 

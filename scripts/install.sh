@@ -113,6 +113,8 @@ else
   run "cp .env.example .env"
   info ".env created from .env.example."
 fi
+# .env holds the bearer token: readable by you only.
+chmod 600 .env
 
 if grep -q 'CONNECTOME_MCP_TOKEN=change-me' .env; then
   TOKEN=$(openssl rand -hex 32)
@@ -200,7 +202,8 @@ fi
 # ── step 7: doctor ────────────────────────────────────────────────────────────
 
 step "Step 7: Health check (tulvin doctor)"
-run "bun run doctor"
+echo "  Some checks (your identity files) pass only after the interview in the next step."
+bun run doctor || warn "Some checks failed. Setup continues; the final check runs again at the end."
 
 # ── step 8: soma interview ───────────────────────────────────────────────────
 
@@ -209,6 +212,10 @@ echo "  The interview asks ~10 questions and writes your identity files to $HOME
 echo "  Files are NEVER committed to the repository."
 echo "  Press Enter to skip any question."
 
+if ! grep -q '^CONNECTOME_IDENTITY_SOMA_DIR=' .env; then
+  echo "CONNECTOME_IDENTITY_SOMA_DIR=$HOME/.tulvin/soma" >> .env
+  info "Set CONNECTOME_IDENTITY_SOMA_DIR in .env so the server loads your identity."
+fi
 if confirm "Run the Soma interview now?"; then
   run "bun run soma:interview"
 else
@@ -222,7 +229,6 @@ step "Step 9: Claude Code MCP connector"
 if ! command -v claude &>/dev/null; then
   warn "claude CLI not found — skipping Claude Code setup."
   echo "  Install Claude Code and run:"
-  TOKEN_VAL=$(grep CONNECTOME_MCP_TOKEN .env | cut -d= -f2)
   echo "    claude mcp add --transport http connectome http://127.0.0.1:8766/mcp \\"
   echo "      --header \"Authorization: Bearer <your-token>\""
 else
@@ -265,7 +271,7 @@ fi
 # ── step 11: final doctor ─────────────────────────────────────────────────────
 
 step "Step 11: Final health check"
-run "bun run doctor"
+bun run doctor || warn "Some checks still fail. Each one above says how to fix it; re-run 'bun run doctor' after."
 
 echo ""
 echo -e "${GREEN}${BOLD}Setup complete.${RESET}"

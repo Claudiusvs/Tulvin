@@ -31,7 +31,7 @@ const somaDir =
 
 // Find the tulvin directory (where this script lives, relative to repo root)
 const tulvinDir = new URL('../..', import.meta.url).pathname.replace(/\/$/, '');
-const hookCommand = `bun ${tulvinDir}/packages/soma/session-start.ts`;
+const hookCommand = `bun ${JSON.stringify(`${tulvinDir}/packages/soma/session-start.ts`)}`;
 
 type ClaudeSettings = {
   hooks?: Record<string, Array<{ matcher?: string; hooks: Array<{ type: string; command: string }> }>>;
@@ -43,8 +43,9 @@ function loadSettings(): ClaudeSettings {
     try {
       return JSON.parse(readFileSync(settingsPath, 'utf-8')) as ClaudeSettings;
     } catch {
-      console.error(`Could not parse ${settingsPath} — backing up and starting fresh.`);
-      writeFileSync(`${settingsPath}.bak`, readFileSync(settingsPath), 'utf-8');
+      // Never rewrite a settings file we can't read: that would drop the user's other settings.
+      console.error(`Could not parse ${settingsPath}. Fix the JSON (or move the file aside) and run this again; nothing was changed.`);
+      process.exit(1);
     }
   }
   return {};

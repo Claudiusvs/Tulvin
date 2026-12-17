@@ -39,7 +39,7 @@ runcmd:
   - apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 
   # Install Bun (for running doctor / soma:interview after setup)
-  - curl -fsSL https://bun.sh/install | bash
+  - curl -fsSL https://bun.sh/install | BUN_INSTALL=/root/.bun bash
   - ln -sf /root/.bun/bin/bun /usr/local/bin/bun
 
   # Clone Tulvin
@@ -47,6 +47,7 @@ runcmd:
 
   # Generate token and configure .env
   - cp /root/tulvin/.env.example /root/tulvin/.env
+  - chmod 600 /root/tulvin/.env
   - |
     TOKEN=$(openssl rand -hex 32)
     sed -i "s|CONNECTOME_MCP_TOKEN=change-me|CONNECTOME_MCP_TOKEN=${TOKEN}|" /root/tulvin/.env

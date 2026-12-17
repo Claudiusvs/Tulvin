@@ -113,9 +113,9 @@ function loadOnboarding(): OnboardingState {
 }
 
 function saveOnboarding(state: OnboardingState): void {
-  mkdirSync(tulvinHome, { recursive: true });
+  mkdirSync(tulvinHome, { recursive: true, mode: 0o700 });
   state.updatedAt = new Date().toISOString();
-  writeFileSync(onboardingPath, JSON.stringify(state, null, 2), 'utf-8');
+  writeFileSync(onboardingPath, JSON.stringify(state, null, 2), { encoding: 'utf-8', mode: 0o600 });
 }
 
 // ── workspace manifest ────────────────────────────────────────────────────────
@@ -212,9 +212,9 @@ function loadWorkspaceManifest(): WorkspaceManifestV0 {
 }
 
 function saveWorkspaceManifest(manifest: WorkspaceManifestV0): void {
-  mkdirSync(tulvinHome, { recursive: true });
+  mkdirSync(tulvinHome, { recursive: true, mode: 0o700 });
   manifest.updatedAt = new Date().toISOString();
-  writeFileSync(workspacePath, JSON.stringify(manifest, null, 2), 'utf-8');
+  writeFileSync(workspacePath, JSON.stringify(manifest, null, 2), { encoding: 'utf-8', mode: 0o600 });
 }
 
 // ── prompts ──────────────────────────────────────────────────────────────────
@@ -390,7 +390,7 @@ async function main() {
 
   // Check for existing files
   if (!nonInteractive && questionsToAsk.length > 0) {
-    mkdirSync(somaDir, { recursive: true });
+    mkdirSync(somaDir, { recursive: true, mode: 0o700 });
   }
 
   const rl = readline.createInterface({
@@ -433,7 +433,7 @@ async function main() {
   rl.close();
 
   // Build and write Soma files
-  mkdirSync(somaDir, { recursive: true });
+  mkdirSync(somaDir, { recursive: true, mode: 0o700 });
   const files = buildFiles(answers);
   let written = 0;
   for (const f of files) {
@@ -448,9 +448,9 @@ async function main() {
         .filter(s => !existing.includes(`## ${s.heading}`))
         .map(s => `## ${s.heading}\n\n${s.body}`)
         .join('\n\n');
-      writeFileSync(dest, newContent + '\n', 'utf-8');
+      writeFileSync(dest, newContent + '\n', { encoding: 'utf-8', mode: 0o600 });
     } else {
-      writeFileSync(dest, content, 'utf-8');
+      writeFileSync(dest, content, { encoding: 'utf-8', mode: 0o600 });
     }
     console.log(`  wrote: ${dest}`);
     written++;
