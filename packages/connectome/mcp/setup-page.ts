@@ -91,7 +91,9 @@ export interface SetupPageConfig {
 /** What /setup/status returns (a `tulvin doctor` report, or a subset of it). */
 export interface SetupStatusReport {
   pass: boolean;
-  checks: Array<{ id: string; label: string; status: 'pass' | 'fail' | 'skip'; detail?: string; hint?: string }>;
+  /** False when some check could not be measured. Optional for older reports. */
+  complete?: boolean;
+  checks: Array<{ id: string; label: string; status: 'pass' | 'fail' | 'off' | 'unmeasured'; detail?: string; hint?: string }>;
 }
 
 export interface SetupHandlerOptions {
@@ -312,7 +314,8 @@ h2 { font-size: 1.1rem; margin-bottom: 1rem; display: flex; align-items: center;
 .status-icon { font-size: 1rem; width: 1rem; }
 .status-icon.pass { color: var(--ok); }
 .status-icon.fail { color: var(--bad); }
-.status-icon.skip { color: var(--muted); }
+.status-icon.off { color: var(--muted); }
+.status-icon.unmeasured { color: var(--warn); }
 .status-hint { color: var(--warn); font-size: 0.75rem; }
 .status-error { color: var(--bad); }
 .refresh-btn { background: none; border: 1px solid var(--muted); color: var(--muted); border-radius: 4px; padding: 0.3rem 0.7rem; cursor: pointer; font-size: 0.8rem; }
@@ -350,10 +353,11 @@ export const SETUP_JS = `'use strict';
     }
     report.checks.forEach(function (c) {
       var row = el('div', 'status-row');
-      var st = c.status === 'pass' || c.status === 'fail' ? c.status : 'skip';
-      row.appendChild(el('span', 'status-icon ' + st, st === 'pass' ? '\\u2713' : st === 'fail' ? '\\u2717' : '\\u00b7'));
-      row.appendChild(el('span', '', String(c.label || c.id || '')));
-      if (st === 'fail' && c.hint) row.appendChild(el('span', 'status-hint', '\\u2192 ' + String(c.hint)));
+      // Anything that is not a known state is shown as "not checked", never as fine.
+      var st = c.status === 'pass' || c.status === 'fail' || c.status === 'off' ? c.status : 'unmeasured';
+      row.appendChild(el('span', 'status-icon ' + st, st === 'pass' ? '\\u2713' : st === 'fail' ? '\\u2717' : st === 'off' ? '\\u00b7' : '?'));
+      row.appendChild(el('span', '', String(c.label || c.id || '') + (st === 'off' ? ' (off)' : st === 'unmeasured' ? ' (not checked)' : '')));
+      if ((st === 'fail' || st === 'unmeasured') && c.hint) row.appendChild(el('span', 'status-hint', '\\u2192 ' + String(c.hint)));
       list.appendChild(row);
     });
   }
