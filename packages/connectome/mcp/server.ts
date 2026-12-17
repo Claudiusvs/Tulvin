@@ -53,7 +53,7 @@ import { authorize, type AuthOptions } from './auth';
 import type { ToolProvider } from '../plugin';
 import { autoAnnotate, TOOL_ANNOTATIONS } from './tool-annotations';
 import { scopeForTool } from './oauth/scopes';
-import { requestConfirmation } from './gateway-ops';
+import { confirmGate } from './confirm';
 
 /**
  * Per-request context from an outer layer (the OAuth public listener): who is
@@ -379,18 +379,25 @@ const SELF_CONFIRMING = new Set(['vault_write', 'vault_move', 'ops_run']);
 
 /**
  * True when a tool reached over the public listener must be confirmed by the
- * person before it runs: it needs the `admin` scope, changes state (not
- * readOnlyHint) and does not confirm on its own.
+ * person before it runs: it needs the `admin` or `delegate` scope (delegate
+ * hands a task to the agent harness, which can act on its own), changes state
+ * (not readOnlyHint) and does not confirm on its own. A tool missing from the
+ * annotation table counts as changing state.
  */
 export function needsPublicConfirmation(name: string): boolean {
   if (SELF_CONFIRMING.has(name)) return false;
-  if (scopeForTool(name) !== 'admin') return false;
+  const scope = scopeForTool(name);
+  // Delegate tools carry a deployment-chosen prefix (e.g. alfred_*), so judge
+  // them by suffix: only <prefix>_start changes anything.
+  if (scope === 'delegate') return name.endsWith('_start');
+  if (scope !== 'admin') return false;
   return TOOL_ANNOTATIONS[name]?.annotations?.readOnlyHint !== true;
 }
 
 /**
  * Wrap the handler of each tool `needs` names: before it runs, ask the person
- * through MCP elicitation, and refuse when they decline or the client cannot ask.
+ * through the YES prompt (./confirm.ts), and refuse when they decline, when the
+ * answer does not match this exact call, or when the client cannot ask.
  */
 export function confirmingServer(server: McpServer, needs: (name: string) => boolean): McpServer {
   return new Proxy(server, {
@@ -402,10 +409,11 @@ export function confirmingServer(server: McpServer, needs: (name: string) => boo
             rest[rest.length - 1] = async (...a: any[]) => {
               const extra = a[a.length - 1] ?? {};
               const args = a.length > 1 ? a[0] : {};
-              const { confirmed, reason } = await requestConfirmation(extra, `Confirm ${name}`, { tool: name, arguments: args });
-              if (!confirmed) {
+              const gate = confirmGate(extra, name, `Run the admin tool ${name} on your memory?`, { tool: name, arguments: args ?? {} });
+              if (gate.kind === 'ask') return gate.result;
+              if (gate.kind === 'refused') {
                 return {
-                  content: [{ type: 'text' as const, text: `${name} refused: ${reason ?? 'confirmation_required'}. This admin tool runs over the internet only after you confirm it in the prompt.` }],
+                  content: [{ type: 'text' as const, text: `${name} refused: ${gate.reason}. This admin tool runs over the internet only after you confirm it in the prompt.` }],
                   isError: true,
                 };
               }

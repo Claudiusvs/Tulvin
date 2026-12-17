@@ -17,7 +17,7 @@ import { isoCBOR } from '@simplewebauthn/server/helpers';
 import { Connectome } from '../engram';
 import { createConnectomeMcpServer, type ConnectomeMcpHandle } from '../mcp/server';
 import { createIdentityToolProvider } from '../mcp/identity-tools';
-import { buildOAuthConfig, type OAuthConfig } from '../mcp/oauth/config';
+import { buildOAuthConfig, SCOPE_PROFILE, type OAuthConfig } from '../mcp/oauth/config';
 import { createPublicListener, type PublicListener } from '../mcp/oauth/public';
 import { OAuthStore } from '../mcp/oauth/store';
 import { isPrivateAddress } from '../mcp/oauth/authserver';
@@ -27,6 +27,7 @@ import type { EmbeddingAdapter } from '../storage/embedding';
 
 const ISSUER = 'https://assistant.example.ts.net';
 const RESOURCE = `${ISSUER}/mcp`;
+const OPS_RESOURCE = `${ISSUER}/ops/mcp`;
 const STATIC = 'static-tailnet-token-0123456789';
 const REDIRECT = 'https://claude.ai/api/mcp/auth_callback';
 
@@ -238,8 +239,17 @@ beforeAll(async () => {
   const audit: AuditEvent[] = [];
   const clock = { t: Date.now() };
   const cimdDocs = new Map<string, { status?: number; body: unknown }>();
+  // The Ops endpoint, built exactly as start.ts does when CONNECTOME_OAUTH_OPS_ENABLED=on.
+  const opsConfig: OAuthConfig = {
+    ...config,
+    resource: OPS_RESOURCE,
+    grantableScopes: SCOPE_PROFILE['tulvin-ops'],
+    defaultScopes: SCOPE_PROFILE['tulvin-ops'],
+    connectorProfile: 'tulvin-ops',
+  };
   const pub = createPublicListener({
     config,
+    opsConfig,
     mcp,
     store,
     audit: (e) => audit.push(e),
@@ -768,5 +778,93 @@ describe('limits and flags', () => {
     const names = JSON.parse(data.slice(6)).result.tools.map((x: any) => x.name).sort();
     expect(names).toEqual(['load_identity', 'remember']);
     pub.close();
+  });
+});
+
+// ─── Tulvin Ops sign-in (/ops/mcp) ────────────────────────────────────────
+
+describe('Tulvin Ops sign-in', () => {
+  let clientId: string;
+  const OPS_SCOPES = SCOPE_PROFILE['tulvin-ops'].join(' ');
+
+  async function opsMcp(token: string | null, body: unknown) {
+    const res = await call('/ops/mcp', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body),
+    });
+    const text = await res.text();
+    const data = text.split('\n').find((l) => l.startsWith('data: '));
+    let json: any = null;
+    try { json = JSON.parse(data ? data.slice(6) : text); } catch {}
+    return { status: res.status, headers: res.headers, json };
+  }
+
+  async function opsTokens() {
+    const p = pkce();
+    const { redirect } = await signIn(clientId, p, { resource: OPS_RESOURCE, scope: OPS_SCOPES });
+    const code = redirect!.searchParams.get('code')!;
+    const r = await call('/token', form({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT, client_id: clientId, code_verifier: p.verifier, resource: OPS_RESOURCE }));
+    expect(r.status).toBe(200);
+    return r.json();
+  }
+
+  beforeAll(async () => {
+    if (h.store.listPasskeys('bruce').length === 0) await enroll();
+    clientId = (await register()).client_id;
+  });
+
+  test('401 on /ops/mcp points to the Ops resource document and asks for admin', async () => {
+    const r = await opsMcp(null, { jsonrpc: '2.0', id: 1, method: 'tools/list' });
+    expect(r.status).toBe(401);
+    const w = r.headers.get('www-authenticate')!;
+    expect(w).toContain(`resource_metadata="${ISSUER}/.well-known/oauth-protected-resource/ops/mcp"`);
+    expect(w).toContain('admin');
+    const m = await (await call('/.well-known/oauth-protected-resource/ops/mcp')).json();
+    expect(m.resource).toBe(OPS_RESOURCE);
+    expect(m.scopes_supported).toContain('admin');
+  });
+
+  test('the standard /mcp challenge is unchanged', async () => {
+    const res = await call('/mcp', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' });
+    expect(res.headers.get('www-authenticate')).toContain(`resource_metadata="${ISSUER}/.well-known/oauth-protected-resource"`);
+    expect(res.headers.get('www-authenticate')).not.toContain('admin');
+  });
+
+  test('passkey sign-in for /ops/mcp yields an Ops token with admin that sees admin tools', async () => {
+    const tok = await opsTokens();
+    expect(tok.scope.split(' ')).toContain('admin');
+    expect(h.store.getToken(tok.access_token)!.resource).toBe(OPS_RESOURCE);
+    const list = await opsMcp(tok.access_token, { jsonrpc: '2.0', id: 1, method: 'tools/list' });
+    expect(list.status).toBe(200);
+    const names = list.json.result.tools.map((t: any) => t.name);
+    expect(names).toContain('connectome_decay');
+  });
+
+  test('an Ops token does not work on /mcp, and a standard token does not work on /ops/mcp', async () => {
+    const ops = await opsTokens();
+    expect((await mcp(ops.access_token, { jsonrpc: '2.0', id: 1, method: 'tools/list' })).status).toBe(401);
+    const std = await tokens(clientId);
+    expect((await opsMcp(std.access_token, { jsonrpc: '2.0', id: 1, method: 'tools/list' })).status).toBe(401);
+  });
+
+  test('admin cannot be granted on the standard resource', async () => {
+    const std = await tokens(clientId, ['memory:read', 'admin']);
+    expect(std.scope.split(' ')).not.toContain('admin');
+  });
+
+  test('refreshing an Ops token keeps its scopes and audience', async () => {
+    const ops = await opsTokens();
+    const r = await call('/token', form({ grant_type: 'refresh_token', refresh_token: ops.refresh_token, client_id: clientId, resource: OPS_RESOURCE }));
+    expect(r.status).toBe(200);
+    const t = await r.json();
+    expect(t.scope.split(' ')).toContain('admin');
+    expect(h.store.getToken(t.access_token)!.resource).toBe(OPS_RESOURCE);
+  });
+
+  test('an unknown resource is refused', async () => {
+    const r = await signIn(clientId, pkce(), { resource: `${ISSUER}/other/mcp` });
+    expect(r.page.status).toBe(302);
+    expect(r.page.headers.get('location')).toContain('invalid_target');
   });
 });

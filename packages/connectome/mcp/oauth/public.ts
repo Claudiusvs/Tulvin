@@ -59,7 +59,7 @@ export function createPublicListener(opts: PublicListenerOptions): PublicListene
   const resourceServer = new ResourceServer(config, store);
   // Optional second resource server for the /ops/mcp endpoint (Tulvin Ops profile).
   const opsResourceServer = opts.opsConfig ? new ResourceServer(opts.opsConfig, store) : null;
-  const authServer = new AuthorizationServer({ config, store, audit, now, ...opts.authServerDeps });
+  const authServer = new AuthorizationServer({ config, store, audit, now, extraResources: opts.opsConfig ? [opts.opsConfig] : [], ...opts.authServerDeps });
   const mcpLimiter = new RateLimiter(config.rateLimitPerMinute);
   // Sign-in, token and registration endpoints: per address, much tighter.
   const asLimiter = new RateLimiter(config.authRateLimitPerMinute);

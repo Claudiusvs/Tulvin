@@ -39,8 +39,14 @@ export type AuthOutcome = { ok: true; auth: CallerAuth } | { ok: false; reason: 
 export class ResourceServer {
   constructor(private config: OAuthConfig, private store: OAuthStore) {}
 
+  /**
+   * RFC 9728 document for this resource. /mcp keeps the root URL the live
+   * connector already uses; any other resource (/ops/mcp) gets its own
+   * path-specific document, so the client asks for the right audience and scopes.
+   */
   get metadataUrl(): string {
-    return `${this.config.issuer}/.well-known/oauth-protected-resource`;
+    const path = new URL(this.config.resource).pathname;
+    return `${this.config.issuer}/.well-known/oauth-protected-resource${path === '/mcp' ? '' : path}`;
   }
 
   /** RFC 9728 document. */

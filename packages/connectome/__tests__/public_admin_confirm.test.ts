@@ -12,6 +12,21 @@ describe('needsPublicConfirmation()', () => {
       expect(needsPublicConfirmation(t)).toBe(true);
     }
   });
+  test('delegate_start hands work to the agent harness, so it asks too', () => {
+    expect(needsPublicConfirmation('delegate_start')).toBe(true);
+    expect(needsPublicConfirmation('delegate_status')).toBe(false);
+  });
+  test('with a custom delegate prefix (alfred_*), only _start asks', () => {
+    const prev = process.env.CONNECTOME_DELEGATE_TOOL_PREFIX;
+    process.env.CONNECTOME_DELEGATE_TOOL_PREFIX = 'alfred';
+    try {
+      expect(needsPublicConfirmation('alfred_start')).toBe(true);
+      expect(needsPublicConfirmation('alfred_status')).toBe(false);
+      expect(needsPublicConfirmation('alfred_result')).toBe(false);
+    } finally {
+      if (prev === undefined) delete process.env.CONNECTOME_DELEGATE_TOOL_PREFIX; else process.env.CONNECTOME_DELEGATE_TOOL_PREFIX = prev;
+    }
+  });
   test('tools that confirm themselves, read-only admin tools and non-admin tools do not', () => {
     for (const t of ['vault_write', 'vault_move', 'ops_run', 'connectome_quarantine_list', 'remember', 'connectome_retrieve', 'vault_read']) {
       expect(needsPublicConfirmation(t)).toBe(false);
@@ -28,27 +43,32 @@ function fakeServer() {
   return { server, handlers };
 }
 
+const yesFor = (first: any) => ({ mcpReq: { inputResponses: { tulvin_confirm: { action: 'accept', content: { confirmed: true } } }, requestState: () => first.requestState } });
+const noFor = (first: any) => ({ mcpReq: { inputResponses: { tulvin_confirm: { action: 'accept', content: { confirmed: false } } }, requestState: () => first.requestState } });
+
 describe('confirmingServer()', () => {
-  test('runs a wrapped tool only after a yes', async () => {
+  test('asks first, then runs a wrapped tool only after a yes', async () => {
     const { server, handlers } = fakeServer();
     let ran = 0;
     confirmingServer(server, (n) => n === 'connectome_decay').registerTool('connectome_decay', {}, async () => { ran++; return { content: [] }; });
-    const yes = { elicit: async () => ({ action: 'accept', content: { confirmed: true } }) };
-    const no = { elicit: async () => ({ action: 'accept', content: { confirmed: false } }) };
     const h = handlers.get('connectome_decay')!;
-    const refused = await h({}, no);
+    const first = await h({}, {});
+    expect(first.resultType).toBe('input_required');
+    expect(ran).toBe(0);
+    const refused = await h({}, noFor(first));
     expect(refused.isError).toBe(true);
     expect(ran).toBe(0);
-    await h({}, yes);
+    await h({}, yesFor(first));
     expect(ran).toBe(1);
   });
-  test('fails closed when the client cannot ask', async () => {
+  test('a yes for one set of arguments does not run another', async () => {
     const { server, handlers } = fakeServer();
     let ran = 0;
-    confirmingServer(server, () => true).registerTool('connectome_decay', {}, async () => { ran++; return { content: [] }; });
-    const res = await handlers.get('connectome_decay')!({}, {});
+    confirmingServer(server, () => true).registerTool('connectome_purge_extraction_run', {}, async () => { ran++; return { content: [] }; });
+    const h = handlers.get('connectome_purge_extraction_run')!;
+    const first = await h({ run_id: 'a' }, {});
+    const res = await h({ run_id: 'b' }, yesFor(first));
     expect(res.isError).toBe(true);
-    expect(res.content[0].text).toContain('client_does_not_support_elicitation');
     expect(ran).toBe(0);
   });
   test('leaves other tools untouched', async () => {
