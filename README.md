@@ -55,7 +55,7 @@ It gives Claude Code, the Claude apps and any MCP client one long-term memory an
 <summary><b>What's in the repository</b></summary>
 <br>
 
-- **Core:** [Connectome](packages/connectome), the memory engine · [Soma](packages/soma), the identity layer · Claude Code [hooks](packages/hooks/docs/hooks.md) · a station [scheduler](packages/harness) · 11 [agent roles](agents) · 38 [skills](docs/skills.md)
+- **Core:** [Connectome](packages/connectome), the memory engine · [Soma](packages/soma), the identity layer · Claude Code [hooks](packages/hooks/docs/hooks.md) · a station [scheduler](packages/harness) · [self-improvement loops](docs/self-improvement.md), off by default · 11 [agent roles](agents) · 38 [skills](docs/skills.md)
 - **Packs:** Core plus four packs you add as needed: [Research & Academic](packs/research-academic), [Learning](packs/learning), [Engineering](packs/engineering) and [Autonomous](packs/autonomous). No pack depends on another without saying so ([how](CONTRIBUTING.md#packs)).
 - **Add-ons, off by default:** [Cortex](packages/cortex/README.md) (`CORTEX_ENABLED`) brings a Zotero library into memory · Myelin (`MYELIN_ENABLED`) turns memories into Anki cards · Code graph (`CONNECTOME_CODE_ENABLED`) indexes repositories into the same graph · Gateway (`CONNECTOME_GATEWAY_*`) adds notes, findings, delegated jobs and a guarded MCP proxy
 - **Next:** host packs for each platform, a public benchmark

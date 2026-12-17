@@ -33,6 +33,9 @@
  *   HARNESS_REPORT_TIME       HH:MM, default 08:00
  *   HARNESS_REPORT_REPOS      comma-separated repositories for the weekly report
  *   CONNECTOME_MCP_URL        memory-health target (default http://localhost:8766)
+ *   TULVIN_LOOPS_DIR          turn on the self-improvement loop stations (packages/loops)
+ *   HARNESS_LLM_COMMAND       argv for the loops' weekly synthesis (prompt on stdin),
+ *                             default HARNESS_INBOX_COMMAND; unset → plain summary
  *   TZ                        schedules use local time; set TZ in containers
  */
 
@@ -44,6 +47,10 @@ import { runMemoryHealthStation } from './examples/memory-health-station.js';
 import { runDailyBriefStation } from './examples/daily-brief-station.js';
 import { runWeeklyReportStation } from './examples/weekly-report-station.js';
 import { createCommandHandler, runInboxPollStation } from './examples/inbox-poll-station.js';
+import { loopsConfigFromEnv } from '../loops/config';
+import { registerLoopStations } from '../loops/stations';
+import type { Synthesize } from '../loops/jobs/consolidate-weekly';
+import { spawn } from 'node:child_process';
 
 export const ALL_STATIONS = ['findings-flush', 'memory-health', 'inbox-poll', 'daily-brief', 'weekly-report'] as const;
 export type StationName = (typeof ALL_STATIONS)[number];
@@ -203,11 +210,40 @@ export function registerStarterStations(
   return registered;
 }
 
+/**
+ * A model call for the loops' weekly consolidation: run argv with the prompt on
+ * stdin and take stdout (e.g. "claude -p"). Undefined when no command is set;
+ * the consolidation then writes a plain summary instead.
+ */
+export function commandSynthesizer(command: string | undefined, timeoutMs = 5 * 60_000): Synthesize | undefined {
+  const argv = (command ?? '').trim().split(/\s+/).filter(Boolean);
+  if (!argv.length) return undefined;
+  return (prompt) =>
+    new Promise((resolve, reject) => {
+      const child = spawn(argv[0], argv.slice(1), { stdio: ['pipe', 'pipe', 'pipe'] });
+      let out = '';
+      let err = '';
+      const timer = setTimeout(() => { child.kill('SIGTERM'); reject(new Error(`timed out after ${timeoutMs}ms`)); }, timeoutMs);
+      child.stdout.on('data', (d) => (out += d));
+      child.stderr.on('data', (d) => (err += d));
+      child.on('error', (e) => { clearTimeout(timer); reject(e); });
+      child.on('close', (code) => {
+        clearTimeout(timer);
+        if (code === 0 && out.trim()) resolve(out.trim());
+        else reject(new Error(`exit ${code}: ${err.slice(0, 300)}`));
+      });
+      child.stdin.end(prompt);
+    });
+}
+
 if (import.meta.main) {
   if (process.env.HARNESS_ENV_FILE) loadEnvFile(process.env.HARNESS_ENV_FILE);
   const config = loadServeConfig();
   const scheduler = createScheduler({ stateFile: config.stateFile, logPrefix: '[harness]' });
-  const registered = registerStarterStations(scheduler, config);
+  const registered: string[] = [...registerStarterStations(scheduler, config)];
+  // Self-improvement loops (packages/loops), when TULVIN_LOOPS_DIR is set.
+  const loops = loopsConfigFromEnv();
+  if (loops) registered.push(...registerLoopStations(scheduler, loops, { synthesize: commandSynthesizer(process.env.HARNESS_LLM_COMMAND || process.env.HARNESS_INBOX_COMMAND) }));
   console.error(`[harness] data: ${path.dirname(config.dirs.findings)}; stations: ${registered.join(', ') || '(none)'}`);
   scheduler.start();
   const stop = () => { scheduler.stop(); process.exit(0); };

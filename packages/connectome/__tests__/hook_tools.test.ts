@@ -4,13 +4,14 @@
  * memories before each prompt, and periodic conversation checkpoints.
  */
 import { describe, expect, test, beforeAll, afterAll } from 'bun:test';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Connectome } from '../engram';
 import { createIdentityToolProvider, engramGist } from '../mcp/identity-tools';
 import { scopeForTool } from '../mcp/oauth/scopes';
 import type { EmbeddingAdapter } from '../storage/embedding';
+import { loopsConfig, type LoopsConfig } from '../../loops/config';
 
 class MockEmbeddingAdapter implements EmbeddingAdapter {
   readonly dimension = 1024;
@@ -21,6 +22,7 @@ class MockEmbeddingAdapter implements EmbeddingAdapter {
 
 let dir: string;
 let connectome: Connectome;
+let loops: LoopsConfig;
 const handlers = new Map<string, (args: any, extra: any) => Promise<any>>();
 const auth = (scopes: string[]) => ({ http: { authInfo: { token: 't', clientId: 'c', scopes, extra: { subject: 'pat', groupId: 'g1', clientName: 'Claude' } } } });
 const parse = (r: any) => JSON.parse(r.content[0].text);
@@ -38,7 +40,8 @@ beforeAll(() => {
     registerResource: () => ({}),
     registerPrompt: () => ({}),
   } as any;
-  createIdentityToolProvider({ resolve: () => identity as any })(fake, connectome);
+  loops = loopsConfig(join(dir, 'loops'));
+  createIdentityToolProvider({ resolve: () => identity as any, loops: (subject) => (subject === 'pat' ? loops : null) })(fake, connectome);
 });
 
 afterAll(async () => {
@@ -87,5 +90,41 @@ describe('scopes', () => {
   test('hook tools map to the least scope they need', () => {
     expect(scopeForTool('hook_context')).toBe('identity:read');
     expect(scopeForTool('hook_capture')).toBe('memory:write');
+    expect(scopeForTool('hook_tool_event')).toBe('memory:write');
+  });
+});
+
+describe('hook_tool_event (self-improvement loops)', () => {
+  const h = () => handlers.get('hook_tool_event')!;
+  test('a Skill call is logged with the connector surface; the same call twice counts once', async () => {
+    const ev = { session_id: 'loop1', tool_name: 'Skill', tool_use_id: 'tu1', skill: 'recall' };
+    expect(parse(await h()(ev, auth(['memory:write'])))).toEqual({});
+    await h()(ev, auth(['memory:write']));
+    const lines = readFileSync(loops.skillLog, 'utf-8').trim().split('\n').map((l) => JSON.parse(l));
+    expect(lines.length).toBe(1);
+    expect(lines[0]).toMatchObject({ skill: 'recall', outcome: 'success', surface: 'connector:claude' });
+  });
+  test('an unfilled ${...} placeholder is ignored, and a failure is recorded as one', async () => {
+    await h()({ session_id: 'loop1', tool_name: 'Skill', tool_use_id: 'tu2', skill: 'cite', error: '${error}', failed: 'true' }, auth(['memory:write']));
+    await h()({ session_id: 'loop1', tool_name: 'Read', tool_use_id: 'tu3', skill: '${tool_input.skill}' }, auth(['memory:write']));
+    const lines = readFileSync(loops.skillLog, 'utf-8').trim().split('\n').map((l) => JSON.parse(l));
+    expect(lines.map((l) => [l.skill, l.outcome])).toEqual([['recall', 'success'], ['cite', 'failure']]);
+  });
+  test('fifteen calls in a session write a retrospective', async () => {
+    for (let i = 0; i < 15; i++) await h()({ session_id: 'loop2', tool_name: 'Read', tool_use_id: `r${i}` }, auth(['memory:write']));
+    expect(readdirSync(loops.retrosDir).some((f) => f.endsWith('-loop2.md'))).toBe(true);
+  });
+  test('a correcting prompt reaches the mistakes ledger through hook_context', async () => {
+    await handlers.get('hook_capture')!({ session_id: 'loop3', last_message: 'I renamed the folder to drafts/.', every: 100 }, auth(['memory:write']));
+    await handlers.get('hook_context')!({ session_id: 'loop3', prompt: "No, that's wrong, I said archive/" }, auth(['identity:read', 'memory:read', 'memory:write']));
+    expect(readFileSync(loops.mistakesFile, 'utf-8')).toContain('I renamed the folder');
+  });
+  test('without memory:write, or with loops off for the subject, nothing is written', async () => {
+    const before = readFileSync(loops.skillLog, 'utf-8');
+    await h()({ session_id: 'loop4', tool_name: 'Skill', tool_use_id: 'x1', skill: 'recall' }, auth(['memory:read']));
+    const other = { http: { authInfo: { token: 't', clientId: 'c', scopes: ['memory:write'], extra: { subject: 'sam', groupId: 'g1', clientName: 'Claude' } } } };
+    await h()({ session_id: 'loop4', tool_name: 'Skill', tool_use_id: 'x2', skill: 'recall' }, other);
+    expect(readFileSync(loops.skillLog, 'utf-8')).toBe(before);
+    expect(existsSync(join(dir, 'loops', 'sam'))).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 {
-  "description": "Tulvin session hooks. In the Claude apps: identity on the first message and related memories before each prompt (hook_context), and a checkpoint every few turns (hook_capture), through the connector named Tulvin. In Claude Code with a hook token: identity at start and session capture over curl.",
+  "description": "Tulvin session hooks. In the Claude apps: identity on the first message and related memories before each prompt (hook_context), a checkpoint every few turns (hook_capture), and each tool call recorded for the self-improvement loops (hook_tool_event), through the connector named Tulvin. In Claude Code with a hook token: identity at start and session capture over curl.",
   "hooks": {
     "SessionStart": [
       {
@@ -61,6 +61,46 @@
               "prompt": "${prompt}"
             },
             "timeout": 20
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "Tulvin",
+            "tool": "hook_tool_event",
+            "input": {
+              "session_id": "${session_id}",
+              "tool_name": "${tool_name}",
+              "tool_use_id": "${tool_use_id}",
+              "skill": "${tool_input.skill}"
+            },
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "Tulvin",
+            "tool": "hook_tool_event",
+            "input": {
+              "session_id": "${session_id}",
+              "tool_name": "${tool_name}",
+              "tool_use_id": "${tool_use_id}",
+              "skill": "${tool_input.skill}",
+              "error": "${error}",
+              "failed": "true"
+            },
+            "timeout": 10
           }
         ]
       }
