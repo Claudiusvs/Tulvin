@@ -15,6 +15,7 @@ import { McpServer } from '@modelcontextprotocol/server';
 import type { Connectome } from '../engram';
 import { registerAllTools } from '../mcp/tools';
 import { TOOL_ANNOTATIONS } from '../mcp/tool-annotations';
+import { createSetupToolProvider } from '../mcp/setup-tools';
 
 // ─── Annotation coverage ─────────────────────────────────────────────────────
 
@@ -41,6 +42,20 @@ describe('TOOL_ANNOTATIONS coverage', () => {
     expect(missing).toEqual([]);
     // Sanity: at least 60 tools registered
     expect(registeredNames.length).toBeGreaterThanOrEqual(60);
+  });
+
+  test('every tool the setup provider registers (CONNECTOME_SETUP_TOOLS=on) has a TOOL_ANNOTATIONS entry', () => {
+    const registeredNames: string[] = [];
+    const mockServer = new Proxy(new McpServer({ name: 'test', version: '0.0.1' }), {
+      get(target, prop, receiver) {
+        if (prop === 'registerTool') return (name: string) => { registeredNames.push(name); };
+        if (prop === 'registerPrompt') return () => {};
+        return Reflect.get(target, prop, receiver);
+      },
+    }) as McpServer;
+    createSetupToolProvider({ mcpUrl: 'http://127.0.0.1:8766/mcp', tokenConfigured: true, somaConfigured: true })(mockServer, {} as Connectome);
+    expect(registeredNames).toEqual(['setup_status']);
+    expect(registeredNames.filter((name) => !TOOL_ANNOTATIONS[name])).toEqual([]);
   });
 
   test('TOOL_ANNOTATIONS table has at least 69 entries (65 connectome + 2 identity + 1 probe + extras)', () => {

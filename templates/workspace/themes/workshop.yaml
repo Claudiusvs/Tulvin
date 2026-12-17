@@ -1,0 +1,27 @@
+# Theme: workshop. A craft studio: benches, tools, a foreman.
+schema: 1
+id: workshop
+name: "Workshop"
+description: "A working studio. Practical, hands-on, a little warm."
+labels:
+  workspace: "Workshop"
+  interactive: "Bench"
+  autonomous: "Kiln"
+  orchestrator: "Foreman"
+  vault: "Archive"
+voice:
+  tone: "Practical and warm. Talks about making, fixing and finishing."
+  address_user_as: ""
+emoji:
+  enabled: true
+  marks:
+    orchestrator: "🛠️"
+    researcher: "🔎"
+    engineer: "⚙️"
+    writer: "✏️"
+    autonomous: "🔥"
+seat_names:
+  orchestrator: ["Foreman", "Mira"]
+  researcher: ["Lens", "Ivo"]
+  engineer: ["Anvil", "Tess"]
+  writer: ["Quill", "June"]

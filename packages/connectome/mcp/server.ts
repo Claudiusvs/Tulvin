@@ -52,6 +52,8 @@ import { registerAllTools } from './tools';
 import { authorize, type AuthOptions } from './auth';
 import type { ToolProvider } from '../plugin';
 import { autoAnnotate, TOOL_ANNOTATIONS } from './tool-annotations';
+import { scopeForTool } from './oauth/scopes';
+import { requestConfirmation } from './gateway-ops';
 
 /**
  * Per-request context from an outer layer (the OAuth public listener): who is
@@ -211,7 +213,10 @@ export async function createConnectomeMcpServer(connectome: Connectome, config: 
       // filteredServer skips registrations for disallowed tools; autoAnnotate injects
       // title + annotations + _meta from the central TOOL_ANNOTATIONS table.
       const target0 = filteredServer(server, allowTool);
-      const target = autoAnnotate(target0, TOOL_ANNOTATIONS);
+      // Over the internet, every admin tool that changes state asks the person
+      // first (MCP elicitation), and fails closed where the client can't ask.
+      const target1 = confirmingServer(target0, needsPublicConfirmation);
+      const target = autoAnnotate(target1, TOOL_ANNOTATIONS);
       registerAllTools(target, connectome);
       for (const provider of config.toolProviders ?? []) {
         try { provider(target, connectome); } catch (err) {
@@ -360,6 +365,53 @@ function filteredServer(server: McpServer, allow: (name: string) => boolean): Mc
       if (prop === 'registerTool') {
         return (name: string, ...rest: unknown[]) =>
           allow(name) ? (target.registerTool as any).call(target, name, ...rest) : inert;
+      }
+      const v = Reflect.get(target, prop, receiver);
+      return typeof v === 'function' ? v.bind(target) : v;
+    },
+  });
+}
+
+/** Admin tools that already ask for confirmation themselves (gateway-ops.ts). */
+const SELF_CONFIRMING = new Set(['vault_write', 'vault_move', 'ops_run']);
+
+/**
+ * True when a tool reached over the public listener must be confirmed by the
+ * person before it runs: it needs the `admin` scope, changes state (not
+ * readOnlyHint) and does not confirm on its own.
+ */
+export function needsPublicConfirmation(name: string): boolean {
+  if (SELF_CONFIRMING.has(name)) return false;
+  if (scopeForTool(name) !== 'admin') return false;
+  return TOOL_ANNOTATIONS[name]?.annotations?.readOnlyHint !== true;
+}
+
+/**
+ * Wrap the handler of each tool `needs` names: before it runs, ask the person
+ * through MCP elicitation, and refuse when they decline or the client cannot ask.
+ */
+export function confirmingServer(server: McpServer, needs: (name: string) => boolean): McpServer {
+  return new Proxy(server, {
+    get(target, prop, receiver) {
+      if (prop === 'registerTool') {
+        return (name: string, ...rest: unknown[]) => {
+          if (needs(name) && typeof rest[rest.length - 1] === 'function') {
+            const handler = rest[rest.length - 1] as (...a: any[]) => unknown;
+            rest[rest.length - 1] = async (...a: any[]) => {
+              const extra = a[a.length - 1] ?? {};
+              const args = a.length > 1 ? a[0] : {};
+              const { confirmed, reason } = await requestConfirmation(extra, `Confirm ${name}`, { tool: name, arguments: args });
+              if (!confirmed) {
+                return {
+                  content: [{ type: 'text' as const, text: `${name} refused: ${reason ?? 'confirmation_required'}. This admin tool runs over the internet only after you confirm it in the prompt.` }],
+                  isError: true,
+                };
+              }
+              return handler(...a);
+            };
+          }
+          return (target.registerTool as any).call(target, name, ...rest);
+        };
       }
       const v = Reflect.get(target, prop, receiver);
       return typeof v === 'function' ? v.bind(target) : v;

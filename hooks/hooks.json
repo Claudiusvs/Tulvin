@@ -1,0 +1,69 @@
+{
+  "description": "Tulvin session hooks. In the Claude apps: identity on the first message and related memories before each prompt (hook_context), and a checkpoint every few turns (hook_capture), through the connector named Tulvin. In Claude Code with a hook token: identity at start and session capture over curl.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/session-start.sh\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/capture.sh\" stop",
+            "timeout": 20
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "Tulvin",
+            "tool": "hook_capture",
+            "input": {
+              "session_id": "${session_id}",
+              "last_message": "${last_assistant_message}"
+            },
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/capture.sh\" end",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "Tulvin",
+            "tool": "hook_context",
+            "input": {
+              "session_id": "${session_id}",
+              "prompt": "${prompt}"
+            },
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "tulvin",
+  "displayName": "Tulvin",
+  "version": "0.3.0",
+  "description": "Your assistant's identity and long-term memory on every Claude surface: Tulvin's skills and agents, an identity-and-memory protocol that works through your Tulvin connector, and thin session hooks that load identity at the start and save session checkpoints.",
+  "author": {
+    "name": "Claudius von Schröder",
+    "url": "https://github.com/Claudiusvs"
+  },
+  "homepage": "https://github.com/Claudiusvs/Tulvin#claude-plugin",
+  "privacyPolicyUrl": "https://github.com/Claudiusvs/Tulvin#claude-plugin",
+  "repository": "https://github.com/Claudiusvs/Tulvin",
+  "license": "Apache-2.0",
+  "keywords": [
+    "memory",
+    "identity",
+    "mcp",
+    "connectome",
+    "soma",
+    "research",
+    "writing"
+  ],
+  "userConfig": {
+    "hook_url": {
+      "type": "string",
+      "title": "Hook endpoint (Claude Code)",
+      "description": "The MCP address the Claude Code hooks call, ending in /mcp. Leave empty to turn the hooks off; the identity-protocol skill then works through your connector instead.",
+      "default": ""
+    },
+    "connectome_token": {
+      "type": "string",
+      "title": "Hook token",
+      "description": "A bearer token the hook endpoint accepts. Empty turns the hooks off.",
+      "sensitive": true,
+      "default": ""
+    },
+    "capture_sessions": {
+      "type": "boolean",
+      "title": "Capture sessions",
+      "description": "Save a short record of each Claude Code session to memory as checkpoints and at the end.",
+      "default": true
+    }
+  }
+}

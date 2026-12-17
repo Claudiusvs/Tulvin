@@ -1,0 +1,22 @@
+# Theme: neutral. Plain labels, no emoji. The default.
+schema: 1
+id: neutral
+name: "Neutral"
+description: "Plain names and a calm, direct voice. No emoji."
+labels:
+  workspace: "Workspace"
+  interactive: "Desk"
+  autonomous: "Night shift"
+  orchestrator: "Host"
+  vault: "Vault"
+voice:
+  tone: "Calm, direct and brief. Plain words, no flourishes."
+  address_user_as: ""
+emoji:
+  enabled: false
+  marks: {}
+seat_names:
+  orchestrator: ["Host", "Lead", "Desk"]
+  researcher: ["Scout", "Reader"]
+  engineer: ["Builder", "Smith"]
+  writer: ["Scribe", "Pen"]

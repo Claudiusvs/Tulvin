@@ -35,6 +35,14 @@
  *                                "factual" — labelled-data preamble per Anthropic secure-MCP guidelines.
  *                                  Use for A/B testing against directive before promoting to default.
  *
+ * Setup (#113, both off by default):
+ *   CONNECTOME_SETUP_PAGE=on      Serve /setup (sign-in, per-surface cards, QR, live doctor status)
+ *                                 on the private, token-protected listener only — never on the
+ *                                 public OAuth listener. The page never renders the token.
+ *   CONNECTOME_SETUP_MCP_URL      Private MCP URL the page shows (default: the URL the browser used)
+ *   CONNECTOME_SETUP_TOOLS=on     Register the setup_status tool and `setup` prompt (read-only).
+ *                                 On the public listener they need the identity:read scope.
+ *
  * Phase 5 — gateway (all off by default):
  *   CONNECTOME_GATEWAY_READS=on   Enable vault and findings read tools (phase 5.1)
  *   CONNECTOME_VAULT_ROOT=<path>  Vault root (required for gateway reads/ops); legacy alias: GOTHAM_VAULT
@@ -69,6 +77,8 @@ import { createGatewayReadsProvider, gatewayReadsConfigFromEnv } from './gateway
 import { createGatewayOpsProvider, gatewayOpsConfigFromEnv } from './gateway-ops';
 import { createGatewayDelegateProvider, delegateConfigFromEnv } from './gateway-delegate';
 import { createGatewayProxyProviders, gatewayProxyConfigFromEnv } from './gateway-proxy';
+import { makeSetupHandler, setupPageEnabled } from './setup-page';
+import { createSetupToolProvider, setupToolsEnabled } from './setup-tools';
 
 const log = (msg: string, extra: Record<string, unknown> = {}) =>
   console.log(JSON.stringify({ ts: Date.now(), level: 'info', msg, ...extra }));
@@ -192,6 +202,22 @@ async function main(): Promise<void> {
   );
   log('connectome.plugin_ready', { plugin: 'identity', principal: identity?.principalName ?? null });
 
+  // Optional (#113): in-chat setup guidance — setup_status tool + `setup` prompt
+  // (CONNECTOME_SETUP_TOOLS=on). Read-only; never sees the token itself.
+  const setupPage = setupPageEnabled();
+  if (setupToolsEnabled()) {
+    toolProviders.push(
+      createSetupToolProvider({
+        mcpUrl: process.env.CONNECTOME_SETUP_MCP_URL || `http://${hostname}:${port}/mcp`,
+        publicMcpUrl: oauth?.resource,
+        tokenConfigured: !!token,
+        somaConfigured: !!identity,
+        setupPageEnabled: setupPage,
+      }),
+    );
+    log('connectome.plugin_ready', { plugin: 'setup-tools' });
+  }
+
   // Optional diagnostic: the plugin probe (CONNECTOME_PROBE=on).
   const probe = probeConfigFromEnv();
   if (probe) {
@@ -270,7 +296,47 @@ async function main(): Promise<void> {
     ...(allowedHosts.length > 0 ? { allowedHosts } : {}),
   });
 
-  const server = Bun.serve({ port, hostname, fetch: mcp.handler, idleTimeout: 255 });
+  // Optional (#113): the /setup page (CONNECTOME_SETUP_PAGE=on), mounted on this
+  // private, token-protected listener only. The public listener below is built
+  // without it and 404s every path it does not own.
+  let fetchPrivate: (req: Request) => Promise<Response> = mcp.handler;
+  if (setupPage) {
+    const setup = makeSetupHandler({
+      mcpUrl: process.env.CONNECTOME_SETUP_MCP_URL || undefined,
+      publicMcpUrl: oauth?.resource,
+      auth: { token, disabled: authDisabled },
+      status: async () => {
+        // `tulvin doctor`, minus the checks that shell out to the claude CLI
+        // (they describe the machine running Claude Code, not this server).
+        const { runDoctor } = await import('../../../scripts/doctor');
+        return runDoctor({ skipCli: true });
+      },
+    });
+    // DNS-rebinding guard for the browser page: a hostile site that rebinds its own
+    // name to this address sends a matching Origin, so check Host as well. Accept
+    // IP literals, localhost names, CONNECTOME_ALLOWED_HOSTS and the configured setup URL.
+    const setupHosts = new Set(allowedHosts.map((h) => h.toLowerCase()));
+    try {
+      if (process.env.CONNECTOME_SETUP_MCP_URL) setupHosts.add(new URL(process.env.CONNECTOME_SETUP_MCP_URL).host.toLowerCase());
+    } catch { /* ignore a malformed URL; the page reports it */ }
+    const setupHostOk = (req: Request): boolean => {
+      const host = (req.headers.get('host') ?? '').toLowerCase();
+      if (!host || setupHosts.has(host)) return true;
+      const name = host.startsWith('[') ? host.slice(1, host.indexOf(']')) : host.replace(/:\d+$/, '');
+      if (setupHosts.has(name)) return true;
+      if (name === 'localhost' || name.endsWith('.localhost')) return true;
+      return /^\d{1,3}(\.\d{1,3}){3}$/.test(name) || name.includes(':');
+    };
+    fetchPrivate = async (req) => {
+      if (new URL(req.url).pathname.startsWith('/setup') && !setupHostOk(req)) {
+        return new Response('Host not allowed for /setup. Add it to CONNECTOME_ALLOWED_HOSTS.\n', { status: 403 });
+      }
+      return (await setup(req)) ?? mcp.handler(req);
+    };
+    log('connectome.setup_page_enabled', { path: '/setup' });
+  }
+
+  const server = Bun.serve({ port, hostname, fetch: fetchPrivate, idleTimeout: 255 });
   log('connectome.listening', { url: `http://${hostname}:${server.port}/mcp` });
 
   // Optional: the public, OAuth-protected listener (CONNECTOME_OAUTH_ENABLED=on).

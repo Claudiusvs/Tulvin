@@ -11,3 +11,6 @@ __pycache__/
 # README figure build intermediates
 docs/assets/**/hero-type.png
 docs/panels/src/__pycache__/
+
+# Autonomous harness settings (may hold API keys)
+harness.env

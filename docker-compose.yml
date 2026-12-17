@@ -2,6 +2,8 @@
 # embeddings, qwen3:8b for consolidation and graph extraction; ~6 GB on first run).
 #   cp .env.example .env   # set CONNECTOME_MCP_TOKEN
 #   docker compose up -d
+# Optional autonomous harness beside it (docs/autonomous-harness.md):
+#   docker compose --profile autonomous up -d
 services:
   ollama:
     image: ollama/ollama:0.12.6
@@ -42,6 +44,26 @@ services:
       - connectome:/data
     restart: unless-stopped
 
+  # The autonomous harness: starter stations (memory-health, inbox-poll,
+  # daily-brief, weekly-report) on the same image. Off unless the profile is on.
+  harness:
+    build: .
+    profiles: ["autonomous"]
+    depends_on:
+      - connectome
+    command: ["bun", "packages/harness/serve.ts"]
+    env_file:
+      - path: harness.env   # optional: HARNESS_* settings, see docs/autonomous-harness.md
+        required: false
+    environment:
+      HARNESS_DATA_DIR: /harness
+      CONNECTOME_MCP_URL: http://connectome:8766
+      TZ: ${TZ:-UTC}        # daily and weekly schedules use this time zone
+    volumes:
+      - harness:/harness
+    restart: unless-stopped
+
 volumes:
   ollama:
   connectome:
+  harness:

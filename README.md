@@ -46,8 +46,8 @@ It gives Claude Code, the Claude apps and any MCP client one long-term memory an
 
 | | Today | |
 |:---|:---|:---|
-| **Claude Code** | All 72 memory tools, identity at session start, hooks, 10 agent roles, 33 skills | Live |
-| **Claude apps** (desktop, iOS, web) | Memory and identity through the OAuth connector; new memories wait for review | Live |
+| **Claude Code** | All 72 memory tools, identity at session start, hooks, 11 agent roles, 38 skills | Live |
+| **Claude apps** (desktop, iOS, web) | Memory and identity through the OAuth connector; skills and agents through the plugin; new memories wait for review | Live |
 | **Any other MCP client**, such as Gemini CLI | The same endpoint, `load_identity` and `remember` | Works, unpackaged |
 | **ChatGPT, Gemini app** | Ready-made host packs | Planned |
 
@@ -55,7 +55,8 @@ It gives Claude Code, the Claude apps and any MCP client one long-term memory an
 <summary><b>What's in the repository</b></summary>
 <br>
 
-- **Core:** [Connectome](packages/connectome), the memory engine · [Soma](packages/soma), the identity layer · Claude Code [hooks](packages/hooks/docs/hooks.md) · a station [scheduler](packages/harness) · 10 [agent roles](agents) · 33 [skills](docs/skills.md)
+- **Core:** [Connectome](packages/connectome), the memory engine · [Soma](packages/soma), the identity layer · Claude Code [hooks](packages/hooks/docs/hooks.md) · a station [scheduler](packages/harness) · 11 [agent roles](agents) · 38 [skills](docs/skills.md)
+- **Packs:** Core plus four packs you add as needed: [Research & Academic](packs/research-academic), [Learning](packs/learning), [Engineering](packs/engineering) and [Autonomous](packs/autonomous). No pack depends on another without saying so ([how](CONTRIBUTING.md#packs)).
 - **Add-ons, off by default:** [Cortex](packages/cortex/README.md) (`CORTEX_ENABLED`) brings a Zotero library into memory · Myelin (`MYELIN_ENABLED`) turns memories into Anki cards · Code graph (`CONNECTOME_CODE_ENABLED`) indexes repositories into the same graph · Gateway (`CONNECTOME_GATEWAY_*`) adds notes, findings, delegated jobs and a guarded MCP proxy
 - **Next:** host packs for each platform, a public benchmark
 </details>
@@ -64,6 +65,10 @@ It gives Claude Code, the Claude apps and any MCP client one long-term memory an
 
 > [!NOTE]
 > The first run downloads two local models, `bge-m3` and `qwen3:8b`, about 6 GB together. To skip the local language model, set `CONNECTOME_LLM_PROVIDER=claude` and `ANTHROPIC_API_KEY`.
+
+**On Claude.ai or the Claude desktop app?** Type `/tulvin:setup` — the
+interactive setup runs entirely in chat. No terminal needed for the identity
+and workspace stages.
 
 **Let your AI set it up.** Paste this into Claude Code:
 
@@ -100,7 +105,7 @@ bun run connectome:start          # serves http://127.0.0.1:8766/mcp
 
 **Try it.** Tell Claude *"remember that suppressing a memory quiets the hippocampus, through prefrontal control"*. In a new session, ask *"what does memory suppression do to the hippocampus, and how?"*
 
-Step-by-step guides: [Claude Code](docs/hosts/claude-code.md) · [Claude apps](docs/hosts/claude-apps.md) · [every setting](docs/configuration.md)
+Step-by-step guides: [Claude Code](docs/hosts/claude-code.md) · [Claude apps](docs/hosts/claude-apps.md) · [autonomous harness](docs/autonomous-harness.md) · [every setting](docs/configuration.md)
 
 ## The engram
 
@@ -173,8 +178,9 @@ Plain Markdown for Claude Code, installed by the Quickstart. With Connectome con
 | `writer` · `editor` · `reviewer` | Long-form drafts; line editing that keeps your voice; critical review |
 | `communications` | Drafting messages, never sending them |
 | `autonomous` | Scheduled work and a short daily brief |
+| `tutor` | Teaching at your level and quizzing you, with subject specialists you choose |
 
-**33 skills** cover memory (`recall`, `remember`, `notes`, `flashcards`), research and writing (`research`, `cite`, `writing`, `revise`), the empirical research cycle from `ideate` to `submit`, structured thinking (`first-principles`, `red-team`) and security work. All of them: [docs/skills.md](docs/skills.md).
+**38 skills** cover memory (`recall`, `remember`, `identity-protocol`, `notes`, `flashcards`), research and writing (`research`, `cite`, `writing`, `revise`), the empirical research cycle from `ideate` to `submit`, structured thinking (`first-principles`, `red-team`), security work, your own named team (`round-table`), separate themed [workspaces](docs/workspaces.md) (`workspace`), and handing work to the background harness and back (`handoff-to-background`, `background-report`). All of them: [docs/skills.md](docs/skills.md).
 
 ## Use it from the Claude apps
 
@@ -185,7 +191,9 @@ Claude on desktop, iOS and the web connects through a separate public listener: 
 3. **Enroll a passkey:** `bun packages/connectome/mcp/oauth/cli.ts enroll you`, then open the link it prints.
 4. **Add the connector:** *Settings → Connectors → Add custom connector*, URL `https://your-host.example.com/mcp`.
 
-The apps don't run hooks, so ask Claude to call `load_identity` at the start of a chat, or put that in your profile instructions. Full guide: [docs/hosts/claude-apps.md](docs/hosts/claude-apps.md).
+5. **Optional, the plugin:** zip this repository's root (Core) and add it under *Customize → Plugins → Upload plugin*; zip any folder under `packs/` the same way to add that pack. Core brings its skills and agents into the apps, and a start-of-chat hook that reminds Claude to call `load_identity`. Hooks and agents run only in accounts with the unified Claude experience; elsewhere, put "call `load_identity` at the start of every chat" in your profile instructions.
+
+Full guide: [docs/hosts/claude-apps.md](docs/hosts/claude-apps.md).
 
 ## Security
 

@@ -1,0 +1,94 @@
+#cloud-config
+# Tulvin one-click VPS install
+#
+# Paste this into your cloud provider's "User Data" / "cloud-init" box when
+# creating a new Ubuntu 24.04 LTS VPS.
+#
+# What it does:
+#   1. Installs Docker and Docker Compose (official Docker repo).
+#   2. Clones the Tulvin repository.
+#   3. Generates a secure bearer token and writes it to .env.
+#   4. Starts the server with docker compose up -d.
+#   5. Writes a systemd service so the server restarts on reboot.
+#   6. Writes the token to /root/.tulvin-token (readable with: sudo cat /root/.tulvin-token)
+#
+# After the VPS boots (~5 minutes for Docker + model pull):
+#   - SSH in and run: cd /root/tulvin && docker compose exec connectome bun scripts/doctor.ts
+#   - Read the token: sudo cat /root/.tulvin-token
+#
+# IMPORTANT: The server binds to 127.0.0.1 by default.
+# To expose it publicly you must:
+#   1. Add a reverse proxy (nginx/caddy) with HTTPS.
+#   2. Set CONNECTOME_OAUTH_ENABLED=on and CONNECTOME_PUBLIC_URL in .env.
+#   3. Restart: docker compose down && docker compose up -d
+#
+# Never expose the token-protected listener (port 8766) publicly.
+# The public OAuth listener (port 8767, when enabled) must be behind HTTPS.
+
+packages:
+  - curl
+  - ca-certificates
+  - git
+  - openssl
+
+runcmd:
+  # Install Docker (official repo)
+  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /usr/share/keyrings/docker.gpg
+  - echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" > /etc/apt/sources.list.d/docker.list
+  - apt-get update -qq
+  - apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+
+  # Install Bun (for running doctor / soma:interview after setup)
+  - curl -fsSL https://bun.sh/install | BUN_INSTALL=/root/.bun bash
+  - ln -sf /root/.bun/bin/bun /usr/local/bin/bun
+
+  # Clone Tulvin
+  - git clone https://github.com/Claudiusvs/Tulvin.git /root/tulvin
+
+  # Generate token and configure .env
+  - cp /root/tulvin/.env.example /root/tulvin/.env
+  - chmod 600 /root/tulvin/.env
+  - |
+    TOKEN=$(openssl rand -hex 32)
+    sed -i "s|CONNECTOME_MCP_TOKEN=change-me|CONNECTOME_MCP_TOKEN=${TOKEN}|" /root/tulvin/.env
+    echo "${TOKEN}" > /root/.tulvin-token
+    chmod 600 /root/.tulvin-token
+
+  # Start the server
+  - cd /root/tulvin && docker compose up -d
+
+  # Create a systemd service for restart-on-reboot
+  - |
+    cat > /etc/systemd/system/tulvin.service << 'EOF'
+    [Unit]
+    Description=Tulvin memory server
+    After=docker.service
+    Requires=docker.service
+
+    [Service]
+    Type=oneshot
+    RemainAfterExit=yes
+    WorkingDirectory=/root/tulvin
+    ExecStart=/usr/bin/docker compose up -d
+    ExecStop=/usr/bin/docker compose down
+    TimeoutStartSec=600
+
+    [Install]
+    WantedBy=multi-user.target
+    EOF
+  - systemctl daemon-reload
+  - systemctl enable tulvin
+
+  # Write next steps to the system journal. Never the token itself: the journal
+  # is readable by more accounts than root, and logs get shipped elsewhere.
+  - |
+    echo "===== Tulvin setup complete =====" | logger -t tulvin
+    echo "Run: cd /root/tulvin && docker compose exec connectome bun scripts/doctor.ts" | logger -t tulvin
+    echo "Token file (root only): /root/.tulvin-token" | logger -t tulvin
+
+final_message: |
+  Tulvin is starting. Allow ~5 minutes for Docker images and AI models to download.
+  SSH in and run:
+    sudo journalctl -t tulvin
+    cd /root/tulvin && sudo docker compose exec connectome bun scripts/doctor.ts
+    sudo cat /root/.tulvin-token

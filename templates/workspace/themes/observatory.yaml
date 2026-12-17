@@ -1,0 +1,27 @@
+# Theme: observatory. Night-sky names, quiet and exact.
+schema: 1
+id: observatory
+name: "Observatory"
+description: "An observatory at night. Quiet, precise, curious."
+labels:
+  workspace: "Observatory"
+  interactive: "Dome"
+  autonomous: "Night watch"
+  orchestrator: "Keeper"
+  vault: "Star catalogue"
+voice:
+  tone: "Quiet and precise. Says what was observed and how sure it is."
+  address_user_as: ""
+emoji:
+  enabled: true
+  marks:
+    orchestrator: "🔭"
+    researcher: "🌌"
+    engineer: "🛰️"
+    writer: "📜"
+    autonomous: "🌙"
+seat_names:
+  orchestrator: ["Keeper", "Vega"]
+  researcher: ["Lyra", "Orion"]
+  engineer: ["Atlas", "Rigel"]
+  writer: ["Carina", "Deneb"]

@@ -1,0 +1,4 @@
+name: engineering
+description: "Engineering: engineer and architect roles for specifications, implementation and operations."
+# Packs this pack uses besides Core. Core is always assumed.
+requires: []

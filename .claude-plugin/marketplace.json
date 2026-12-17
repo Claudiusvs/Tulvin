@@ -1,0 +1,37 @@
+{
+  "name": "tulvin",
+  "owner": {
+    "name": "Claudius von Schröder",
+    "url": "https://github.com/Claudiusvs"
+  },
+  "metadata": {
+    "description": "Tulvin: a self-hosted memory and identity layer for Claude."
+  },
+  "plugins": [
+    {
+      "name": "tulvin",
+      "source": "./",
+      "description": "Tulvin Core: identity and long-term memory on every Claude surface, the shared roles, the Round Table framework, workspaces, and thin session hooks."
+    },
+    {
+      "name": "tulvin-research-academic",
+      "source": "./packs/research-academic",
+      "description": "Research and academic work: sourcing, citations, writing and revision, the study and manuscript lifecycle. Needs the Learning pack."
+    },
+    {
+      "name": "tulvin-learning",
+      "source": "./packs/learning",
+      "description": "A tutor seat with subject specialists you choose, and flashcards for spaced review."
+    },
+    {
+      "name": "tulvin-engineering",
+      "source": "./packs/engineering",
+      "description": "Engineer and architect roles for specifications, implementation and operations."
+    },
+    {
+      "name": "tulvin-autonomous",
+      "source": "./packs/autonomous",
+      "description": "The background agent and the handoff between it and your assistant; runs with the harness in packages/harness."
+    }
+  ]
+}

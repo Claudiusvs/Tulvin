@@ -59,6 +59,37 @@ export function personaSlug(name?: string): string {
   return s || 'assistant';
 }
 
+// ── Session bookkeeping for the hook tools (in memory, bounded) ─────────────
+const SESSION_CAP = 2000;
+const sessionsSeen = new Map<string, number>();
+const sessionTurns = new Map<string, number>();
+function bounded(m: Map<string, number>) {
+  while (m.size > SESSION_CAP) m.delete(m.keys().next().value as string);
+}
+/** True when this session already received the identity bundle; marks it seen. */
+export function seenSession(key: string): boolean {
+  if (sessionsSeen.has(key)) return true;
+  sessionsSeen.set(key, Date.now());
+  bounded(sessionsSeen);
+  return false;
+}
+/** Count one more turn for this session and return the new count. */
+export function countTurn(key: string): number {
+  const n = (sessionTurns.get(key) ?? 0) + 1;
+  sessionTurns.delete(key);
+  sessionTurns.set(key, n);
+  bounded(sessionTurns);
+  return n;
+}
+/** One readable line for an engram, whatever its type. */
+export function engramGist(e: { content?: unknown }): string {
+  const c = (e.content ?? {}) as Record<string, unknown>;
+  for (const k of ['description', 'fact', 'statement', 'text', 'summary', 'name', 'intention', 'procedure']) {
+    if (typeof c[k] === 'string' && (c[k] as string).trim()) return (c[k] as string).replace(/\s+/g, ' ').trim();
+  }
+  return JSON.stringify(c).slice(0, 300);
+}
+
 const text = (t: string, isError = false) => ({ content: [{ type: 'text' as const, text: t }], ...(isError ? { isError: true } : {}) });
 
 function caller(authInfo: AuthInfo | undefined) {
@@ -392,6 +423,114 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
         // but reason is logged via the audit log on the authInfo side.
         const ok = connectome.storage.sqlite.patchTags(engram_id, tags);
         return text(JSON.stringify({ rejected: ok, id: engram_id, tags, reason: reason ?? null }));
+      },
+    );
+
+    // ── Hook tools: context and capture for Claude plugin hooks ──────────────
+    //
+    // Claude plugin hooks can call an MCP tool (`type: "mcp_tool"`) and add the
+    // tool's answer to the model's context when it is a single JSON hook-output
+    // object. These two tools give the Claude apps what Claude Code's local
+    // hooks give a terminal session: identity on the first message, related
+    // memories before each prompt, and a checkpoint of the conversation.
+
+    server.registerTool(
+      'hook_context',
+      {
+        title: 'Hook: context for a prompt',
+        description:
+          'For Claude plugin hooks (UserPromptSubmit). Returns a hook-output JSON object whose additionalContext holds the identity bundle on the first prompt of a session, then the memories most related to each prompt. Not meant to be called by the model.',
+        inputSchema: {
+          session_id: z.string().max(200),
+          prompt: z.string().max(1_000_000).optional(),
+          max_chars: z.number().int().min(1000).max(20000).optional(),
+        },
+        annotations: { readOnlyHint: true, openWorldHint: false },
+      },
+      async ({ session_id, prompt, max_chars }, extra) => {
+        const authInfo = extra.http?.authInfo;
+        if (lacks(authInfo, 'identity:read')) return text('{}');
+        const c = caller(authInfo);
+        const cap = max_chars ?? CLAUDE_CODE_STARTUP_MAX_CHARS;
+        const parts: string[] = [];
+        const key = `${c.subject ?? '-'}:${session_id}`;
+        if (!seenSession(key)) {
+          const src = opts.resolve(c.subject);
+          if (src) {
+            const bundle = composeIdentity(src);
+            if (bundle.text) {
+              let body = framing(src) + bundle.text;
+              if (body.length > cap * 0.75) body = body.slice(0, Math.floor(cap * 0.75)).trimEnd() + '\n…[cut; call load_identity with section= for any part in full]';
+              parts.push(`<identity source="hook_context">\n${body}\n</identity>`);
+            }
+          }
+        }
+        const q = (prompt ?? '').slice(0, 4000).trim();
+        if (q.length >= 12 && !lacks(authInfo, 'memory:read')) {
+          try {
+            const hits = await connectome.retrieve({ text: q.slice(0, 2000), limit: 6, group_id: c.groupId, namespace: c.namespace } as any);
+            const lines = hits
+              .filter((h) => !h.engram.tags?.includes('quarantine') && !h.engram.tags?.includes('quarantine:rejected'))
+              .slice(0, 5)
+              .map((h) => `- [${h.engram.type}] ${engramGist(h.engram).slice(0, 300)}`);
+            if (lines.length) parts.push(`<related-memories source="hook_context" note="recalled automatically for this prompt; may be partial">\n${lines.join('\n')}\n</related-memories>`);
+          } catch {
+            /* recall is best-effort: never fail the hook */
+          }
+        }
+        if (!parts.length) return text('{}');
+        let additionalContext = parts.join('\n\n');
+        if (additionalContext.length > cap) additionalContext = additionalContext.slice(0, cap);
+        return text(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext } }));
+      },
+    );
+
+    server.registerTool(
+      'hook_capture',
+      {
+        title: 'Hook: capture a conversation checkpoint',
+        description:
+          'For Claude plugin hooks (Stop). Counts turns per session and, every few turns, stores a short checkpoint of the conversation in long-term memory (quarantined like remember). Returns an empty hook-output object. Not meant to be called by the model.',
+        inputSchema: {
+          session_id: z.string().max(200),
+          last_message: z.string().max(1_000_000).optional(),
+          every: z.number().int().min(1).max(100).optional(),
+        },
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+      },
+      async ({ session_id, last_message, every }, extra) => {
+        const authInfo = extra.http?.authInfo;
+        if (lacks(authInfo, 'memory:write')) return text('{}');
+        const c = caller(authInfo);
+        const key = `${c.subject ?? '-'}:${session_id}`;
+        const turn = countTurn(key);
+        const n = every ?? 6;
+        const reply = (last_message ?? '').trim();
+        if (turn % n !== 0 || reply.length < 40) return text('{}');
+        const label = `connector:${connectorLabel(c.client)}`;
+        const quarantine = shouldQuarantine(authInfo);
+        const now = Date.now();
+        try {
+          await connectome.episodic.add(
+            {
+              description: `Conversation checkpoint (turn ${turn}) in a Claude app chat. Latest reply: ${reply.slice(0, 1500)}`,
+              source: label,
+              event_time: now,
+              source_provenance: { kind: 'agent', ref: label, time: now, method: 'hook' },
+              base: {
+                group_id: c.groupId,
+                namespace: c.namespace,
+                session_id,
+                tags: ['connector', label, 'kind:checkpoint', 'hook_capture', ...(quarantine ? ['quarantine'] : [])],
+                metadata: { via: 'hook_capture', subject: c.subject, client_id: c.clientId, turn, quarantine },
+              },
+            } as any,
+            { skipEmbedding: true },
+          );
+        } catch {
+          /* capture is best-effort */
+        }
+        return text('{}');
       },
     );
   };

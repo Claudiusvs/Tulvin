@@ -17,7 +17,10 @@ jobs:
           bun-version: 1.3.13
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
+      - name: No pack depends on another silently
+        run: bun scripts/check-pack-deps.ts
       - run: bun run test
+      - run: bun test scripts/__tests__
 
   docker:
     name: Docker image builds

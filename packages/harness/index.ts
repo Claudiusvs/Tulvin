@@ -26,6 +26,18 @@
  * ## Env loader
  * - `loadEnvFile(path, opts?)` — idempotent KEY=VALUE file loader for
  *   environments that don't source shell files (launchd, systemd, container entrypoints).
+ *
+ * ## Handoff inbox
+ * - `createRequest`, `listRequests`, `findRequest`, `readRequest`,
+ *   `transitionRequest`, `claimRequest`, `releaseClaim`, `acknowledgeRequest`:
+ *   the file contract between interactive sessions and the autonomous harness.
+ *
+ * ## Frontmatter
+ * - `parseFrontmatter`, `serializeFrontmatter`, `frontmatterField`: flat
+ *   YAML frontmatter shared by findings, inbox requests, briefs and reports.
+ *
+ * Starter stations live in `examples/` and the long-running entry point in
+ * `serve.ts`; import them by path (`@harness/examples/...`).
  */
 
 // ── Scheduler ─────────────────────────────────────────────────────────────────
@@ -90,3 +102,42 @@ export type {
 
 export { loadEnvFile } from './env-loader.js';
 export type { LoadEnvFileOptions } from './env-loader.js';
+
+// ── Handoff inbox ─────────────────────────────────────────────────────────────
+
+export {
+  INBOX_STATUSES,
+  INBOX_PRIORITIES,
+  INBOX_TRANSITIONS,
+  createRequest,
+  readRequest,
+  listRequests,
+  findRequest,
+  parseRequest,
+  serializeRequest,
+  canTransition,
+  transitionRequest,
+  acknowledgeRequest,
+  claimRequest,
+  releaseClaim,
+  compareRequests,
+  slugify,
+} from './inbox.js';
+export type {
+  InboxStatus,
+  InboxPriority,
+  InboxRequest,
+  NewInboxRequest,
+  ListRequestsOptions,
+} from './inbox.js';
+
+// ── Frontmatter ───────────────────────────────────────────────────────────────
+
+export {
+  parseFrontmatter,
+  serializeFrontmatter,
+  frontmatterField,
+  firstHeading,
+  firstSentence,
+} from './frontmatter.js';
+export type { FrontmatterDocument } from './frontmatter.js';

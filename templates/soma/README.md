@@ -17,5 +17,6 @@ README, *Make it yours*). Keep your filled-in Soma private: it is personal data,
 | `STRATEGIES.md` | When an agent asks "how should I handle this?", what is your answer? |
 | `NARRATIVES.md` | What story are you in the middle of right now? |
 
-Persona names are yours to choose too. Tulvin ships role definitions (orchestrator,
-autonomous agent, researcher, engineer, communications, writer; see `agents/`); you name and voice them.
+Persona names are yours to choose too. Tulvin ships eleven role definitions (orchestrator,
+autonomous agent, researcher, analyst, engineer, architect, communications, writer,
+editor, reviewer, tutor; see `agents/`); you name and voice them. The `round-table` skill does this by interview; templates are in `templates/round-table/`.

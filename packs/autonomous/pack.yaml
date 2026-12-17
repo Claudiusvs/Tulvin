@@ -1,0 +1,5 @@
+name: autonomous
+description: "Autonomous: the background agent and the handoff between it and your interactive assistant. Runs with the harness in packages/harness."
+# Packs this pack uses besides Core. Core is always assumed.
+requires: []
+optional: [research-academic]
