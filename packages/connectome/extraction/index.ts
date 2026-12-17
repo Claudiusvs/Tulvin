@@ -20,6 +20,7 @@ export type {
 } from './extractor';
 
 export { registerResearchSchema, RESEARCH_SCHEMA_DDL } from './research-schema';
+export { resolveEntityTables, type TableRemap } from './table-resolution';
 
 export {
   runProvenanceMigration,

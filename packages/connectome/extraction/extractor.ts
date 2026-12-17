@@ -284,14 +284,27 @@ export class EntityRelationExtractor {
 
     if (shouldDedup) {
       const seen = new Map<string, true>();
+      // The model names edge endpoints by the ids it gave its nodes, so every
+      // edge must follow its endpoints to their canonical ids. Without this
+      // the edges pointed at ids no stored node has, and no edge was written.
+      const canonById = new Map<string, string>();
       for (const node of validatedNodes) {
         const canonId = canonicalizeNodeId(node);
+        canonById.set(node.id, canonId);
         if (seen.has(canonId)) {
           dedupCollapsed++;
         } else {
           seen.set(canonId, true);
           nodes.push({ ...node, id: canonId });
         }
+      }
+      for (let i = 0; i < edges.length; i++) {
+        const e = edges[i]!;
+        edges[i] = {
+          ...e,
+          fromId: canonById.get(e.fromId) ?? e.fromId,
+          toId: canonById.get(e.toId) ?? e.toId,
+        };
       }
     } else {
       nodes.push(...validatedNodes);

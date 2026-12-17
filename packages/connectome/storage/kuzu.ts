@@ -302,12 +302,13 @@ export class KuzuAdapter {
    * node.  Properties are serialised to STRING (Kuzu coerces scalar types at
    * query time; provenance arrays are JSON-stringified).
    *
-   * The `kind` must already exist as a Kuzu NODE TABLE (applied via
+   * `table` is the Kuzu node table for the kind (`GraphSchemaRegistry.tableFor`);
+   * it defaults to `node.kind`. The table must already exist (applied via
    * KuzuAdapter.applySchema with the registry DDL) — if the table is absent
    * the Kuzu engine will throw a Binder exception, which the caller must
    * catch.
    */
-  upsertTypedNode(node: TypedNode): void {
+  upsertTypedNode(node: TypedNode, table: string = node.kind): void {
     // Serialise properties into SET assignments.
     // Array values (e.g. _source_engram_ids string[]) are JSON-encoded.
     const setParts: string[] = [];
@@ -326,7 +327,7 @@ export class KuzuAdapter {
     }
     const setClause = setParts.length > 0 ? `\n      SET ${setParts.join(',\n          ')}` : '';
     runQuery(this.conn, `
-      MERGE (n:${node.kind} {id: ${cy(node.id)}})${setClause}
+      MERGE (n:${table} {id: ${cy(node.id)}})${setClause}
     `);
   }
 
@@ -336,18 +337,21 @@ export class KuzuAdapter {
    * MERGE on `(fromNode, toNode, rel-label)` — deduplicates edges between the
    * same pair of nodes of the same kind.  The endpoint nodes must already
    * exist in their respective tables (written via upsertTypedNode before this
-   * call) — if either is absent Kuzu's MATCH will return no rows, causing the
-   * MERGE to silently produce no edge.  The caller must therefore persist all
-   * nodes before persisting edges.
+   * call) — if either is absent Kuzu's MATCH returns no rows and no edge is
+   * written. The caller must therefore persist all nodes before persisting
+   * edges, and should treat a `false` return as a failed write.
    *
    * `fromKind` / `toKind` are the Kuzu table names for the endpoint nodes
    * (e.g. `'Person'`, `'Construct'`).
+   *
+   * Returns true when the edge exists after the call, false when either
+   * endpoint was not found.
    */
   upsertTypedEdge(
     edge: TypedEdge,
     fromKind: string,
     toKind: string,
-  ): void {
+  ): boolean {
     const setParts: string[] = [];
     for (const [k, v] of Object.entries(edge.properties ?? {})) {
       if (v === null || v === undefined) {
@@ -363,14 +367,16 @@ export class KuzuAdapter {
       }
     }
     const setClause = setParts.length > 0 ? `\n      SET ${setParts.join(',\n          ')}` : '';
-    runQuery(this.conn, `
+    const rows = queryRows(this.conn, `
       MATCH (a:${fromKind} {id: ${cy(edge.fromId)}}), (b:${toKind} {id: ${cy(edge.toId)}})
       MERGE (a)-[r:${edge.kind}]->(b)${setClause}
+      RETURN count(r) AS n
     `);
+    return Number(rows[0]?.n ?? 0) > 0;
   }
 
   /**
-   * Delete all extracted nodes (of the given entity kinds) and edges (of the
+   * Delete all extracted nodes (of the given entity node tables) and edges (of the
    * given edge kinds) tagged with `_extraction_run_id === runId`.
    *
    * Because Kuzu does not support cross-table WHERE queries, we iterate each

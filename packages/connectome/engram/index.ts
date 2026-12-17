@@ -687,7 +687,7 @@ export class Connectome {
               continue;
             }
             try {
-              this.storage.kuzu.upsertTypedNode(node);
+              this.storage.kuzu.upsertTypedNode(node, this.schemaRegistry.tableFor(node.kind));
               totalNodes++;
             } catch (nodeErr) {
               recordError(
@@ -699,28 +699,51 @@ export class Connectome {
 
           // ── Persist extracted edges to Kuzu ──────────────────────────────
           // Edges require both endpoint nodes to already exist (we persisted
-          // nodes above).  Resolve fromKind / toKind from the registry so the
-          // Kuzu MATCH clause uses the correct node table names.
+          // nodes above). Each endpoint's table comes from the kind of the
+          // node it names in this extraction, so an edge whose kind allows
+          // several endpoint kinds (PART_OF between brain regions, CITES from
+          // a paper) lands between the right tables. An edge whose endpoint
+          // is not in this extraction, or whose pair of kinds the edge kind
+          // does not declare, is reported instead of silently dropped.
           // Fail-soft per edge.
+          const nodeKindById = new Map<string, string>();
+          for (const node of result.nodes) {
+            if (this.schemaRegistry.hasEntity(node.kind)) nodeKindById.set(node.id, node.kind);
+          }
           for (const edge of result.edges) {
             if (!this.schemaRegistry.hasEdge(edge.kind)) {
               continue;
             }
             const edgeDescriptor = this.schemaRegistry.getEdge(edge.kind);
             if (!edgeDescriptor) continue;
-            // Use the first declared fromKind / toKind as the table names.
-            // The extractor already validated that the edge is registered, so
-            // this will resolve to valid values.
-            const fromKind = edgeDescriptor.fromKinds[0];
-            const toKind   = edgeDescriptor.toKinds[0];
-            if (!fromKind || !toKind) continue;
+            const fromKind = nodeKindById.get(edge.fromId)
+              ?? (edgeDescriptor.fromKinds.length === 1 ? edgeDescriptor.fromKinds[0] : undefined);
+            const toKind = nodeKindById.get(edge.toId)
+              ?? (edgeDescriptor.toKinds.length === 1 ? edgeDescriptor.toKinds[0] : undefined);
+            const edgeLabel = `upsertTypedEdge kind=${edge.kind} from=${edge.fromId} to=${edge.toId}`;
+            if (!fromKind || !toKind) {
+              recordError(engram.id, `${edgeLabel}: endpoint node not found in this extraction`);
+              continue;
+            }
+            if (!edgeDescriptor.fromKinds.includes(fromKind) || !edgeDescriptor.toKinds.includes(toKind)) {
+              recordError(engram.id, `${edgeLabel}: ${fromKind} → ${toKind} is not a declared pair for ${edge.kind}`);
+              continue;
+            }
             try {
-              this.storage.kuzu.upsertTypedEdge(edge, fromKind, toKind);
-              totalEdges++;
+              const written = this.storage.kuzu.upsertTypedEdge(
+                edge,
+                this.schemaRegistry.tableFor(fromKind),
+                this.schemaRegistry.tableFor(toKind),
+              );
+              if (written) {
+                totalEdges++;
+              } else {
+                recordError(engram.id, `${edgeLabel}: endpoint node missing in the graph, no edge written`);
+              }
             } catch (edgeErr) {
               recordError(
                 engram.id,
-                `upsertTypedEdge kind=${edge.kind} from=${edge.fromId} to=${edge.toId}: ${(edgeErr as Error).message}`,
+                `${edgeLabel}: ${(edgeErr as Error).message}`,
               );
             }
           }
@@ -775,7 +798,7 @@ export class Connectome {
    * turning extraction off).
    */
   purgeExtractionRun(runId: string): { purged: number } {
-    const entityKinds = this.schemaRegistry.listEntities().map((d) => d.kind);
+    const entityKinds = this.schemaRegistry.listEntities().map((d) => this.schemaRegistry.tableFor(d.kind));
     const edgeKinds   = this.schemaRegistry.listEdges().map((d) => d.kind);
     const purged = this.storage.kuzu.deleteExtractedByRunId(runId, entityKinds, edgeKinds);
     return { purged };

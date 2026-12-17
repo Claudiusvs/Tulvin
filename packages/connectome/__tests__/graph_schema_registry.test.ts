@@ -365,14 +365,33 @@ describe('GraphSchemaRegistry — DDL generation', () => {
     expect(ddl).toContain('salience DOUBLE');
   });
 
-  test('edgeToDDL with multiple from/to combinations produces multiple statements', () => {
+  test('edgeToDDL with multiple from/to combinations lists every pair in one table', () => {
     const r = new GraphSchemaRegistry();
     r.registerEdge(CITES_EDGE);
     const ddl = r.edgeToDDL('CITES')!;
-    // CITES has 2 fromKinds × 1 toKind = 2 statements
-    expect(ddl.split('CREATE REL TABLE').length - 1).toBe(2);
+    // Kuzu allows one rel table per name, so both pairs go in ONE CREATE, and
+    // an ALTER per pair repairs a table that an older start made with fewer.
+    expect(ddl.split('CREATE REL TABLE').length - 1).toBe(1);
     expect(ddl).toContain('FROM SemanticEngram TO AcademicPaper');
     expect(ddl).toContain('FROM EpisodicEngram TO AcademicPaper');
+    expect(ddl).toContain('ALTER TABLE CITES ADD IF NOT EXISTS FROM SemanticEngram TO AcademicPaper;');
+    expect(ddl).toContain('ALTER TABLE CITES ADD IF NOT EXISTS FROM EpisodicEngram TO AcademicPaper;');
+  });
+
+  test('a remapped entity table is used in node DDL and in edge endpoints', () => {
+    const r = new GraphSchemaRegistry();
+    r.registerEntity({ kind: 'Paper', partition: 'engram', properties: [{ name: 'title', type: 'string' }] });
+    r.registerEdge({ kind: 'CITES', fromKinds: ['Paper'], toKinds: ['Paper', 'SemanticEngram'], partition: 'engram' });
+    expect(r.tableFor('Paper')).toBe('Paper');
+    r.setTable('Paper', 'ExtractedPaper');
+    expect(r.tableFor('Paper')).toBe('ExtractedPaper');
+    expect(r.tableFor('SemanticEngram')).toBe('SemanticEngram');
+    expect(r.entityToDDL('Paper')).toContain('CREATE NODE TABLE ExtractedPaper');
+    const edge = r.edgeToDDL('CITES')!;
+    expect(edge).toContain('FROM ExtractedPaper TO ExtractedPaper');
+    expect(edge).toContain('FROM ExtractedPaper TO SemanticEngram');
+    expect(edge).not.toMatch(/FROM Paper /);
+    expect(() => r.setTable('Nope', 'X')).toThrow(/unknown entity kind/);
   });
 
   test('edgeToDDL for edge with no user properties still includes extraction provenance columns', () => {
