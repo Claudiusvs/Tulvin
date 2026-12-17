@@ -9,10 +9,12 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 dir="$root/packs/$name"
 [[ "$name" == core ]] && { echo "core is the repository root, not a pack folder" >&2; exit 2; }
 [[ -e "$dir" ]] && { echo "packs/$name already exists" >&2; exit 2; }
+# JSON string encoding is also valid YAML double-quoted, so one escape serves both files.
+qdesc="$(DESC="$desc" bun -e 'process.stdout.write(JSON.stringify(process.env.DESC))')"
 mkdir -p "$dir/.claude-plugin" "$dir/skills" "$dir/agents" "$dir/commands"
 cat > "$dir/pack.yaml" <<YAML
 name: $name
-description: $desc
+description: $qdesc
 # Packs this pack needs to work, besides Core (always assumed).
 requires: []
 # Packs it uses when installed; say in the text what happens without them.
@@ -22,7 +24,7 @@ cat > "$dir/.claude-plugin/plugin.json" <<JSON
 {
   "name": "tulvin-$name",
   "version": "0.1.0",
-  "description": "$desc",
+  "description": $qdesc,
   "license": "Apache-2.0"
 }
 JSON

@@ -82,6 +82,22 @@ describe('check-pack-deps', () => {
     expect(spawnSync('bash', [join(d, 'scripts/new-pack.sh'), 'delta', 'again']).status).not.toBe(0);
   });
 
+  test('an invalid pack.yaml is an error, and new-pack.sh quotes awkward descriptions', () => {
+    const d = repo();
+    writeFileSync(join(d, 'packs/alpha/pack.yaml'), 'name: alpha\ndescription: Bad: value: here\nrequires: []\n');
+    expect(checkPacks(d).errors.some((e) => e.includes('not valid YAML'))).toBe(true);
+    writeFileSync(join(d, 'packs/alpha/pack.yaml'), 'name: alpha\nrequires: []\n');
+    mkdirSync(join(d, 'scripts'));
+    cpSync(join(import.meta.dir, '..', 'new-pack.sh'), join(d, 'scripts/new-pack.sh'));
+    const desc = 'Tricky: "quotes", colons: and $HOME';
+    expect(spawnSync('bash', [join(d, 'scripts/new-pack.sh'), 'epsilon', desc]).status).toBe(0);
+    expect(checkPacks(d).errors).toEqual([]);
+    const manifest = Bun.YAML.parse(require('node:fs').readFileSync(join(d, 'packs/epsilon/pack.yaml'), 'utf8')) as { description: string };
+    const plugin = JSON.parse(require('node:fs').readFileSync(join(d, 'packs/epsilon/.claude-plugin/plugin.json'), 'utf8'));
+    expect(manifest.description).toBe(desc);
+    expect(plugin.description).toBe(desc);
+  });
+
   test('the real repository passes', () => {
     const r = checkPacks(join(import.meta.dir, '..', '..'));
     expect(r.errors).toEqual([]);

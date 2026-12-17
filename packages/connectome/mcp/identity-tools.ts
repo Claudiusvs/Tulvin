@@ -442,7 +442,7 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
           'For Claude plugin hooks (UserPromptSubmit). Returns a hook-output JSON object whose additionalContext holds the identity bundle on the first prompt of a session, then the memories most related to each prompt. Not meant to be called by the model.',
         inputSchema: {
           session_id: z.string().max(200),
-          prompt: z.string().max(20000).optional(),
+          prompt: z.string().max(1_000_000).optional(),
           max_chars: z.number().int().min(1000).max(20000).optional(),
         },
         annotations: { readOnlyHint: true, openWorldHint: false },
@@ -465,7 +465,7 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
             }
           }
         }
-        const q = (prompt ?? '').trim();
+        const q = (prompt ?? '').slice(0, 4000).trim();
         if (q.length >= 12 && !lacks(authInfo, 'memory:read')) {
           try {
             const hits = await connectome.retrieve({ text: q.slice(0, 2000), limit: 6, group_id: c.groupId, namespace: c.namespace } as any);
@@ -493,7 +493,7 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
           'For Claude plugin hooks (Stop). Counts turns per session and, every few turns, stores a short checkpoint of the conversation in long-term memory (quarantined like remember). Returns an empty hook-output object. Not meant to be called by the model.',
         inputSchema: {
           session_id: z.string().max(200),
-          last_message: z.string().max(50000).optional(),
+          last_message: z.string().max(1_000_000).optional(),
           every: z.number().int().min(1).max(100).optional(),
         },
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },

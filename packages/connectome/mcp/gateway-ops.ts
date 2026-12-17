@@ -109,30 +109,48 @@ const text = (t: string, isError = false) => ({
  *
  * This helper is a slim wrapper that normalises both outcomes to the same type.
  */
+type ElicitFn = (schema: unknown) => Promise<{ action: string; content?: unknown }>;
+interface ConfirmationContext {
+  /** Test seam and legacy shape: called with the requested JSON schema. */
+  elicit?: ElicitFn;
+  /** The SDK v2 handler context: `ctx.mcpReq.elicitInput` (2025-era requests). */
+  mcpReq?: unknown;
+}
+
 export async function requestConfirmation(
-  extra: { elicit?: (schema: unknown) => Promise<{ action: string; content?: unknown }> },
+  extra: ConfirmationContext,
   prompt: string,
   details: Record<string, unknown>,
 ): Promise<{ confirmed: boolean; reason?: string }> {
-  if (!extra.elicit) {
+  const schema = {
+    type: 'object',
+    title: 'Confirm ops action',
+    description: prompt,
+    properties: {
+      confirmed: {
+        type: 'boolean',
+        title: 'Confirm',
+        description: `Type YES to confirm: ${JSON.stringify(details)}`,
+      },
+    },
+    required: ['confirmed'],
+  };
+  const req = extra.mcpReq as
+    | { elicitInput?: (params: unknown) => Promise<{ action: string; content?: unknown }> }
+    | undefined;
+  const elicitInput = req?.elicitInput;
+  const elicit: ElicitFn | undefined =
+    extra.elicit ??
+    (typeof elicitInput === 'function'
+      ? (s) => elicitInput.call(req, { mode: 'form', message: prompt, requestedSchema: s })
+      : undefined);
+  if (!elicit) {
     // Client does not expose elicitation — fail closed.
     return { confirmed: false, reason: 'client_does_not_support_elicitation' };
   }
   try {
-    const result = await extra.elicit({
-      type: 'object',
-      title: 'Confirm ops action',
-      description: prompt,
-      properties: {
-        confirmed: {
-          type: 'boolean',
-          title: 'Confirm',
-          description: `Type YES to confirm: ${JSON.stringify(details)}`,
-        },
-      },
-      required: ['confirmed'],
-    });
-    if (result.action === 'cancel') return { confirmed: false, reason: 'user_cancelled' };
+    const result = await elicit(schema);
+    if (result.action !== 'accept') return { confirmed: false, reason: result.action === 'cancel' ? 'user_cancelled' : 'user_declined' };
     const c = (result.content as Record<string, unknown> | undefined)?.confirmed;
     return c === true ? { confirmed: true } : { confirmed: false, reason: 'user_declined' };
   } catch (err) {

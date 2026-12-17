@@ -68,11 +68,26 @@ function scanPack(name: string, dir: string, yaml: string): Pack {
   };
 }
 
+/** Returns the parse error, or '' when the manifest is valid YAML. */
+function invalidYaml(text: string): string {
+  const yaml = (globalThis as { Bun?: { YAML?: { parse(t: string): unknown } } }).Bun?.YAML;
+  if (!yaml) return '';
+  try {
+    yaml.parse(text);
+    return '';
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+}
+
 export function discoverPacks(root: string): { packs: Pack[]; errors: string[] } {
   const errors: string[] = [];
   const coreManifest = join(root, 'pack.yaml');
   if (!existsSync(coreManifest)) errors.push('pack.yaml (Core) is missing at the repository root');
-  const core = scanPack(CORE, root, existsSync(coreManifest) ? readFileSync(coreManifest, 'utf8') : '');
+  const coreText = existsSync(coreManifest) ? readFileSync(coreManifest, 'utf8') : '';
+  const coreBad = coreText && invalidYaml(coreText);
+  if (coreBad) errors.push(`pack.yaml (Core): not valid YAML (${coreBad}). Quote values that contain ": ".`);
+  const core = scanPack(CORE, root, coreText);
   if (core.requires.length) errors.push(`pack.yaml (Core): Core may not require other packs (found: ${core.requires.join(', ')}); list them under optional`);
   const packs: Pack[] = [core];
   for (const name of listDirs(join(root, 'packs'))) {
@@ -82,7 +97,10 @@ export function discoverPacks(root: string): { packs: Pack[]; errors: string[] }
       errors.push(`packs/${name}: no pack.yaml. Every pack declares what it needs (use scripts/new-pack.sh).`);
       continue;
     }
-    packs.push(scanPack(name, dir, readFileSync(manifest, 'utf8')));
+    const text = readFileSync(manifest, 'utf8');
+    const bad = invalidYaml(text);
+    if (bad) errors.push(`packs/${name}/pack.yaml: not valid YAML (${bad}). Quote values that contain ": ".`);
+    packs.push(scanPack(name, dir, text));
   }
   const names = new Set(packs.map((p) => p.name));
   for (const p of packs) {

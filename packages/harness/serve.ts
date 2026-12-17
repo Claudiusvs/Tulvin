@@ -154,15 +154,27 @@ export function registerStarterStations(
         `Requests written to ${config.dirs.inbox} stay queued until then.`);
     } else {
       const handler = createCommandHandler({ command: config.inboxCommand });
+      const maxPerRun = 3;
+      let polling = false;
       scheduler.registerIntervalTask('inbox-poll', config.inboxEveryMin, async () => {
-        await runInboxPollStation({
-          inboxDir: config.dirs.inbox,
-          store,
-          handlers: { default: handler },
-          fallbackToDefault: true,
-          timeoutMs: config.inboxTimeoutMin * 60_000,
-        });
-        await store.flush();
+        // A slow run must not overlap the next tick, or the same request could start twice.
+        if (polling) return;
+        polling = true;
+        try {
+          await runInboxPollStation({
+            inboxDir: config.dirs.inbox,
+            store,
+            handlers: { default: handler },
+            fallbackToDefault: true,
+            maxPerRun,
+            timeoutMs: config.inboxTimeoutMin * 60_000,
+            // A claimed request counts as abandoned only after every run in its batch could have timed out.
+            staleAfterMinutes: Math.max(120, config.inboxTimeoutMin * maxPerRun + 10),
+          });
+          await store.flush();
+        } finally {
+          polling = false;
+        }
       });
       registered.push('inbox-poll');
     }

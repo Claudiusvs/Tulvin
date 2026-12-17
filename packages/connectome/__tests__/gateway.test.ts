@@ -407,7 +407,7 @@ describe('vault_write (ops)', () => {
     expect(capturedCb).not.toBeNull();
     const extra = {
       http: { authInfo: makeOpsAuthInfo() },
-      elicit: async () => ({ action: 'submit', content: { confirmed: true } }),
+      elicit: async () => ({ action: 'accept', content: { confirmed: true } }),
     };
     const result = await capturedCb!({ path: 'elicit-test.md', content: 'confirmed content' }, extra);
     expect(result.isError).toBeFalsy();
@@ -432,7 +432,7 @@ describe('vault_write (ops)', () => {
     createGatewayOpsProvider(cfg)(mockServer, {} as any);
     const extra = {
       http: { authInfo: makeOpsAuthInfo() },
-      elicit: async () => ({ action: 'submit', content: { confirmed: true } }),
+      elicit: async () => ({ action: 'accept', content: { confirmed: true } }),
     };
     const result = await capturedCb!({ path: '../escape.md', content: 'evil' }, extra);
     expect(result.isError).toBe(true);
@@ -490,7 +490,7 @@ describe('ops_run (ops)', () => {
     createGatewayOpsProvider(cfg)(mockServer, {} as any);
     const extra = {
       http: { authInfo: makeOpsAuthInfo() },
-      elicit: async () => ({ action: 'submit', content: { confirmed: true } }),
+      elicit: async () => ({ action: 'accept', content: { confirmed: true } }),
     };
     const result = await capturedCb!({ task: 'nightly analysis' }, extra);
     expect(result.isError).toBeFalsy();
@@ -518,9 +518,9 @@ describe('requestConfirmation()', () => {
     expect(result.reason).toBe('user_cancelled');
   });
 
-  test('confirmed when elicit returns submit with confirmed=true', async () => {
+  test('confirmed when elicit returns accept with confirmed=true', async () => {
     const result = await requestConfirmation(
-      { elicit: async () => ({ action: 'submit', content: { confirmed: true } }) },
+      { elicit: async () => ({ action: 'accept', content: { confirmed: true } }) },
       'prompt', {},
     );
     expect(result.confirmed).toBe(true);
