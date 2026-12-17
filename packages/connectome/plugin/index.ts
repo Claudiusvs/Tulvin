@@ -218,6 +218,13 @@ export interface EntityKindDescriptor {
   partition: GraphPartition;
   /** Typed property schema. */
   properties: SchemaProperty[];
+  /**
+   * Kuzu node table that stores this kind. Defaults to `kind`. Set it when a
+   * table of that name already exists for something else (for example an
+   * imported academic `Paper` table keyed on `item_key`), so extracted nodes
+   * get a table of their own instead of failing on the other table's key.
+   */
+  table?: string;
   /** Human-readable description. */
   description?: string;
 }
@@ -337,6 +344,28 @@ export class GraphSchemaRegistry {
   /** True when the entity kind is registered. */
   hasEntity(kind: string): boolean {
     return this.entities.has(kind);
+  }
+
+  /**
+   * The Kuzu table that stores `kind`: the entity's `table` when set, else the
+   * kind name itself. Names that are not registered entities (core tables
+   * such as `SemanticEngram` used as edge endpoints) map to themselves.
+   */
+  tableFor(kind: string): string {
+    return this.entities.get(kind)?.table ?? kind;
+  }
+
+  /**
+   * Point a registered entity kind at another Kuzu table. Used at startup when
+   * the default table name is taken by an incompatible table. Must run before
+   * the DDL is generated and applied.
+   */
+  setTable(kind: string, table: string): void {
+    const d = this.entities.get(kind);
+    if (!d) {
+      throw new Error(`GraphSchemaRegistry: cannot set table for unknown entity kind "${kind}"`);
+    }
+    d.table = table;
   }
 
   /** Return a defensive copy of an entity kind descriptor, or undefined. */
@@ -512,14 +541,18 @@ export class GraphSchemaRegistry {
       ...GraphSchemaRegistry.PROVENANCE_COLS,
       'PRIMARY KEY (id)',
     ].join(',\n  ');
-    return `CREATE NODE TABLE ${d.kind} (\n  ${cols}\n);`;
+    return `CREATE NODE TABLE ${this.tableFor(d.kind)} (\n  ${cols}\n);`;
   }
 
   /**
    * Generate Kuzu Cypher DDL for a single edge kind.
-   * Emits one `CREATE REL TABLE` statement per (from, to) combination.
-   * If there are multiple (from, to) pairs, returns multiple statements
-   * separated by newlines.
+   *
+   * Emits ONE `CREATE REL TABLE` listing every (from, to) pair, then an
+   * `ALTER TABLE … ADD IF NOT EXISTS FROM … TO …` per pair. Kuzu allows only
+   * one rel table per name, so a table created earlier with fewer pairs (older
+   * code emitted one CREATE per pair and every one after the first failed as
+   * "already exists") gains the missing pairs on the next start.
+   * Endpoint names go through `tableFor`, so a remapped entity table is used.
    *
    * Includes the three standard extraction provenance columns so that
    * `KuzuAdapter.upsertTypedEdge` can SET them without a Binder exception.
@@ -536,13 +569,21 @@ export class GraphSchemaRegistry {
       ...userProps,
       ...GraphSchemaRegistry.PROVENANCE_COLS,
       ...GraphSchemaRegistry.EDGE_TEMPORAL_COLS,
-    ].join(',\n  ');
-    const statements: string[] = [];
+    ];
+    const pairs: Array<[string, string]> = [];
     for (const from of d.fromKinds) {
       for (const to of d.toKinds) {
-        const body = `  FROM ${from} TO ${to},\n  ${propCols}`;
-        statements.push(`CREATE REL TABLE ${d.kind} (\n${body}\n);`);
+        pairs.push([this.tableFor(from), this.tableFor(to)]);
       }
+    }
+    if (pairs.length === 0) return undefined;
+    const body = [
+      ...pairs.map(([from, to]) => `FROM ${from} TO ${to}`),
+      ...propCols,
+    ].join(',\n  ');
+    const statements = [`CREATE REL TABLE ${d.kind} (\n  ${body}\n);`];
+    for (const [from, to] of pairs) {
+      statements.push(`ALTER TABLE ${d.kind} ADD IF NOT EXISTS FROM ${from} TO ${to};`);
     }
     return statements.join('\n');
   }
