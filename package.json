@@ -34,7 +34,13 @@
     "typecheck": "tsc --noEmit -p .",
     "packs:check": "bun scripts/check-pack-deps.ts",
     "packs:new": "bash scripts/new-pack.sh",
-    "docs:figures": "bun docs/panels/src/export.ts && python3 docs/panels/src/hero.py"
+    "docs:figures": "bun docs/panels/src/export.ts && python3 docs/panels/src/hero.py",
+    "doctor": "bun scripts/doctor.ts",
+    "soma:interview": "bun packages/soma/interview.ts",
+    "soma:wire": "bun packages/soma/wire-hook.ts"
+  },
+  "bin": {
+    "tulvin": "scripts/doctor.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.81.0",
@@ -46,6 +52,7 @@
     "graphology-communities-louvain": "^2.0.2",
     "kuzu": "^0.11.3",
     "ollama": "^0.6.3",
+    "qrcode-generator": "2.0.4",
     "sqlite-vec": "^0.1.9",
     "ts-morph": "^28.0.0",
     "umap-js": "^1.4.0",
@@ -58,6 +65,7 @@
   ],
   "devDependencies": {
     "bun-types": "1",
+    "jsqr": "1.4.0",
     "playwright": "^1.66.0",
     "typescript": "7.0.2"
   }

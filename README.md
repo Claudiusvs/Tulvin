@@ -66,6 +66,10 @@ It gives Claude Code, the Claude apps and any MCP client one long-term memory an
 > [!NOTE]
 > The first run downloads two local models, `bge-m3` and `qwen3:8b`, about 6 GB together. To skip the local language model, set `CONNECTOME_LLM_PROVIDER=claude` and `ANTHROPIC_API_KEY`.
 
+**On Claude.ai or the Claude desktop app?** Type `/tulvin:setup` — the
+interactive setup runs entirely in chat. No terminal needed for the identity
+and workspace stages.
+
 **Let your AI set it up.** Paste this into Claude Code:
 
 ```text
