@@ -43,12 +43,6 @@ export interface PublicListenerOptions {
   /** Plugin probe (diagnostic): enables POST /probe when it has a key. */
   probe?: ProbeConfig | null;
   now?: () => number;
-  /**
-   * Optional Ops endpoint configuration. When provided, the listener also serves
-   * /ops/mcp with the 'tulvin-ops' connector profile (admin scope, no quarantine).
-   * Off by default — enable in start.ts via CONNECTOME_OAUTH_OPS_ENABLED=on.
-   */
-  opsConfig?: OAuthConfig;
 }
 
 export function createPublicListener(opts: PublicListenerOptions): PublicListener {
@@ -57,9 +51,7 @@ export function createPublicListener(opts: PublicListenerOptions): PublicListene
   const store = opts.store ?? new OAuthStore(config.dbPath);
   const audit = opts.audit ?? createAuditSink(config.auditLogPath);
   const resourceServer = new ResourceServer(config, store);
-  // Optional second resource server for the /ops/mcp endpoint (Tulvin Ops profile).
-  const opsResourceServer = opts.opsConfig ? new ResourceServer(opts.opsConfig, store) : null;
-  const authServer = new AuthorizationServer({ config, store, audit, now, extraResources: opts.opsConfig ? [opts.opsConfig] : [], ...opts.authServerDeps });
+  const authServer = new AuthorizationServer({ config, store, audit, now, ...opts.authServerDeps });
   const mcpLimiter = new RateLimiter(config.rateLimitPerMinute);
   // Sign-in, token and registration endpoints: per address, much tighter.
   const asLimiter = new RateLimiter(config.authRateLimitPerMinute);
@@ -86,14 +78,8 @@ export function createPublicListener(opts: PublicListenerOptions): PublicListene
     if (request.method === 'GET' && (path === '/.well-known/oauth-protected-resource' || path === '/.well-known/oauth-protected-resource/mcp')) {
       return json(200, resourceServer.metadata());
     }
-    if (request.method === 'GET' && path === '/.well-known/oauth-protected-resource/ops/mcp' && opsResourceServer) {
-      return json(200, opsResourceServer.metadata());
-    }
 
     if (path === '/mcp') return serveMcp(request, ip, resourceServer, sharedStoreOk);
-    if (path === '/ops/mcp' && opsResourceServer) {
-      return serveMcp(request, ip, opsResourceServer, sharedStoreOk);
-    }
 
     if (path === '/probe' && opts.probe?.key) {
       if (!asLimiter.take(`probe:${ip}`, now())) return new Response('Too Many Requests', { status: 429 });

@@ -431,18 +431,15 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotationEntry> = {
   // ── Gateway ops (phase 5.2) ───────────────────────────────────────────────
   vault_write: {
     title: 'Write vault file',
-    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
-    _meta: { 'anthropic/requiresUserInteraction': true },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   vault_move: {
     title: 'Move / rename vault file',
-    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
-    _meta: { 'anthropic/requiresUserInteraction': true },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   ops_run: {
     title: 'Queue autonomous job',
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-    _meta: { 'anthropic/requiresUserInteraction': true },
   },
 
   // ── Gateway delegate jobs (phase 5.3) ────────────────────────────────────

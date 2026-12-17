@@ -2,7 +2,7 @@
  * Quarantine system: write provenance and quarantine filtering (task 3.1).
  *
  * Tests:
- *   - shouldQuarantine(): tailnet = never, tulvin OAuth = quarantine, tulvin-ops = never
+ *   - shouldQuarantine(): tailnet = never, every OAuth write = quarantine
  *   - remember tool: writes from OAuth get quarantine tag; tailnet writes do not
  *   - connectome_quarantine_list: returns quarantined items (admin scope)
  *   - connectome_quarantine_promote: removes quarantine tag
@@ -50,8 +50,8 @@ describe('shouldQuarantine()', () => {
     expect(shouldQuarantine(makeAuthInfo())).toBe(true);
   });
 
-  test('tulvin-ops connector is NOT quarantined', () => {
-    expect(shouldQuarantine(makeAuthInfo({ connectorProfile: 'tulvin-ops' }))).toBe(false);
+  test('a leftover tulvin-ops token is quarantined too (that profile is gone)', () => {
+    expect(shouldQuarantine(makeAuthInfo({ connectorProfile: 'tulvin-ops' }))).toBe(true);
   });
 });
 

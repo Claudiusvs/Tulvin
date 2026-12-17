@@ -30,8 +30,6 @@
  *   TULVIN_LOOPS_DIR               folder for the self-improvement loops; the hook tools then
  *                                  record tool/skill use and corrections there (packages/loops/config.ts)
  *   CONNECTOME_OAUTH_ENABLED       "on" to serve the public OAuth listener (see mcp/oauth/config.ts)
- *   CONNECTOME_OAUTH_OPS_ENABLED   "on" to also expose /ops/mcp with the 'tulvin-ops' scope profile
- *                                  (admin scope, writes not quarantined). Requires CONNECTOME_OAUTH_ENABLED.
  *   CONNECTOME_IDENTITY_FRAMING  "directive" (default) — "You are <persona>. Adopt its name, voice…"
  *                                  byte-identical to the production text confirmed working in Claude desktop.
  *                                "factual" — labelled-data preamble per Anthropic secure-MCP guidelines.
@@ -73,7 +71,7 @@ import { registerResearchSchema } from '../extraction/research-schema';
 import { resolveEntityTables } from '../extraction/table-resolution';
 import { identityFromEnv } from '../../soma/identity';
 import { createIdentityToolProvider } from './identity-tools';
-import { oauthConfigFromEnv, SCOPE_PROFILE, type OAuthConfig } from './oauth/config';
+import { oauthConfigFromEnv } from './oauth/config';
 import { createPublicListener } from './oauth/public';
 import { createProbeToolProvider, probeConfigFromEnv } from './probe';
 import { createGatewayReadsProvider, gatewayReadsConfigFromEnv } from './gateway-reads';
@@ -354,27 +352,10 @@ async function main(): Promise<void> {
 
   // Optional: the public, OAuth-protected listener (CONNECTOME_OAUTH_ENABLED=on).
   // A separate port, so the static token's listener is never the one exposed.
-  //
-  // Also mounts /ops/mcp when CONNECTOME_OAUTH_OPS_ENABLED=on — a second scope
-  // profile with admin access and no quarantine. Off by default.
   let publicServer: ReturnType<typeof Bun.serve> | null = null;
   let publicListener: ReturnType<typeof createPublicListener> | null = null;
   if (oauth) {
-    // Build an ops config from the standard config when ops endpoint is enabled.
-    let opsConfig: OAuthConfig | undefined;
-    if (process.env.CONNECTOME_OAUTH_OPS_ENABLED === 'on') {
-      opsConfig = {
-        ...oauth,
-        resource: `${oauth.issuer}/ops/mcp`,
-        grantableScopes: SCOPE_PROFILE['tulvin-ops'],
-        // The Ops endpoint exists for admin work; every state-changing admin
-        // call still asks through the YES prompt (confirm.ts).
-        defaultScopes: SCOPE_PROFILE['tulvin-ops'],
-        connectorProfile: 'tulvin-ops',
-      };
-      log('connectome.ops_endpoint_enabled', { resource: opsConfig.resource });
-    }
-    publicListener = createPublicListener({ config: oauth, mcp, staticToken: token, probe, opsConfig });
+    publicListener = createPublicListener({ config: oauth, mcp, staticToken: token, probe });
     const pub = publicListener;
     publicServer = Bun.serve({
       port: Number(process.env.CONNECTOME_PUBLIC_PORT ?? 8767),
@@ -388,7 +369,6 @@ async function main(): Promise<void> {
       dcr: oauth.dcrEnabled,
       cimd: oauth.cimdEnabled,
       scopes: oauth.grantableScopes,
-      opsEnabled: !!opsConfig,
     });
   }
 

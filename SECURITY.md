@@ -23,22 +23,24 @@ The default configuration is minimal:
 When the public listener is enabled:
 
 - **No passwords.** Sign-in uses passkeys only: Face ID, Touch ID or a hardware security key. There are no passwords to leak.
-- **Two connector profiles.** `tulvin` (the default) grants `identity:read memory:read memory:write`. All writes via this profile land in a **quarantine queue** until reviewed and promoted. The `tulvin-ops` profile grants all scopes including vault writes and job dispatch — it is off by default and requires `CONNECTOME_OAUTH_OPS_ENABLED=on`.
-- **Scopes are enforced server-side.** The `admin` scope is not grantable from the public listener unless you explicitly add it to `CONNECTOME_OAUTH_SCOPES`.
+- **One connector.** It grants `identity:read memory:read memory:write` by default; widen it with `CONNECTOME_OAUTH_SCOPES` (for example `vault:read vault:write findings:read`). Memory writes from it land in a **quarantine queue** until reviewed and promoted.
+- **Scopes are enforced server-side.** The `admin` scope (decay, purge, prune, backfills, quarantine review, `ops_run`) is never granted over the public listener, even if `CONNECTOME_OAUTH_SCOPES` lists it. Those tools are reachable only on the private network: a deny, not a prompt.
 - **Audit log.** Set `CONNECTOME_OAUTH_AUDIT_LOG` to a file path to get a JSON-lines record of every token issued and every tool call made via OAuth.
 - **Per-client rate limits.** Default: 120 MCP calls per client per minute; 30 auth requests per address per minute.
 
 ## Write quarantine
 
-All writes from the OAuth connector (`tulvin` profile) are quarantined — stored in a pending queue — rather than committed directly to the main engram store. The `connectome_quarantine_*` tools let you review, promote or reject queued writes. This is the default and is intended to prevent prompt-injection attacks from web pages or emails from poisoning memory without review.
+All memory writes from the OAuth connector are quarantined — stored in a pending queue — rather than committed directly to the main engram store. The `connectome_quarantine_*` tools let you review, promote or reject queued writes. This is the default and is intended to prevent prompt-injection attacks from web pages or emails from poisoning memory without review.
 
-The Ops profile (`tulvin-ops`) skips quarantine. Use it only for trusted, authenticated sessions where you control both sides.
+## Writes without prompts
 
-## Server-side confirmation
+Tulvin does not ask before ordinary writes. Instead:
 
-Irreversible tools carry `_meta["anthropic/requiresUserInteraction"]: true`, which forces a confirmation prompt in Claude Code even in auto/bypass mode. The write-confirmation model in ChatGPT (triggered by the absence of `readOnlyHint: true`) provides a similar gate there.
-
-Over the public listener, every tool that needs the `admin` or `delegate` scope and changes state (decay, purges, raw memory writes, quarantine promote/reject, vault writes and moves, `ops_run`, `delegate_start`, and any tool not yet classified) asks the person first, independent of tool annotations. The server answers the first call with an MCP `input_required` result carrying a confirmation form (protocol 2026-07-28, multi round-trip), and runs the tool only when the repeated call carries "accept" with the box ticked **and** a sealed `requestState` that matches that exact call: same tool, same arguments, same client and subject, within ten minutes. The seal is an HMAC with a key that lives only in the server process, so a yes cannot be replayed for different arguments or forged by the client. Everything else fails closed: decline, cancel, an unticked box, a client that declares no `elicitation` capability on the call, and 2025-era clients on the stateless public listener (which cannot receive a server-to-client request). See `packages/connectome/mcp/confirm.ts`.
+- **Undoable writes.** `vault_write` copies the current version of a file to a snapshot folder outside the vault (`CONNECTOME_VAULT_SNAPSHOTS`) before it overwrites it, and `vault_move` never replaces an existing file. Nothing reachable from the connector deletes.
+- **Irreversible tools stay off the internet.** Purge, prune and decay need `admin`, which the public listener never grants (above).
+- **The app's own approvals.** Tools that are irreversible are marked `destructiveHint: true`, so a client's per-tool approvals (claude.ai: *Needs approval* or *Blocked*) and Claude Code's permission rules can guard them. Tulvin no longer runs its own confirmation prompt.
+- **Tainted sessions cannot write.** A session that read untrusted content through the gateway proxy is refused vault writes and moves.
+- **Audit.** Every write, move and queued job is one JSON line in `CONNECTOME_OPS_AUDIT_LOG`, with client, subject, time and snapshot path.
 
 ## No token passthrough
 

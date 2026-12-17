@@ -82,7 +82,7 @@ The public listener is **off by default**. Enable it to reach Connectome from Cl
 | `CONNECTOME_PUBLIC_PORT` | `8767` | Port for the public listener. |
 | `CONNECTOME_OAUTH_DB` | `./data/oauth.sqlite` | SQLite file for clients, passkeys and tokens. |
 | `CONNECTOME_OAUTH_SUBJECTS` | *(required when on)* | Comma-separated `subject-id:group-id[:namespace]` entries for each person allowed to sign in. |
-| `CONNECTOME_OAUTH_SCOPES` | `identity:read memory:read memory:write` | Scopes the standard connector may grant. Add `admin` only if explicitly needed — it allows maintenance tools. |
+| `CONNECTOME_OAUTH_SCOPES` | `identity:read memory:read memory:write` | Scopes the connector may grant. Add `vault:read findings:read` for vault reads and `vault:write` for vault writes and moves. `admin` is never granted here, even if listed. |
 | `CONNECTOME_OAUTH_DCR` | `off` | Set to `on` for Dynamic Client Registration (needed for ChatGPT and Gemini automatic setup). DCR is deprecated in MCP 2026-07-28; prefer CIMD. |
 | `CONNECTOME_OAUTH_CIMD` | `on` | Serve Client ID Metadata Documents (the preferred alternative to DCR in 2026-07-28). |
 | `CONNECTOME_OAUTH_REDIRECT_HOSTS` | *(any https + loopback)* | Hosts a client may redirect to after sign-in, comma-separated. Set to `claude.ai,claude.com` to restrict. |
@@ -92,7 +92,6 @@ The public listener is **off by default**. Enable it to reach Connectome from Cl
 | `CONNECTOME_OAUTH_AUTH_RATE_LIMIT` | `30` | Sign-in, token and registration requests per address per minute. |
 | `CONNECTOME_OAUTH_AUDIT_LOG` | *(none)* | JSON-lines audit log path. When not set, events go to the process log. |
 | `CONNECTOME_OAUTH_TRUST_PROXY` | `off` | Set to `on` behind a reverse proxy that appends `X-Forwarded-For`. |
-| `CONNECTOME_OAUTH_OPS_ENABLED` | `off` | Set to `on` to also expose `/ops/mcp` with the `tulvin-ops` scope profile (all scopes including `admin`, writes not quarantined). Add it in Claude as its own custom connector with the `/ops/mcp` URL; the sign-in issues tokens bound to that endpoint only. Every state-changing admin or delegate call asks for confirmation first (see SECURITY.md). Requires `CONNECTOME_OAUTH_ENABLED=on`. |
 
 ## Gateway tools (Phase 5, all off by default)
 
@@ -101,7 +100,8 @@ The public listener is **off by default**. Enable it to reach Connectome from Cl
 | `CONNECTOME_GATEWAY_READS` | `off` | Set to `on` to enable vault and findings read tools (phase 5.1). Requires `CONNECTOME_VAULT_ROOT`. |
 | `CONNECTOME_VAULT_ROOT` | *(none)* | Vault root path. Required for gateway reads and ops. |
 | `CONNECTOME_FINDINGS_DIR` | `$CONNECTOME_VAULT_ROOT/findings` | Findings directory of the autonomous harness. |
-| `CONNECTOME_GATEWAY_OPS` | `off` | Set to `on` to enable vault write and harness run tools (phase 5.2). |
+| `CONNECTOME_GATEWAY_OPS` | `off` | Set to `on` to enable `vault_write`, `vault_move` (scope `vault:write`) and `ops_run` (scope `admin`, private network only). |
+| `CONNECTOME_VAULT_SNAPSHOTS` | `<vault parent>/.vault-snapshots` | Where `vault_write` keeps the previous version of a file it overwrites. Keep it outside the vault. |
 | `CONNECTOME_JOBS_DIR` | *(none)* | Directory where `ops_run` writes job requests for the autonomous harness. Required when ops tools are on. |
 | `CONNECTOME_OPS_AUDIT_LOG` | *(none)* | JSON-lines audit log for ops writes. |
 | `CONNECTOME_PROXY_CONFIG` | *(none)* | Path to or inline JSON for the upstream proxy config (phase 5.2b). |
