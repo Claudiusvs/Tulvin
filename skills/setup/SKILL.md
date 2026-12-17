@@ -101,6 +101,23 @@ Otherwise, ask briefly:
 Show the persona stubs and offer to save via `remember` or display for manual
 copy to `agents/`.
 
+### Stage 3b — Make it yours, and keep the updates (optional)
+
+Explain in plain words, once:
+> Tulvin's plugins install from its marketplace and update by themselves. If you want
+> Tulvin to sound like you or follow your own rules, don't edit or copy its files: a copy
+> stops getting updates. Instead you keep a small private layer of your own (a few short
+> files that add to Tulvin's agents and skills, plus anything private), and a build puts it
+> on top of Tulvin's latest version every time. You install that one plugin instead of
+> Tulvin's, and both your changes and Tulvin's reach every Claude app.
+
+If they want it, walk them through `templates/personal-plugin/README.md` ("Set it up once"):
+a private GitHub repository from the template, Tulvin as the `tulvin` submodule, their name in
+`packs/plugin.json`, one build and push, then *Add marketplace* with **Sync automatically**.
+Turn what they told you in Stages 1 and 3 into overlays there: their house style as
+`agent-overlays/editor.md` and `writer.md`, and the Round Table seats as agents in their pack.
+If they don't want it now, say they can run `/tulvin:setup` again later.
+
 ---
 
 ## Stage 4 — Surfaces and privacy (no terminal needed)

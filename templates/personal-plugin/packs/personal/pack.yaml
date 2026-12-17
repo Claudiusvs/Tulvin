@@ -1,0 +1,5 @@
+name: personal
+description: "My own layer: overlays on Tulvin's agents and skills, and anything private of mine."
+# Packs this pack uses besides Core. Declare every pack whose items you mention.
+requires: []
+optional: []

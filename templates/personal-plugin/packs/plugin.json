@@ -1,0 +1,11 @@
+{
+  "name": "tulvin",
+  "displayName": "Tulvin",
+  "description": "My Tulvin: Tulvin's Core and packs with my own layer on top. Private.",
+  "author": { "name": "Your name" },
+  "userConfig": {
+    "hook_url": { "type": "string", "title": "Hook endpoint (Claude Code)", "description": "The MCP address the Claude Code hooks call, ending in /mcp. Leave empty to turn the hooks off.", "default": "" },
+    "connectome_token": { "type": "string", "title": "Hook token", "description": "A bearer token the hook endpoint accepts. Empty turns the hooks off.", "sensitive": true, "default": "" },
+    "capture_sessions": { "type": "boolean", "title": "Capture sessions", "description": "Save a short record of each Claude Code session to memory.", "default": true }
+  }
+}

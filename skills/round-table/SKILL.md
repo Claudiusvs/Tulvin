@@ -17,8 +17,10 @@ own copy). Read `README.md` there first.
 Never write into the Tulvin repository or the public plugin. Ask once where seats
 should live, and recommend the first option that applies:
 
-1. The user's own personal plugin, if they have one (`<plugin>/agents/`). Seats then
-   work in Claude Code, claude.ai chats and Projects.
+1. The user's own personal plugin, if they have one: the `agents/` folder of their pack
+   in the repository made from `templates/personal-plugin/` (never the built `plugin/`
+   folder, which the build overwrites). Seats then work in Claude Code, claude.ai chats
+   and Projects, and the generic roles under them keep receiving Tulvin's updates.
 2. `~/.claude/agents/` for Claude Code only.
 
 Persona files go to `~/.tulvin/soma/personas/` (or `$SOMA_DIR/personas/`). The roster
