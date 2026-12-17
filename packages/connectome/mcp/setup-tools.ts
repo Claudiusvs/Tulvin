@@ -76,7 +76,7 @@ function publicGuidance(title: string, config: SetupToolsConfig, extra: string[]
   if (!config.publicMcpUrl) {
     return `## ${title}\n\nThe public listener is not enabled. Set CONNECTOME_OAUTH_ENABLED=on and CONNECTOME_PUBLIC_URL=https://your-host in .env, then restart the server.`;
   }
-  return [`## ${title}`, `- Connector URL: ${config.publicMcpUrl}`, ...extra, `- ${VENDOR_NOTE}`].join('\n');
+  return [`## ${title}`, '- Connector name: Tulvin', `- Connector URL: ${config.publicMcpUrl}`, ...extra, `- ${VENDOR_NOTE}`].join('\n');
 }
 
 function claudeAppGuidance(config: SetupToolsConfig, privateCaller: boolean): string {

@@ -189,7 +189,7 @@ Claude on desktop, iOS and the web connects through a separate public listener: 
 1. **Give the server an HTTPS address**, for example `tailscale funnel --bg --https=443 http://127.0.0.1:8767`
 2. **Enable it in `.env`:** `CONNECTOME_OAUTH_ENABLED=on`, `CONNECTOME_PUBLIC_URL=https://your-host.example.com`, `CONNECTOME_OAUTH_SUBJECTS=you:your-group`. With Docker, also set `CONNECTOME_PUBLIC_HOST: 0.0.0.0` and publish `127.0.0.1:8767:8767`.
 3. **Enroll a passkey:** `bun packages/connectome/mcp/oauth/cli.ts enroll you`, then open the link it prints.
-4. **Add the connector:** *Settings → Connectors → Add custom connector*, URL `https://your-host.example.com/mcp`.
+4. **Add the connector:** *Settings → Connectors → Add custom connector*, name `Tulvin`, URL `https://your-host.example.com/mcp`.
 
 5. **Optional, the plugin:** zip this repository's root (Core) and add it under *Customize → Plugins → Upload plugin*; zip any folder under `packs/` the same way to add that pack. Core brings its skills and agents into the apps, and a start-of-chat hook that reminds Claude to call `load_identity`. Hooks and agents run only in accounts with the unified Claude experience; elsewhere, put "call `load_identity` at the start of every chat" in your profile instructions.
 

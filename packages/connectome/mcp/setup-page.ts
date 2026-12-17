@@ -159,6 +159,7 @@ export function renderSetupPage(config: SetupPageConfig): string {
       status: publicMcpUrl ? 'ready' : 'needs-public',
       steps: publicMcpUrl
         ? [
+            { label: 'Connector name', copy: 'Tulvin' },
             { label: 'Connector URL', copy: publicMcpUrl },
             { label: '', note: VENDOR_NOTE },
             { label: 'Start prompt', copy: doorbellText },
@@ -172,6 +173,7 @@ export function renderSetupPage(config: SetupPageConfig): string {
       status: publicMcpUrl ? 'ready' : 'needs-public',
       steps: publicMcpUrl
         ? [
+            { label: 'Connector name', copy: 'Tulvin' },
             { label: 'Connector URL', copy: publicMcpUrl },
             { label: 'Clients that register themselves need dynamic client registration in .env', copy: 'CONNECTOME_OAUTH_DCR=on' },
             { label: '', note: VENDOR_NOTE },

@@ -152,7 +152,7 @@ export function buildOAuthConfig(input: {
     authRateLimitPerMinute: input.authRateLimitPerMinute ?? 30,
     auditLogPath: input.auditLogPath,
     trustProxy: input.trustProxy ?? false,
-    serviceName: input.serviceName ?? 'Connectome',
+    serviceName: input.serviceName ?? 'Tulvin',
     connectorProfile: profile,
   };
 }
