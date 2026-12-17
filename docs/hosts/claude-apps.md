@@ -44,7 +44,7 @@ Restart the server. It now serves:
 - `https://your-host.example.com/authorize` and `/token` — OAuth 2.1 endpoints
 - `https://your-host.example.com/enroll` — passkey enrollment
 
-The standard connector (`tulvin` profile) grants scopes `identity:read memory:read memory:write`. New memories are stored only through `remember`, and its writes are quarantined pending review. Tools that create or rewrite memories directly need the Ops connector. The Ops connector (all scopes, no quarantine) is a separate profile disabled by default — set `CONNECTOME_OAUTH_OPS_ENABLED=on`.
+The standard connector (`tulvin` profile) grants scopes `identity:read memory:read memory:write`. New memories are stored only through `remember`, and its writes are quarantined pending review. Tools that create or rewrite memories directly need the Ops connector. The Ops connector (all scopes, no quarantine) is a separate profile disabled by default — set `CONNECTOME_OAUTH_OPS_ENABLED=on`. Every state-changing Ops tool shows a confirmation form in Claude (MCP elicitation on protocol 2026-07-28) and runs only after you tick the box and accept; see [SECURITY.md](../../SECURITY.md#server-side-confirmation).
 
 ## 3. Enroll a passkey
 

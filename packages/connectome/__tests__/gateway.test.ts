@@ -18,7 +18,7 @@
  */
 
 import { describe, expect, test, beforeAll, afterAll, beforeEach } from 'bun:test';
-import { mkdtempSync, writeFileSync, mkdirSync, rmSync, realpathSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync, realpathSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/server';
@@ -37,7 +37,7 @@ import {
 
 import {
   createGatewayOpsProvider,
-  requestConfirmation,
+  confirmGate,
   setTaint,
   checkTaint,
   clearTaint,
@@ -111,7 +111,7 @@ async function callTool(
   toolName: string,
   args: Record<string, unknown>,
   authInfo?: AuthInfo,
-): Promise<{ content: Array<{ text: string }>; isError?: boolean }> {
+): Promise<{ content: Array<{ text: string }>; isError?: boolean; resultType?: string; inputRequests?: Record<string, unknown>; requestState?: string }> {
   let captured: ((...a: any[]) => Promise<any>) | null = null;
   const mockServer = new Proxy(new McpServer({ name: 'test', version: '0.0.1' }), {
     get(target, prop, receiver) {
@@ -132,6 +132,13 @@ async function callTool(
 }
 
 // ─── containPath tests ────────────────────────────────────────────────────────
+
+
+/** Answer a YES prompt the way a client does: echo the sealed state with the person's answer. */
+function answered(first: any, extra: any, answer: Record<string, unknown> = { action: 'accept', content: { confirmed: true } }) {
+  expect(first.resultType).toBe('input_required');
+  return { ...extra, mcpReq: { inputResponses: { tulvin_confirm: answer }, requestState: () => first.requestState } };
+}
 
 describe('containPath()', () => {
   let tmpDir: string;
@@ -376,17 +383,16 @@ describe('vault_write (ops)', () => {
     expect(result.content[0].text).toContain('admin scope');
   });
 
-  test('vault_write fails closed when elicitation not supported', async () => {
-    // No elicit() on extra → fail closed.
+  test('vault_write asks first and writes nothing until confirmed', async () => {
     const result = await callTool(
       createGatewayOpsProvider(cfg),
       'vault_write',
       { path: 'test.md', content: 'hello' },
       makeOpsAuthInfo(),
     );
-    // No elicit → confirmation refused → fail closed
-    expect(result.isError).toBe(true);
-    expect(result.content[0].text).toContain('refused');
+    expect(result.resultType).toBe('input_required');
+    expect(Object.keys(result.inputRequests ?? {})).toEqual(['tulvin_confirm']);
+    expect(existsSync(join(vaultDir, 'test.md'))).toBe(false);
   });
 
   test('vault_write succeeds when elicitation confirms', async () => {
@@ -405,11 +411,19 @@ describe('vault_write (ops)', () => {
     }) as McpServer;
     createGatewayOpsProvider(cfg)(mockServer, {} as any);
     expect(capturedCb).not.toBeNull();
-    const extra = {
-      http: { authInfo: makeOpsAuthInfo() },
-      elicit: async () => ({ action: 'accept', content: { confirmed: true } }),
-    };
-    const result = await capturedCb!({ path: 'elicit-test.md', content: 'confirmed content' }, extra);
+    const extra = { http: { authInfo: makeOpsAuthInfo() } };
+    const args = { path: 'elicit-test.md', content: 'confirmed content' };
+    const first = await capturedCb!(args, extra);
+    // Declining writes nothing.
+    const no = await capturedCb!(args, answered(first, extra, { action: 'decline' }));
+    expect(no.isError).toBe(true);
+    expect(existsSync(join(vaultDir, 'elicit-test.md'))).toBe(false);
+    // A yes given for this content does not cover different content.
+    const swapped = await capturedCb!({ ...args, content: 'something else' }, answered(first, extra));
+    expect(swapped.isError).toBe(true);
+    expect(swapped.content[0].text).toContain('does_not_match');
+    expect(existsSync(join(vaultDir, 'elicit-test.md'))).toBe(false);
+    const result = await capturedCb!(args, answered(first, extra));
     expect(result.isError).toBeFalsy();
     const data = JSON.parse(result.content[0].text);
     expect(data.written).toBe(true);
@@ -430,24 +444,20 @@ describe('vault_write (ops)', () => {
       },
     }) as McpServer;
     createGatewayOpsProvider(cfg)(mockServer, {} as any);
-    const extra = {
-      http: { authInfo: makeOpsAuthInfo() },
-      elicit: async () => ({ action: 'accept', content: { confirmed: true } }),
-    };
+    const extra = { http: { authInfo: makeOpsAuthInfo() } };
     const result = await capturedCb!({ path: '../escape.md', content: 'evil' }, extra);
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toContain('outside the allowed root');
   });
 
-  test('vault_move fails closed when elicitation not supported', async () => {
+  test('vault_move asks first', async () => {
     const result = await callTool(
       createGatewayOpsProvider(cfg),
       'vault_move',
       { src: 'a.md', dst: 'b.md' },
       makeOpsAuthInfo(),
     );
-    expect(result.isError).toBe(true);
-    expect(result.content[0].text).toContain('refused');
+    expect(result.resultType).toBe('input_required');
   });
 });
 
@@ -463,15 +473,15 @@ describe('ops_run (ops)', () => {
   });
   afterAll(() => { rmSync(vaultDir, { recursive: true, force: true }); });
 
-  test('ops_run fails closed without elicitation', async () => {
+  test('ops_run asks first and queues nothing until confirmed', async () => {
     const result = await callTool(
       createGatewayOpsProvider(cfg),
       'ops_run',
       { task: 'do something' },
       makeOpsAuthInfo(),
     );
-    expect(result.isError).toBe(true);
-    expect(result.content[0].text).toContain('refused');
+    expect(result.resultType).toBe('input_required');
+    expect(existsSync(cfg.jobsDir) ? readdirSync(cfg.jobsDir).length : 0).toBe(0);
   });
 
   test('ops_run succeeds with elicitation confirmation', async () => {
@@ -488,11 +498,9 @@ describe('ops_run (ops)', () => {
       },
     }) as McpServer;
     createGatewayOpsProvider(cfg)(mockServer, {} as any);
-    const extra = {
-      http: { authInfo: makeOpsAuthInfo() },
-      elicit: async () => ({ action: 'accept', content: { confirmed: true } }),
-    };
-    const result = await capturedCb!({ task: 'nightly analysis' }, extra);
+    const extra = { http: { authInfo: makeOpsAuthInfo() } };
+    const first = await capturedCb!({ task: 'nightly analysis' }, extra);
+    const result = await capturedCb!({ task: 'nightly analysis' }, answered(first, extra));
     expect(result.isError).toBeFalsy();
     const data = JSON.parse(result.content[0].text);
     expect(data.queued).toBe(true);
@@ -500,39 +508,50 @@ describe('ops_run (ops)', () => {
   });
 });
 
-// ─── requestConfirmation fail-closed tests ───────────────────────────────────
+// ─── confirmGate (the YES prompt) ───────────────────────────────────────────
 
-describe('requestConfirmation()', () => {
-  test('fails closed when elicit is absent', async () => {
-    const result = await requestConfirmation({}, 'prompt', {});
-    expect(result.confirmed).toBe(false);
-    expect(result.reason).toBe('client_does_not_support_elicitation');
+describe('confirmGate()', () => {
+  const ctx = { http: { authInfo: { clientId: 'c1', extra: { subject: 'bruce' } } } };
+  const details = { tool: 'x', arguments: { a: 1 } };
+  const ask = () => confirmGate(ctx, 'x', 'Run x?', details) as any;
+  const reply = (first: any, answer: Record<string, unknown>, c: any = ctx) => ({
+    ...c,
+    mcpReq: { inputResponses: { tulvin_confirm: answer }, requestState: () => first.result.requestState },
   });
+  const yes = { action: 'accept', content: { confirmed: true } };
 
-  test('fails closed when elicit returns cancel', async () => {
-    const result = await requestConfirmation(
-      { elicit: async () => ({ action: 'cancel' }) },
-      'prompt', {},
-    );
-    expect(result.confirmed).toBe(false);
-    expect(result.reason).toBe('user_cancelled');
+  test('with no answer yet it asks, and the prompt names the call', () => {
+    const g = ask();
+    expect(g.kind).toBe('ask');
+    expect(g.result.resultType).toBe('input_required');
+    expect(g.result.inputRequests.tulvin_confirm.method).toBe('elicitation/create');
+    expect(g.result.inputRequests.tulvin_confirm.params.message).toContain('"a":1');
   });
-
-  test('confirmed when elicit returns accept with confirmed=true', async () => {
-    const result = await requestConfirmation(
-      { elicit: async () => ({ action: 'accept', content: { confirmed: true } }) },
-      'prompt', {},
-    );
-    expect(result.confirmed).toBe(true);
+  test('yes for this exact call confirms', () => {
+    expect(confirmGate(reply(ask(), yes), 'x', 'Run x?', details).kind).toBe('confirmed');
   });
-
-  test('fails closed when elicit throws', async () => {
-    const result = await requestConfirmation(
-      { elicit: async () => { throw new Error('network error'); } },
-      'prompt', {},
-    );
-    expect(result.confirmed).toBe(false);
-    expect(result.reason).toContain('elicitation_failed');
+  test('decline, cancel and an unticked box refuse', () => {
+    for (const a of [{ action: 'decline' }, { action: 'cancel' }, { action: 'accept', content: { confirmed: false } }, { action: 'accept', content: { confirmed: 'yes' } }]) {
+      expect(confirmGate(reply(ask(), a), 'x', 'Run x?', details).kind).toBe('refused');
+    }
+  });
+  test('a yes does not carry over to other arguments, another tool or another caller', () => {
+    const first = ask();
+    expect(confirmGate(reply(first, yes), 'x', 'Run x?', { tool: 'x', arguments: { a: 2 } })).toEqual({ kind: 'refused', reason: 'confirmation_does_not_match_this_call' });
+    expect(confirmGate(reply(first, yes), 'y', 'Run y?', details).kind).toBe('refused');
+    const other = { http: { authInfo: { clientId: 'c2', extra: { subject: 'bruce' } } } };
+    expect(confirmGate(reply(first, yes, other), 'x', 'Run x?', details).kind).toBe('refused');
+  });
+  test('a yes without the sealed state, or with a forged one, refuses', () => {
+    const noState = { ...ctx, mcpReq: { inputResponses: { tulvin_confirm: yes } } };
+    expect(confirmGate(noState, 'x', 'Run x?', details)).toEqual({ kind: 'refused', reason: 'confirmation_not_bound' });
+    const forged = { ...ctx, mcpReq: { inputResponses: { tulvin_confirm: yes }, requestState: () => `v1.${Date.now() + 60_000}.AAAA` } };
+    expect(confirmGate(forged, 'x', 'Run x?', details).kind).toBe('refused');
+  });
+  test('a yes after the prompt window closes refuses', () => {
+    const t0 = Date.now();
+    const first = confirmGate(ctx, 'x', 'Run x?', details, t0) as any;
+    expect(confirmGate(reply(first, yes), 'x', 'Run x?', details, t0 + 11 * 60_000)).toEqual({ kind: 'refused', reason: 'confirmation_expired' });
   });
 });
 

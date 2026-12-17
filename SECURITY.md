@@ -38,7 +38,7 @@ The Ops profile (`tulvin-ops`) skips quarantine. Use it only for trusted, authen
 
 Irreversible tools carry `_meta["anthropic/requiresUserInteraction"]: true`, which forces a confirmation prompt in Claude Code even in auto/bypass mode. The write-confirmation model in ChatGPT (triggered by the absence of `readOnlyHint: true`) provides a similar gate there.
 
-For the highest-risk tools (harness job dispatch), confirmation is enforced by MCP elicitation on the 2026-07-28 protocol path: the server requests confirmation from the client before proceeding, independent of tool annotations.
+Over the public listener, every tool that needs the `admin` or `delegate` scope and changes state (decay, purges, raw memory writes, quarantine promote/reject, vault writes and moves, `ops_run`, `delegate_start`, and any tool not yet classified) asks the person first, independent of tool annotations. The server answers the first call with an MCP `input_required` result carrying a confirmation form (protocol 2026-07-28, multi round-trip), and runs the tool only when the repeated call carries "accept" with the box ticked **and** a sealed `requestState` that matches that exact call: same tool, same arguments, same client and subject, within ten minutes. The seal is an HMAC with a key that lives only in the server process, so a yes cannot be replayed for different arguments or forged by the client. Everything else fails closed: decline, cancel, an unticked box, a client that declares no `elicitation` capability on the call, and 2025-era clients on the stateless public listener (which cannot receive a server-to-client request). See `packages/connectome/mcp/confirm.ts`.
 
 ## No token passthrough
 
