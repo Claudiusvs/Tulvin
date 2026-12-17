@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- **connector: one connector, no write prompts.** The separate `/ops/mcp` endpoint (`CONNECTOME_OAUTH_OPS_ENABLED`, profile `tulvin-ops`) and the server-side YES prompt are removed. A new scope, `vault:write`, lets the one connector run `vault_write` and `vault_move` at once: an overwrite first copies the old version to `CONNECTOME_VAULT_SNAPSHOTS`, a move never replaces a file, a tainted session cannot write, and every write stays in the ops audit log. `admin` (purge, prune, decay, backfills, `ops_run`) is never granted over the public listener, even when listed in `CONNECTOME_OAUTH_SCOPES`. Irreversible tools keep `destructiveHint: true`, so the app's own per-tool approvals guard them.
+
 ### Fixed
 - **connectome: extracted facts and links now save when a table name is already taken.** A graph that holds an imported academic `Paper` table (keyed on `item_key`) refused every extracted Paper with "Cannot find property id". At startup `resolveEntityTables` now moves any extraction kind whose table is taken by an incompatible table to `Extracted<Kind>` (logged as `connectome.extraction_table_remapped`); the other table is not touched. Two link bugs fixed with it: edges kept the model's own node ids after the ids were canonicalized, and every edge was written between the first declared endpoint kinds only, so most links matched no node and were counted without being written. Edges now follow their nodes' canonical ids and real kinds, a link whose pair of kinds is not declared or whose endpoint is missing is reported as an error, and each rel table lists all its pairs (an older table gains the missing ones on start).
 

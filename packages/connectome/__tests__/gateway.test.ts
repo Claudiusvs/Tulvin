@@ -18,7 +18,7 @@
  */
 
 import { describe, expect, test, beforeAll, afterAll, beforeEach } from 'bun:test';
-import { mkdtempSync, writeFileSync, mkdirSync, rmSync, realpathSync, existsSync, readdirSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync, realpathSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/server';
@@ -37,7 +37,6 @@ import {
 
 import {
   createGatewayOpsProvider,
-  confirmGate,
   setTaint,
   checkTaint,
   clearTaint,
@@ -73,16 +72,17 @@ function makeAuthInfo(overrides: { scopes?: string[]; connectorProfile?: string;
   } as unknown as AuthInfo;
 }
 
-function makeOpsAuthInfo(overrides: { connectorProfile?: string; scopes?: string[] } = {}): AuthInfo {
+function makeWriterAuthInfo(overrides: { scopes?: string[]; tainted?: boolean } = {}): AuthInfo {
   return {
-    token: 'ops-token',
-    clientId: 'ops-client',
-    scopes: overrides.scopes ?? ['admin', 'vault:read', 'findings:read'],
+    token: 'writer-token',
+    clientId: 'writer-client',
+    scopes: overrides.scopes ?? ['memory:read', 'vault:read', 'vault:write'],
     extra: {
       subject: 'bruce',
       groupId: 'g1',
       clientName: 'Claude',
-      connectorProfile: overrides.connectorProfile ?? 'tulvin-ops',
+      connectorProfile: 'tulvin',
+      ...(overrides.tainted ? { connectorTainted: true } : {}),
     },
   } as unknown as AuthInfo;
 }
@@ -111,7 +111,7 @@ async function callTool(
   toolName: string,
   args: Record<string, unknown>,
   authInfo?: AuthInfo,
-): Promise<{ content: Array<{ text: string }>; isError?: boolean; resultType?: string; inputRequests?: Record<string, unknown>; requestState?: string }> {
+): Promise<{ content: Array<{ text: string }>; isError?: boolean }> {
   let captured: ((...a: any[]) => Promise<any>) | null = null;
   const mockServer = new Proxy(new McpServer({ name: 'test', version: '0.0.1' }), {
     get(target, prop, receiver) {
@@ -132,13 +132,6 @@ async function callTool(
 }
 
 // ─── containPath tests ────────────────────────────────────────────────────────
-
-
-/** Answer a YES prompt the way a client does: echo the sealed state with the person's answer. */
-function answered(first: any, extra: any, answer: Record<string, unknown> = { action: 'accept', content: { confirmed: true } }) {
-  expect(first.resultType).toBe('input_required');
-  return { ...extra, mcpReq: { inputResponses: { tulvin_confirm: answer }, requestState: () => first.requestState } };
-}
 
 describe('containPath()', () => {
   let tmpDir: string;
@@ -351,119 +344,96 @@ describe('finding_read + findings_list', () => {
 
 // ─── Ops tools tests ──────────────────────────────────────────────────────────
 
-describe('vault_write (ops)', () => {
+describe('vault_write and vault_move: no prompt, undoable', () => {
+  let base: string;
   let vaultDir: string;
   let cfg: GatewayOpsConfig;
+  const ops = () => createGatewayOpsProvider(cfg);
 
   beforeAll(() => {
-    vaultDir = mkdtempSync(join(tmpdir(), 'ops-test-'));
-    cfg = { vaultRoot: vaultDir, jobsDir: join(vaultDir, 'requests') };
+    base = mkdtempSync(join(tmpdir(), 'ops-test-'));
+    vaultDir = join(base, 'vault');
+    mkdirSync(vaultDir);
+    cfg = { vaultRoot: vaultDir, jobsDir: join(base, 'requests'), snapshotDir: join(base, 'snapshots'), auditLogPath: join(base, 'audit.jsonl') };
   });
-  afterAll(() => { rmSync(vaultDir, { recursive: true, force: true }); });
+  afterAll(() => { rmSync(base, { recursive: true, force: true }); });
 
-  test('vault_write refuses non-ops profile', async () => {
-    const result = await callTool(
-      createGatewayOpsProvider(cfg),
-      'vault_write',
-      { path: 'test.md', content: 'hello' },
-      makeOpsAuthInfo({ connectorProfile: 'tulvin' }), // wrong profile
-    );
-    expect(result.isError).toBe(true);
-    expect(result.content[0].text).toContain('tulvin-ops');
-  });
-
-  test('vault_write refuses without admin scope', async () => {
-    const result = await callTool(
-      createGatewayOpsProvider(cfg),
-      'vault_write',
-      { path: 'test.md', content: 'hello' },
-      makeOpsAuthInfo({ scopes: ['vault:read'] }), // no admin
-    );
-    expect(result.isError).toBe(true);
-    expect(result.content[0].text).toContain('admin scope');
-  });
-
-  test('vault_write asks first and writes nothing until confirmed', async () => {
-    const result = await callTool(
-      createGatewayOpsProvider(cfg),
-      'vault_write',
-      { path: 'test.md', content: 'hello' },
-      makeOpsAuthInfo(),
-    );
-    expect(result.resultType).toBe('input_required');
-    expect(Object.keys(result.inputRequests ?? {})).toEqual(['tulvin_confirm']);
+  test('vault_write refuses without the vault:write scope', async () => {
+    const r = await callTool(ops(), 'vault_write', { path: 'test.md', content: 'hello' }, makeWriterAuthInfo({ scopes: ['vault:read'] }));
+    expect(r.isError).toBe(true);
+    expect(r.content[0].text).toContain('vault:write');
     expect(existsSync(join(vaultDir, 'test.md'))).toBe(false);
   });
 
-  test('vault_write succeeds when elicitation confirms', async () => {
-    // Inject a mock elicit() that confirms.
-    let capturedCb: ((args: any, extra: any) => Promise<any>) | null = null;
-    const mockServer = new Proxy(new McpServer({ name: 'test', version: '0.0.1' }), {
-      get(target, prop, receiver) {
-        if (prop === 'registerTool') {
-          return (name: string, _cfg: unknown, cb: (args: any, extra: any) => Promise<any>) => {
-            if (name === 'vault_write') capturedCb = cb;
-            return { enable() {}, disable() {}, remove() {}, update() {}, enabled: false };
-          };
-        }
-        return Reflect.get(target, prop, receiver);
-      },
-    }) as McpServer;
-    createGatewayOpsProvider(cfg)(mockServer, {} as any);
-    expect(capturedCb).not.toBeNull();
-    const extra = { http: { authInfo: makeOpsAuthInfo() } };
-    const args = { path: 'elicit-test.md', content: 'confirmed content' };
-    const first = await capturedCb!(args, extra);
-    // Declining writes nothing.
-    const no = await capturedCb!(args, answered(first, extra, { action: 'decline' }));
-    expect(no.isError).toBe(true);
-    expect(existsSync(join(vaultDir, 'elicit-test.md'))).toBe(false);
-    // A yes given for this content does not cover different content.
-    const swapped = await capturedCb!({ ...args, content: 'something else' }, answered(first, extra));
-    expect(swapped.isError).toBe(true);
-    expect(swapped.content[0].text).toContain('does_not_match');
-    expect(existsSync(join(vaultDir, 'elicit-test.md'))).toBe(false);
-    const result = await capturedCb!(args, answered(first, extra));
-    expect(result.isError).toBeFalsy();
-    const data = JSON.parse(result.content[0].text);
-    expect(data.written).toBe(true);
+  test('vault_write creates a note at once, and logs it', async () => {
+    const r = await callTool(ops(), 'vault_write', { path: 'notes/new.md', content: 'first' }, makeWriterAuthInfo());
+    expect(r.isError).toBeFalsy();
+    expect(JSON.parse(r.content[0].text)).toMatchObject({ written: true, replaced: false, snapshot: null });
+    expect(readFileSync(join(vaultDir, 'notes/new.md'), 'utf-8')).toBe('first');
+    const log = readFileSync(cfg.auditLogPath!, 'utf-8').trim().split('\n').map((l) => JSON.parse(l));
+    expect(log.at(-1)).toMatchObject({ op: 'vault_write', path: 'notes/new.md', client_id: 'writer-client', subject: 'bruce' });
+  });
+
+  test('overwriting keeps the previous version as a snapshot outside the vault', async () => {
+    await callTool(ops(), 'vault_write', { path: 'keep.md', content: 'old text' }, makeWriterAuthInfo());
+    const r = await callTool(ops(), 'vault_write', { path: 'keep.md', content: 'new text' }, makeWriterAuthInfo());
+    const data = JSON.parse(r.content[0].text);
+    expect(data.replaced).toBe(true);
+    expect(data.snapshot.startsWith(join(base, 'snapshots'))).toBe(true);
+    expect(readFileSync(data.snapshot, 'utf-8')).toBe('old text');
+    expect(readFileSync(join(vaultDir, 'keep.md'), 'utf-8')).toBe('new text');
+  });
+
+  test('without a configured folder, snapshots go next to the vault, not inside it', async () => {
+    const c2 = { ...cfg, snapshotDir: undefined };
+    await callTool(createGatewayOpsProvider(c2), 'vault_write', { path: 'side.md', content: 'v1' }, makeWriterAuthInfo());
+    const r = await callTool(createGatewayOpsProvider(c2), 'vault_write', { path: 'side.md', content: 'v2' }, makeWriterAuthInfo());
+    const snap = JSON.parse(r.content[0].text).snapshot as string;
+    expect(snap.startsWith(join(base, '.vault-snapshots'))).toBe(true);
+    expect(readFileSync(snap, 'utf-8')).toBe('v1');
   });
 
   test('vault_write blocks path traversal', async () => {
-    // Inject elicit that confirms, but path escapes vault.
-    let capturedCb: ((args: any, extra: any) => Promise<any>) | null = null;
-    const mockServer = new Proxy(new McpServer({ name: 'test', version: '0.0.1' }), {
-      get(target, prop, receiver) {
-        if (prop === 'registerTool') {
-          return (name: string, _cfg: unknown, cb: (args: any, extra: any) => Promise<any>) => {
-            if (name === 'vault_write') capturedCb = cb;
-            return { enable() {}, disable() {}, remove() {}, update() {}, enabled: false };
-          };
-        }
-        return Reflect.get(target, prop, receiver);
-      },
-    }) as McpServer;
-    createGatewayOpsProvider(cfg)(mockServer, {} as any);
-    const extra = { http: { authInfo: makeOpsAuthInfo() } };
-    const result = await capturedCb!({ path: '../escape.md', content: 'evil' }, extra);
-    expect(result.isError).toBe(true);
-    expect(result.content[0].text).toContain('outside the allowed root');
+    const r = await callTool(ops(), 'vault_write', { path: '../escape.md', content: 'evil' }, makeWriterAuthInfo());
+    expect(r.isError).toBe(true);
+    expect(r.content[0].text).toContain('outside the allowed root');
   });
 
-  test('vault_move asks first', async () => {
-    const result = await callTool(
-      createGatewayOpsProvider(cfg),
-      'vault_move',
-      { src: 'a.md', dst: 'b.md' },
-      makeOpsAuthInfo(),
-    );
-    expect(result.resultType).toBe('input_required');
+  test('a tainted session cannot write or move', async () => {
+    const w = await callTool(ops(), 'vault_write', { path: 'taint.md', content: 'x' }, makeWriterAuthInfo({ tainted: true }));
+    expect(w.isError).toBe(true);
+    expect(existsSync(join(vaultDir, 'taint.md'))).toBe(false);
+    const m = await callTool(ops(), 'vault_move', { src: 'keep.md', dst: 'moved.md' }, makeWriterAuthInfo({ tainted: true }));
+    expect(m.isError).toBe(true);
+  });
+
+  test('vault_move renames at once', async () => {
+    await callTool(ops(), 'vault_write', { path: 'a.md', content: 'a' }, makeWriterAuthInfo());
+    const r = await callTool(ops(), 'vault_move', { src: 'a.md', dst: 'archive/a.md' }, makeWriterAuthInfo());
+    expect(r.isError).toBeFalsy();
+    expect(existsSync(join(vaultDir, 'a.md'))).toBe(false);
+    expect(readFileSync(join(vaultDir, 'archive/a.md'), 'utf-8')).toBe('a');
+  });
+
+  test('vault_move never replaces an existing file', async () => {
+    await callTool(ops(), 'vault_write', { path: 'x.md', content: 'x' }, makeWriterAuthInfo());
+    await callTool(ops(), 'vault_write', { path: 'y.md', content: 'y' }, makeWriterAuthInfo());
+    const r = await callTool(ops(), 'vault_move', { src: 'x.md', dst: 'y.md' }, makeWriterAuthInfo());
+    expect(r.isError).toBe(true);
+    expect(r.content[0].text).toContain('already exists');
+    expect(readFileSync(join(vaultDir, 'y.md'), 'utf-8')).toBe('y');
+    expect(readFileSync(join(vaultDir, 'x.md'), 'utf-8')).toBe('x');
+  });
+
+  test('vault_move refuses a missing source', async () => {
+    const r = await callTool(ops(), 'vault_move', { src: 'nope.md', dst: 'n.md' }, makeWriterAuthInfo());
+    expect(r.isError).toBe(true);
   });
 });
 
 // ─── ops_run tests ────────────────────────────────────────────────────────
 
-describe('ops_run (ops)', () => {
+describe('ops_run', () => {
   let vaultDir: string;
   let cfg: GatewayOpsConfig;
 
@@ -473,85 +443,19 @@ describe('ops_run (ops)', () => {
   });
   afterAll(() => { rmSync(vaultDir, { recursive: true, force: true }); });
 
-  test('ops_run asks first and queues nothing until confirmed', async () => {
-    const result = await callTool(
-      createGatewayOpsProvider(cfg),
-      'ops_run',
-      { task: 'do something' },
-      makeOpsAuthInfo(),
-    );
-    expect(result.resultType).toBe('input_required');
+  test('ops_run needs admin, which a connector token never has', async () => {
+    const r = await callTool(createGatewayOpsProvider(cfg), 'ops_run', { task: 'do something' }, makeWriterAuthInfo());
+    expect(r.isError).toBe(true);
+    expect(r.content[0].text).toContain('admin scope');
     expect(existsSync(cfg.jobsDir) ? readdirSync(cfg.jobsDir).length : 0).toBe(0);
   });
 
-  test('ops_run succeeds with elicitation confirmation', async () => {
-    let capturedCb: ((args: any, extra: any) => Promise<any>) | null = null;
-    const mockServer = new Proxy(new McpServer({ name: 'test', version: '0.0.1' }), {
-      get(target, prop, receiver) {
-        if (prop === 'registerTool') {
-          return (name: string, _cfg: unknown, cb: any) => {
-            if (name === 'ops_run') capturedCb = cb;
-            return { enable() {}, disable() {}, remove() {}, update() {}, enabled: false };
-          };
-        }
-        return Reflect.get(target, prop, receiver);
-      },
-    }) as McpServer;
-    createGatewayOpsProvider(cfg)(mockServer, {} as any);
-    const extra = { http: { authInfo: makeOpsAuthInfo() } };
-    const first = await capturedCb!({ task: 'nightly analysis' }, extra);
-    const result = await capturedCb!({ task: 'nightly analysis' }, answered(first, extra));
-    expect(result.isError).toBeFalsy();
-    const data = JSON.parse(result.content[0].text);
+  test('ops_run queues a job on the local network (no auth info)', async () => {
+    const r = await callTool(createGatewayOpsProvider(cfg), 'ops_run', { task: 'nightly analysis' }, undefined);
+    expect(r.isError).toBeFalsy();
+    const data = JSON.parse(r.content[0].text);
     expect(data.queued).toBe(true);
-    expect(typeof data.job_id).toBe('string');
-  });
-});
-
-// ─── confirmGate (the YES prompt) ───────────────────────────────────────────
-
-describe('confirmGate()', () => {
-  const ctx = { http: { authInfo: { clientId: 'c1', extra: { subject: 'bruce' } } } };
-  const details = { tool: 'x', arguments: { a: 1 } };
-  const ask = () => confirmGate(ctx, 'x', 'Run x?', details) as any;
-  const reply = (first: any, answer: Record<string, unknown>, c: any = ctx) => ({
-    ...c,
-    mcpReq: { inputResponses: { tulvin_confirm: answer }, requestState: () => first.result.requestState },
-  });
-  const yes = { action: 'accept', content: { confirmed: true } };
-
-  test('with no answer yet it asks, and the prompt names the call', () => {
-    const g = ask();
-    expect(g.kind).toBe('ask');
-    expect(g.result.resultType).toBe('input_required');
-    expect(g.result.inputRequests.tulvin_confirm.method).toBe('elicitation/create');
-    expect(g.result.inputRequests.tulvin_confirm.params.message).toContain('"a":1');
-  });
-  test('yes for this exact call confirms', () => {
-    expect(confirmGate(reply(ask(), yes), 'x', 'Run x?', details).kind).toBe('confirmed');
-  });
-  test('decline, cancel and an unticked box refuse', () => {
-    for (const a of [{ action: 'decline' }, { action: 'cancel' }, { action: 'accept', content: { confirmed: false } }, { action: 'accept', content: { confirmed: 'yes' } }]) {
-      expect(confirmGate(reply(ask(), a), 'x', 'Run x?', details).kind).toBe('refused');
-    }
-  });
-  test('a yes does not carry over to other arguments, another tool or another caller', () => {
-    const first = ask();
-    expect(confirmGate(reply(first, yes), 'x', 'Run x?', { tool: 'x', arguments: { a: 2 } })).toEqual({ kind: 'refused', reason: 'confirmation_does_not_match_this_call' });
-    expect(confirmGate(reply(first, yes), 'y', 'Run y?', details).kind).toBe('refused');
-    const other = { http: { authInfo: { clientId: 'c2', extra: { subject: 'bruce' } } } };
-    expect(confirmGate(reply(first, yes, other), 'x', 'Run x?', details).kind).toBe('refused');
-  });
-  test('a yes without the sealed state, or with a forged one, refuses', () => {
-    const noState = { ...ctx, mcpReq: { inputResponses: { tulvin_confirm: yes } } };
-    expect(confirmGate(noState, 'x', 'Run x?', details)).toEqual({ kind: 'refused', reason: 'confirmation_not_bound' });
-    const forged = { ...ctx, mcpReq: { inputResponses: { tulvin_confirm: yes }, requestState: () => `v1.${Date.now() + 60_000}.AAAA` } };
-    expect(confirmGate(forged, 'x', 'Run x?', details).kind).toBe('refused');
-  });
-  test('a yes after the prompt window closes refuses', () => {
-    const t0 = Date.now();
-    const first = confirmGate(ctx, 'x', 'Run x?', details, t0) as any;
-    expect(confirmGate(reply(first, yes), 'x', 'Run x?', details, t0 + 11 * 60_000)).toEqual({ kind: 'refused', reason: 'confirmation_expired' });
+    expect(readdirSync(cfg.jobsDir)).toContain(`${data.job_id}.json`);
   });
 });
 
@@ -888,8 +792,8 @@ describe('Default-off: gateway tools absent without feature flags', () => {
     expect(scopeForTool('vault_list')).toBe('vault:read');
     expect(scopeForTool('findings_list')).toBe('findings:read');
     expect(scopeForTool('finding_read')).toBe('findings:read');
-    expect(scopeForTool('vault_write')).toBe('admin');
-    expect(scopeForTool('vault_move')).toBe('admin');
+    expect(scopeForTool('vault_write')).toBe('vault:write');
+    expect(scopeForTool('vault_move')).toBe('vault:write');
     expect(scopeForTool('ops_run')).toBe('admin');
     // Default prefix "delegate"
     expect(scopeForTool('delegate_start')).toBe('delegate');
@@ -956,10 +860,11 @@ describe('TOOL_ANNOTATIONS covers new gateway tools', () => {
     expect(ann['alfred_result'].annotations.readOnlyHint).toBe(true);
   });
 
-  test('vault_write and vault_move carry requiresUserInteraction meta', async () => {
+  test('vault writes are undoable, so they are not marked destructive and need no interaction', async () => {
     const { TOOL_ANNOTATIONS } = await import('../mcp/tool-annotations');
-    expect(TOOL_ANNOTATIONS['vault_write']._meta?.['anthropic/requiresUserInteraction']).toBe(true);
-    expect(TOOL_ANNOTATIONS['vault_move']._meta?.['anthropic/requiresUserInteraction']).toBe(true);
-    expect(TOOL_ANNOTATIONS['ops_run']._meta?.['anthropic/requiresUserInteraction']).toBe(true);
+    for (const name of ['vault_write', 'vault_move', 'ops_run']) {
+      expect(TOOL_ANNOTATIONS[name].annotations.destructiveHint).toBe(false);
+      expect(TOOL_ANNOTATIONS[name]._meta?.['anthropic/requiresUserInteraction']).toBeUndefined();
+    }
   });
 });

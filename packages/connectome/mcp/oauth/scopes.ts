@@ -5,16 +5,18 @@
  *   memory:read     search and read memory
  *   memory:write    add to memory (remember, *_add, feedback, …)
  *   vault:read      read vault files and autonomous-harness findings (gateway reads, phase 5.1)
+ *   vault:write     create, overwrite and move vault notes (vault_write, vault_move); every
+ *                   overwrite is snapshotted first and every write is audited
  *   findings:read   sub-scope for findings-directory reads; both vault:read and findings:read required
  *   delegate        dispatch jobs to the delegate harness (gateway delegate, phase 5.3)
- *   admin           maintenance: decay, backfills, purges, re-indexing, library management;
- *                   also required for Ops gateway tools (vault_write, vault_move, ops_run)
+ *   admin           maintenance: decay, backfills, purges, re-indexing, library management,
+ *                   ops_run. Never granted over the public listener (see config.ts).
  *
  * A tool that no rule names needs `admin`. Fail closed: a new tool is invisible
  * to app connectors until someone decides which scope it belongs to.
  */
 
-export const SCOPES = ['identity:read', 'memory:read', 'memory:write', 'vault:read', 'findings:read', 'delegate', 'admin'] as const;
+export const SCOPES = ['identity:read', 'memory:read', 'memory:write', 'vault:read', 'vault:write', 'findings:read', 'delegate', 'admin'] as const;
 export type Scope = (typeof SCOPES)[number];
 
 export function isScope(s: string): s is Scope {
@@ -34,9 +36,10 @@ export const SCOPE_DESCRIPTIONS: Record<Scope, string> = {
   'memory:read': 'Search and read your memory',
   'memory:write': 'Add new memories',
   'vault:read': 'Read vault files and autonomous-harness findings (read-only; confined to your vault root)',
+  'vault:write': 'Create, edit and move notes in your vault (overwrites are snapshotted first; every write is logged)',
   'findings:read': 'Read autonomous-harness findings (requires vault:read; confined to the findings directory)',
   delegate: 'Dispatch jobs to the delegate harness (creates async tasks)',
-  admin: 'Run maintenance on your memory (decay, backfills, purges, library management); required for vault writes and ops_run',
+  admin: 'Run maintenance on your memory (decay, backfills, purges, library management, job queue). Local network only',
 };
 
 // Order matters: the first matching rule wins.
@@ -79,8 +82,10 @@ const RULES: Array<[RegExp, Scope]> = [
   [/^findings_list$/, 'findings:read'],
   [/^finding_read$/, 'findings:read'],
 
-  // Gateway ops — vault writes, ops_run (phase 5.2); only on Ops profile
-  [/^vault_(write|move)$/, 'admin'],
+  // Gateway vault writes (phase 5.2): reversible (snapshot before overwrite, no
+  // move onto an existing file), so they need only vault:write.
+  [/^vault_(write|move)$/, 'vault:write'],
+  // The job queue stays admin, which the public listener never grants.
   [/^ops_run$/, 'admin'],
 
   // Gateway upstream proxy (phase 5.2b) — unknown upstreams treated as admin

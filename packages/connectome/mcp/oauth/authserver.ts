@@ -35,9 +35,8 @@ export interface AuthServerDeps {
   config: OAuthConfig;
   /**
    * Further protected resources this server issues tokens for, each with its
-   * own scope profile (e.g. the Tulvin Ops endpoint at /ops/mcp). A token is
-   * bound to exactly one resource, so an Ops grant never works on /mcp and a
-   * standard grant never reaches /ops/mcp.
+   * own grantable scopes. A token is bound to exactly one resource, so a grant
+   * for one never works on another. Tulvin itself serves only /mcp.
    */
   extraResources?: OAuthConfig[];
   store: OAuthStore;

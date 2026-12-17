@@ -35,23 +35,24 @@ export interface OAuthSubject {
 }
 
 /**
- * Scope profiles for the two OAuth connector flavours.
+ * Scope profile for the public OAuth connector.
  *
- *   'tulvin'      — standard public connector: identity:read, memory:read, memory:write.
- *                   All writes via this profile are quarantined pending review.
- *   'tulvin-ops'  — ops connector: all scopes including admin. Writes are NOT quarantined.
- *                   Disabled by default; enable with CONNECTOME_OAUTH_OPS_ENABLED=on.
+ *   'tulvin' — one connector for every app. The operator widens it with
+ *              CONNECTOME_OAUTH_SCOPES (e.g. vault:read vault:write findings:read).
+ *              Memory writes from it are quarantined pending review.
+ *
+ * `admin` (purge, decay, prune, backfills, job queue) is never granted over the
+ * public listener, whatever CONNECTOME_OAUTH_SCOPES says: those tools stay on
+ * the local network, like a deny rule rather than a prompt.
  */
-export type ConnectorProfile = 'tulvin' | 'tulvin-ops';
+export type ConnectorProfile = 'tulvin';
 
 export const SCOPE_PROFILE: Record<ConnectorProfile, Scope[]> = {
-  // Standard public connector: reads + memory writes only. Gateway reads and
-  // delegate are OFF by default; a future Tulvin profile can add vault:read.
-  'tulvin':     ['identity:read', 'memory:read', 'memory:write'],
-  // Ops connector: full access including vault writes and job queue (ops_run).
-  // Also includes vault:read and findings:read for read-first workflows.
-  'tulvin-ops': ['identity:read', 'memory:read', 'memory:write', 'vault:read', 'findings:read', 'delegate', 'admin'],
+  'tulvin': ['identity:read', 'memory:read', 'memory:write'],
 };
+
+/** Scopes the public listener never grants. */
+export const LOCAL_ONLY_SCOPES: readonly Scope[] = ['admin'];
 
 export interface OAuthConfig {
   /** Public origin, no trailing slash: the authorization server's issuer. */
@@ -126,14 +127,15 @@ export function buildOAuthConfig(input: {
   trustProxy?: boolean;
   serviceName?: string;
   connectorProfile?: ConnectorProfile;
-  /** Override the resource URI suffix (default '/mcp'). Used for the ops endpoint ('/ops/mcp'). */
+  /** Override the resource URI suffix (default '/mcp'). */
   resourcePath?: string;
 }): OAuthConfig {
   const issuer = canonicalOrigin(input.publicUrl);
   const profile = input.connectorProfile ?? 'tulvin';
-  const grantable = input.grantableScopes?.length
+  const grantable = (input.grantableScopes?.length
     ? input.grantableScopes
-    : SCOPE_PROFILE[profile];
+    : SCOPE_PROFILE[profile]
+  ).filter((s) => !LOCAL_ONLY_SCOPES.includes(s));
   if (input.subjects.length === 0) throw new Error('OAuth needs at least one subject (CONNECTOME_OAUTH_SUBJECTS)');
   const resourcePath = input.resourcePath ?? '/mcp';
   return {
@@ -142,7 +144,7 @@ export function buildOAuthConfig(input: {
     dbPath: input.dbPath,
     subjects: input.subjects,
     grantableScopes: grantable,
-    defaultScopes: grantable.filter((s) => s !== 'admin'),
+    defaultScopes: grantable,
     dcrEnabled: input.dcrEnabled ?? false,
     cimdEnabled: input.cimdEnabled ?? true,
     redirectHosts: (input.redirectHosts ?? []).map((h) => h.toLowerCase()),

@@ -44,7 +44,7 @@ Restart the server. It now serves:
 - `https://your-host.example.com/authorize` and `/token` — OAuth 2.1 endpoints
 - `https://your-host.example.com/enroll` — passkey enrollment
 
-The standard connector (`tulvin` profile) grants scopes `identity:read memory:read memory:write`. New memories are stored only through `remember`, and its writes are quarantined pending review. Tools that create or rewrite memories directly need the Ops connector. The Ops connector (all scopes, no quarantine) is a separate profile disabled by default — set `CONNECTOME_OAUTH_OPS_ENABLED=on`. Every state-changing Ops tool shows a confirmation form in Claude (MCP elicitation on protocol 2026-07-28) and runs only after you tick the box and accept; see [SECURITY.md](../../SECURITY.md#server-side-confirmation).
+The connector grants scopes `identity:read memory:read memory:write` by default. New memories are stored through `remember`, and its writes are quarantined pending review. To let Claude read and write vault notes, add `vault:read vault:write` to `CONNECTOME_OAUTH_SCOPES` and set `CONNECTOME_GATEWAY_OPS=on`. Writes run without a prompt and can be undone (see [SECURITY.md](../../SECURITY.md#writes-without-prompts)); maintenance tools such as purge and decay are never offered here. After you widen the scopes, disconnect and reconnect the connector in Claude so it signs in again with them. To be asked before a particular tool runs, set it to **Needs approval** under the connector's tool settings in Claude.
 
 ## 3. Enroll a passkey
 

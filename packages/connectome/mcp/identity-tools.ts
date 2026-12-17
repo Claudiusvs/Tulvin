@@ -133,14 +133,12 @@ export function connectorLabel(client: string): string {
 /**
  * Returns true when this write should be quarantined.
  *
- * Rule: quarantine all writes from the OAuth public listener UNLESS the caller
- * has the 'tulvin-ops' connector profile (Ops endpoint, explicit operator grant).
- * Writes from the tailnet static token (authInfo === undefined) are always trusted.
+ * Rule: quarantine every memory write from the OAuth public listener (the
+ * autonomous harness reviews and promotes them); writes from the tailnet static
+ * token (authInfo === undefined) are trusted.
  */
 export function shouldQuarantine(authInfo: AuthInfo | undefined): boolean {
-  if (!authInfo) return false; // tailnet static token — trusted
-  const extra = (authInfo.extra ?? {}) as Record<string, unknown>;
-  return extra.connectorProfile !== 'tulvin-ops';
+  return !!authInfo;
 }
 
 /**
