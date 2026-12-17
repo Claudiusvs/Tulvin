@@ -68,9 +68,11 @@ export interface McpRequestContext {
 }
 
 const SERVER_INFO = {
-  name: 'connectome',
+  // Apps that add a connector by URL suggest this as its name, so it is the
+  // product name. Connectome stays the name of the memory engine inside.
+  name: 'Tulvin',
   version: '0.1.0',
-  title: 'Connectome — Tulvin unified memory subsystem',
+  title: 'Tulvin — memory and identity (Connectome)',
 };
 
 export interface ConnectomeMcpServerConfig {

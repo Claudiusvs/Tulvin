@@ -67,7 +67,8 @@ import { createConnectomeMcpServer } from './server';
 import { SourceRegistry, loadPlugins, type ToolProvider } from '../plugin';
 import { createCortexPlugin, buildCortexDaemon, readCortexConfig, type DaemonManager } from '../../cortex';
 import { VaultWatcher, vaultWatchEnabled } from '../ingest/vault_watcher';
-import { registerResearchSchema, RESEARCH_SCHEMA_DDL } from '../extraction/research-schema';
+import { registerResearchSchema } from '../extraction/research-schema';
+import { resolveEntityTables } from '../extraction/table-resolution';
 import { identityFromEnv } from '../../soma/identity';
 import { createIdentityToolProvider } from './identity-tools';
 import { oauthConfigFromEnv, SCOPE_PROFILE, type OAuthConfig } from './oauth/config';
@@ -138,8 +139,12 @@ async function main(): Promise<void> {
   // schema (extraction/research-schema.ts); replace it with your own kinds.
   if (process.env.CONNECTOME_EXTRACT_SCHEDULE === 'on') {
     registerResearchSchema(connectome.schemaRegistry);
-    connectome.storage.kuzu.applySchema(RESEARCH_SCHEMA_DDL);
-    log('connectome.extraction_schema_ready', { schema: 'research-schema' });
+    // A kind whose table name is taken by another table (the imported academic
+    // graph's Paper, keyed on item_key) gets a table of its own first.
+    const remaps = resolveEntityTables(connectome.storage.kuzu, connectome.schemaRegistry);
+    for (const r of remaps) log('connectome.extraction_table_remapped', { ...r });
+    connectome.storage.kuzu.applySchema(connectome.schemaRegistry.toDDL());
+    log('connectome.extraction_schema_ready', { schema: 'research-schema', remapped: remaps.length });
   }
 
   // Further optional plugins. Each is off unless its flag is exactly "on", and

@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- **connectome: extracted facts and links now save when a table name is already taken.** A graph that holds an imported academic `Paper` table (keyed on `item_key`) refused every extracted Paper with "Cannot find property id". At startup `resolveEntityTables` now moves any extraction kind whose table is taken by an incompatible table to `Extracted<Kind>` (logged as `connectome.extraction_table_remapped`); the other table is not touched. Two link bugs fixed with it: edges kept the model's own node ids after the ids were canonicalized, and every edge was written between the first declared endpoint kinds only, so most links matched no node and were counted without being written. Edges now follow their nodes' canonical ids and real kinds, a link whose pair of kinds is not declared or whose endpoint is missing is reported as an error, and each rel table lists all its pairs (an older table gains the missing ones on start).
+
 ### Added
 - **agents: `tutor` role** (eleventh role) — assesses the learner's level with about three questions, teaches at that level, quizzes, synthesizes and consolidates into notes and flashcards; orchestrates user-chosen subject specialists. `templates/round-table/specialist.md` (domain, scope, what it does not do, trusted sources) plus two marked examples in `templates/round-table/examples/`; the `round-table` skill can add a tutor seat with specialists, written to the user's own folders.
 - **harness: generic autonomous harness** — `packages/harness/serve.ts` runs starter stations from `HARNESS_*` settings: `findings-flush`, `memory-health` (now configurable, with slow and recovery findings), `inbox-poll`, `daily-brief` (`briefs/brief-YYYY-MM-DD.md`) and `weekly-report` (git activity, findings, inbox and task health). A file-based handoff inbox (`inbox.ts`, statuses `queued → in_progress → done | failed`, `cancelled`) with `inbox-cli.ts`, and two skills, `handoff-to-background` and `background-report`. Every request outcome becomes a finding. `docker-compose.yml` gains a `harness` service behind the `autonomous` profile; guide in `docs/autonomous-harness.md`. `FindingStoreHandle.write()` now returns the file name.
@@ -27,6 +30,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - Doorbell instruction texts for each host.
   - FAQ entry: how Tulvin differs from Claude memory, mem0, Letta and Zep.
   - Panel HTML template (`docs/panels/src/panel-template.html`) and render script (`docs/panels/src/render.ts`) for reproducible panel generation.
+
+### Removed
+- **skills: `security`, `ffuf`, `scraping`, `investigation` and `fabric` leave public Tulvin.** They sit outside Tulvin's purpose (memory and identity on every surface); three of them (`security`, `scraping`, `investigation`) routed to about forty workflow and tool files that were never published, so they could not run; and offensive-security, people-finding and bot-evasion guidance does not belong in a general-purpose public framework. `fabric` overlapped `content-analysis` and cloned a third-party repository into the skills folder on first use. Thirty-three skills remain. Their NOTICE entries go with them.
 
 ### Changed
 - Test count badge updated: **1,607** (was 1,426).

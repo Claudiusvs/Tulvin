@@ -58,7 +58,7 @@ The command prints a one-time enrollment link (valid for 15 minutes). Open it in
 
 ## 4. Add the connector in Claude
 
-**Claude Desktop / iOS:** Settings → Connectors → Add custom connector → enter `https://your-host.example.com/mcp`. Claude opens the sign-in page; approve with your passkey and choose what to grant.
+**Claude Desktop / iOS:** Settings → Connectors → Add custom connector → name it `Tulvin` and enter `https://your-host.example.com/mcp`. Claude opens the sign-in page; approve with your passkey and choose what to grant.
 
 **To verify without a Claude app:** `npx @modelcontextprotocol/inspector`, transport Streamable HTTP, the same URL.
 
