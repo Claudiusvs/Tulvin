@@ -28,6 +28,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - FAQ entry: how Tulvin differs from Claude memory, mem0, Letta and Zep.
   - Panel HTML template (`docs/panels/src/panel-template.html`) and render script (`docs/panels/src/render.ts`) for reproducible panel generation.
 
+### Removed
+- **skills: `security`, `ffuf`, `scraping`, `investigation` and `fabric` leave public Tulvin.** They sit outside Tulvin's purpose (memory and identity on every surface); three of them (`security`, `scraping`, `investigation`) routed to about forty workflow and tool files that were never published, so they could not run; and offensive-security, people-finding and bot-evasion guidance does not belong in a general-purpose public framework. `fabric` overlapped `content-analysis` and cloned a third-party repository into the skills folder on first use. Thirty-three skills remain. Their NOTICE entries go with them.
+
 ### Changed
 - Test count badge updated: **1,607** (was 1,426).
 - MCP tool count badge updated: **73 core · 103 with all plugins** (was 66 · 96).

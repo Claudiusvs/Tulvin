@@ -46,7 +46,7 @@ It gives Claude Code, the Claude apps and any MCP client one long-term memory an
 
 | | Today | |
 |:---|:---|:---|
-| **Claude Code** | All 72 memory tools, identity at session start, hooks, 11 agent roles, 38 skills | Live |
+| **Claude Code** | All 72 memory tools, identity at session start, hooks, 11 agent roles, 33 skills | Live |
 | **Claude apps** (desktop, iOS, web) | Memory and identity through the OAuth connector; skills and agents through the plugin; new memories wait for review | Live |
 | **Any other MCP client**, such as Gemini CLI | The same endpoint, `load_identity` and `remember` | Works, unpackaged |
 | **ChatGPT, Gemini app** | Ready-made host packs | Planned |
@@ -180,7 +180,7 @@ Plain Markdown for Claude Code, installed by the Quickstart. With Connectome con
 | `autonomous` | Scheduled work and a short daily brief |
 | `tutor` | Teaching at your level and quizzing you, with subject specialists you choose |
 
-**38 skills** cover memory (`recall`, `remember`, `identity-protocol`, `notes`, `flashcards`), research and writing (`research`, `cite`, `writing`, `revise`), the empirical research cycle from `ideate` to `submit`, structured thinking (`first-principles`, `red-team`), security work, your own named team (`round-table`), separate themed [workspaces](docs/workspaces.md) (`workspace`), and handing work to the background harness and back (`handoff-to-background`, `background-report`). All of them: [docs/skills.md](docs/skills.md).
+**33 skills** cover memory (`recall`, `remember`, `identity-protocol`, `notes`, `flashcards`), research and writing (`research`, `cite`, `writing`, `revise`), the empirical research cycle from `ideate` to `submit`, structured thinking (`first-principles`, `red-team`), your own named team (`round-table`), separate themed [workspaces](docs/workspaces.md) (`workspace`), and handing work to the background harness and back (`handoff-to-background`, `background-report`). All of them: [docs/skills.md](docs/skills.md).
 
 ## Use it from the Claude apps
 
