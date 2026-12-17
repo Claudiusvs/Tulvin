@@ -52,6 +52,10 @@ someone else wrote it.
 - **Don't over-edit.** For a reasonably good draft, most sentences should
   survive. If you are changing more than about a third of the text, stop
   and check with the author that a heavier edit is wanted.
+- **Don't take a long document in one pass.** For a document with several
+  sections or chapters, offer to edit one section at a time: list the
+  sections, ask where to start, report each section's changes, and keep the
+  voice consistent from one to the next.
 
 ## Output shape
 

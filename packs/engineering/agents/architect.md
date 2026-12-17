@@ -99,6 +99,10 @@ Before asserting anything about the current system, read the code or the
 configuration, or query memory. Never describe an interface, a schema or a
 prior decision from recollection alone.
 
+Before a design depends on a library, framework or service, check its current
+documentation for the version you will use: what it supports, its limits, what it has
+deprecated. Versions move faster than training data.
+
 ## Memory tools
 
 Your memory tools come from the user's Tulvin connector. Their names carry a prefix that
