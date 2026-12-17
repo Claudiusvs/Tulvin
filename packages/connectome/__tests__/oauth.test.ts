@@ -528,9 +528,16 @@ describe('passkey sign-in and MCP calls', () => {
     expect(h.audit.some((e) => e.event === 'oauth.refresh_reuse')).toBe(true);
   });
 
-  test('a refresh cannot widen the grant', async () => {
+  test('a refresh cannot widen the grant: asking for more yields only what was granted', async () => {
     const t = await tokens(clientId, ['memory:read']);
     const r = await call('/token', form({ grant_type: 'refresh_token', refresh_token: t.refresh_token, client_id: clientId, scope: 'memory:read memory:write' }));
+    expect(r.status).toBe(200);
+    expect((await r.json()).scope).toBe('memory:read');
+  });
+
+  test('a refresh asking only for scopes outside the grant is refused', async () => {
+    const t = await tokens(clientId, ['memory:read']);
+    const r = await call('/token', form({ grant_type: 'refresh_token', refresh_token: t.refresh_token, client_id: clientId, scope: 'memory:write' }));
     expect((await r.json()).error).toBe('invalid_scope');
   });
 
