@@ -541,9 +541,17 @@ export class AuthorizationServer {
     if (!this.config.subjects.some((s) => s.id === rec.subject)) return deny('subject no longer configured', rec.subject);
     let scopes = rec.scopes.filter((s) => (this.config.grantableScopes as string[]).includes(s));
     if (form.has('scope')) {
+      // A refresh never widens the grant, but asking for more than was granted
+      // must not end the grant either. Clients such as claude.ai re-send the
+      // scopes the server now advertises; when the listener's scopes grow
+      // (17 Dec 2026: vault:read findings:read), a strict refusal here silently
+      // disconnects every existing connector. Grant the overlap instead; the
+      // response's `scope` tells the client what it holds, and a reconnect
+      // picks up the new scopes.
       const asked = parseScopes(form.get('scope')) as string[];
-      if (asked.some((s) => !scopes.includes(s))) return oauthError(400, 'invalid_scope', 'a refresh cannot widen the grant');
-      scopes = asked;
+      const kept = asked.filter((s) => scopes.includes(s));
+      if (asked.length > 0 && kept.length === 0) return oauthError(400, 'invalid_scope', 'none of the requested scopes is in the grant');
+      if (kept.length > 0) scopes = kept;
     }
     if (form.has('resource') && this.normalizeResource(form.get('resource')) !== rec.resource) {
       return oauthError(400, 'invalid_target', 'the requested resource does not match the grant');
