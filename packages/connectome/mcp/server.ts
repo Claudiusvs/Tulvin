@@ -385,7 +385,10 @@ const SELF_CONFIRMING = new Set(['vault_write', 'vault_move', 'ops_run']);
 export function needsPublicConfirmation(name: string): boolean {
   if (SELF_CONFIRMING.has(name)) return false;
   const scope = scopeForTool(name);
-  if (scope !== 'admin' && scope !== 'delegate') return false;
+  // Delegate tools carry a deployment-chosen prefix (e.g. alfred_*), so judge
+  // them by suffix: only <prefix>_start changes anything.
+  if (scope === 'delegate') return name.endsWith('_start');
+  if (scope !== 'admin') return false;
   return TOOL_ANNOTATIONS[name]?.annotations?.readOnlyHint !== true;
 }
 

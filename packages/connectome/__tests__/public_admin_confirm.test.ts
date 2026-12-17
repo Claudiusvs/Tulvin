@@ -16,6 +16,17 @@ describe('needsPublicConfirmation()', () => {
     expect(needsPublicConfirmation('delegate_start')).toBe(true);
     expect(needsPublicConfirmation('delegate_status')).toBe(false);
   });
+  test('with a custom delegate prefix (alfred_*), only _start asks', () => {
+    const prev = process.env.CONNECTOME_DELEGATE_TOOL_PREFIX;
+    process.env.CONNECTOME_DELEGATE_TOOL_PREFIX = 'alfred';
+    try {
+      expect(needsPublicConfirmation('alfred_start')).toBe(true);
+      expect(needsPublicConfirmation('alfred_status')).toBe(false);
+      expect(needsPublicConfirmation('alfred_result')).toBe(false);
+    } finally {
+      if (prev === undefined) delete process.env.CONNECTOME_DELEGATE_TOOL_PREFIX; else process.env.CONNECTOME_DELEGATE_TOOL_PREFIX = prev;
+    }
+  });
   test('tools that confirm themselves, read-only admin tools and non-admin tools do not', () => {
     for (const t of ['vault_write', 'vault_move', 'ops_run', 'connectome_quarantine_list', 'remember', 'connectome_retrieve', 'vault_read']) {
       expect(needsPublicConfirmation(t)).toBe(false);
