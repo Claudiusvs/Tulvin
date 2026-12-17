@@ -1,7 +1,6 @@
 {
   "name": "tulvin",
   "displayName": "Tulvin",
-  "version": "0.3.0",
   "description": "Your assistant's identity and long-term memory on every Claude surface: Tulvin's skills and agents, an identity-and-memory protocol that works through your Tulvin connector, and thin session hooks that load identity at the start and save session checkpoints.",
   "author": {
     "name": "Claudius von Schröder",

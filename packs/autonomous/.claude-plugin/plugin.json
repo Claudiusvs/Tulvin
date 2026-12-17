@@ -1,7 +1,6 @@
 {
   "name": "tulvin-autonomous",
   "displayName": "Tulvin: Autonomous",
-  "version": "0.1.0",
   "description": "Autonomous: the background agent and the handoff between it and your interactive assistant. Runs with the harness in packages/harness.",
   "author": {
     "name": "Claudius von Schröder",

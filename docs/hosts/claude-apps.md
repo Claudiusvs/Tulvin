@@ -1,6 +1,6 @@
 # Tulvin on Claude Desktop, iOS, and Web
 
-Claude apps (Desktop, iOS, claude.ai) connect to Connectome through the OAuth 2.1 public listener. You get memory and identity in every chat. Hooks, agents and plugin skills are not available in the apps yet.
+Claude apps (Desktop, iOS, claude.ai) connect to Connectome through the OAuth 2.1 public listener. You get memory and identity in every chat. Add the Tulvin plugin from its marketplace (section 5a) for skills, agents and hooks.
 
 ## What you get
 
@@ -8,11 +8,11 @@ Claude apps (Desktop, iOS, claude.ai) connect to Connectome through the OAuth 2.
 |---|---|
 | Memory: recall, plus state changes such as reminders and review (about 40 tools through the standard connector) | Live |
 | `load_identity` and `remember` tools | Live — `remember` writes wait in a review queue |
-| Plugin skills | Planned — no Tulvin plugin is published yet |
-| Hooks and agents | Not available — a test found plugin hooks do not fire in desktop or iOS chats |
+| Plugin skills and commands | Live — add the marketplace `Claudiusvs/Tulvin` (section 5a) |
+| Hooks and agents | Live in accounts with the unified Claude experience (see Known limits) |
 | `instructions` field from server | **Not injected on claude.ai for remote servers** — see doorbell section |
 
-Because hooks don't run in the apps, nothing loads your identity automatically. Ask Claude to call `load_identity` at the start of a chat, or put that request in your Claude profile instructions (see the doorbell section).
+With the plugin's hooks, identity arrives with your first message. Without them (no plugin, or an account without the unified experience), ask Claude to call `load_identity` at the start of a chat, or put that request in your Claude profile instructions (see the doorbell section).
 
 ## 1. Give your server a public HTTPS address
 
@@ -76,6 +76,16 @@ bun packages/connectome/mcp/oauth/cli.ts revoke your-username
 bun packages/connectome/mcp/oauth/cli.ts passkeys
 bun packages/connectome/mcp/oauth/cli.ts remove-passkey <passkey-id>
 ```
+
+## 5a. Add the plugin from the marketplace
+
+This repository is a plugin marketplace: Core at the root, each pack under `packs/`.
+
+1. In claude.ai or the desktop app: *Customize → Plugins → Add → Add marketplace*, enter `Claudiusvs/Tulvin`.
+2. Open the marketplace's menu and turn on **Sync automatically**, so every push to `main` reaches your account. **Check for updates** pulls on demand.
+3. Install `tulvin` (Core) and any packs you want.
+
+Installs belong to your account, so the iPhone app and Claude Code (signed in to the same account) get them too. The plugins carry no `version`, so installs follow the repository's commits. Uploading a zip of the root or a pack (*Add → Upload plugin*) still works, but an upload never updates itself.
 
 ## 6. Doorbell instruction
 
