@@ -26,6 +26,9 @@ interactive session ──handoff-to-background──► inbox/ ──inbox-poll
 | `daily-brief` | daily 06:30 | Writes `briefs/brief-YYYY-MM-DD.md`: what needs attention, background work finished, other findings |
 | `weekly-report` | Sunday 08:00 | Writes `reports/weekly-YYYY-MM-DD.md`: git activity, findings, inbox, scheduled-task health |
 
+With `TULVIN_LOOPS_DIR` set, the harness also runs the six
+[self-improvement jobs](self-improvement.md).
+
 Stations are plain functions in [`packages/harness/examples/`](../packages/harness/examples).
 Copy one to write your own, and register it in `serve.ts` or your own runner.
 

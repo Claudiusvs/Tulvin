@@ -115,6 +115,12 @@ The public listener is **off by default**. Enable it to reach Connectome from Cl
 | `CONNECTOME_DELEGATE_MAX_DAILY` | `30` | Maximum delegate jobs per day. |
 | `CONNECTOME_DELEGATE_JOB_TIMEOUT_MS` | `300000` | Per-job timeout in milliseconds (5 minutes). |
 
+## Self-improvement loops (off by default)
+
+| Variable | Default | Effect |
+|---|---|---|
+| `TULVIN_LOOPS_DIR` | *(none)* | Turns on skill-use, retrospective and correction capture from the Claude apps (`hook_tool_event`, `hook_context`, `hook_capture`). Same folder as the harness's. Per-file overrides and the jobs: [self-improvement.md](self-improvement.md). |
+
 ## Plugins (all off by default)
 
 ### Myelin (Anki spaced repetition)

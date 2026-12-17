@@ -373,6 +373,10 @@ export const TOOL_ANNOTATIONS: Record<string, ToolAnnotationEntry> = {
     title: 'Hook: capture a conversation checkpoint',
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
+  hook_tool_event: {
+    title: 'Hook: record a tool call for the self-improvement loops',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
   connectome_quarantine_list: {
     title: 'List quarantined engrams',
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },

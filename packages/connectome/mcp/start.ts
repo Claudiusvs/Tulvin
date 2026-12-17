@@ -27,6 +27,8 @@
  *   CORTEX_ENABLED                 "on" to add the Cortex academic-library tools (packages/cortex)
  *   CORTEX_INGEST                  "on" to also run the Cortex Zotero ingest daemon in this process
  *   CONNECTOME_IDENTITY_SOMA_DIR   a Soma folder, served by load_identity and identity://
+ *   TULVIN_LOOPS_DIR               folder for the self-improvement loops; the hook tools then
+ *                                  record tool/skill use and corrections there (packages/loops/config.ts)
  *   CONNECTOME_OAUTH_ENABLED       "on" to serve the public OAuth listener (see mcp/oauth/config.ts)
  *   CONNECTOME_OAUTH_OPS_ENABLED   "on" to also expose /ops/mcp with the 'tulvin-ops' scope profile
  *                                  (admin scope, writes not quarantined). Requires CONNECTOME_OAUTH_ENABLED.
@@ -80,6 +82,7 @@ import { createGatewayDelegateProvider, delegateConfigFromEnv } from './gateway-
 import { createGatewayProxyProviders, gatewayProxyConfigFromEnv } from './gateway-proxy';
 import { makeSetupHandler, setupPageEnabled } from './setup-page';
 import { createSetupToolProvider, setupToolsEnabled } from './setup-tools';
+import { loopsConfigFromEnv } from '../../loops/config';
 
 const log = (msg: string, extra: Record<string, unknown> = {}) =>
   console.log(JSON.stringify({ ts: Date.now(), level: 'info', msg, ...extra }));
@@ -200,11 +203,16 @@ async function main(): Promise<void> {
   const oauth = oauthConfigFromEnv();
   const identity = identityFromEnv();
   const owner = process.env.CONNECTOME_IDENTITY_SUBJECT ?? oauth?.subjects[0]?.id;
+  // Self-improvement loops (packages/loops; TULVIN_LOOPS_DIR): the owner's hook
+  // calls feed them from every surface, the Claude apps included.
+  const loops = loopsConfigFromEnv();
   toolProviders.push(
     createIdentityToolProvider({
       resolve: (subject) => (identity && (subject === undefined || subject === owner) ? identity : null),
+      loops: (subject) => (loops && (subject === undefined || subject === owner) ? loops : null),
     }),
   );
+  if (loops) log('connectome.plugin_ready', { plugin: 'loops', root: loops.root });
   log('connectome.plugin_ready', { plugin: 'identity', principal: identity?.principalName ?? null });
 
   // Optional (#113): in-chat setup guidance — setup_status tool + `setup` prompt

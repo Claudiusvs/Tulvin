@@ -47,6 +47,8 @@ const RULES: Array<[RegExp, Scope]> = [
   // Hook tools: context needs identity:read (memory:read checked inside); capture writes like remember
   [/^hook_context$/, 'identity:read'],
   [/^hook_capture$/, 'memory:write'],
+  // Self-improvement loop input (tool and skill use); writes loop files, not memories
+  [/^hook_tool_event$/, 'memory:write'],
   // Setup guidance (setup-tools.ts; registered only when CONNECTOME_SETUP_TOOLS=on).
   // Named before the delegate rule below, whose /_status$/ would otherwise claim it.
   [/^setup_status$/, 'identity:read'],

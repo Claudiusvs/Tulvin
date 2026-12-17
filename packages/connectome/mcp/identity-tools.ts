@@ -7,6 +7,10 @@
  *   identity://…      the same, as MCP resources
  *   remember          a scoped write path: one episodic engram, provenance
  *                     `connector:<client>`, consolidated by the nightly passes
+ *   hook_context / hook_capture / hook_tool_event
+ *                     plugin-hook tools: identity and related memories per prompt,
+ *                     conversation checkpoints, and (with `loops`) the inputs of the
+ *                     self-improvement loops (packages/loops)
  *
  *   connectome_quarantine_list    list engrams pending review (admin scope)
  *   connectome_quarantine_promote approve a quarantined engram into the main corpus
@@ -32,6 +36,8 @@ import type { AuthInfo } from '@modelcontextprotocol/server';
 import type { ToolProvider } from '../plugin';
 import type { Connectome } from '../engram';
 import { composeIdentity, listSections, readSection, type IdentitySources } from '../../soma/identity';
+import { recordPrompt, recordReply, recordToolEvent } from '../../loops/recorder';
+import type { LoopsConfig } from '../../loops/config';
 
 export interface IdentityToolOptions {
   /** Identity sources for a subject; `undefined` = the private listener's default. */
@@ -46,6 +52,14 @@ export interface IdentityToolOptions {
    * does not depend on the persona name.
    */
   promptSlug?: string;
+  /**
+   * Where the self-improvement loops keep their files for a subject
+   * (packages/loops). When it returns a config, the hook tools feed the loops:
+   * hook_tool_event records tool and skill use, hook_context stages the
+   * person's corrections, hook_capture keeps the last reply as context.
+   * `undefined` or `null` → the loops are off for that caller.
+   */
+  loops?: (subject: string | undefined) => LoopsConfig | null;
 }
 
 /**
@@ -465,6 +479,16 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
             }
           }
         }
+        // Self-improvement loops: a prompt that corrects the assistant is staged
+        // in the mistakes ledger (best-effort; never fails the hook).
+        const loops = lacks(authInfo, 'memory:write') ? null : opts.loops?.(c.subject) ?? null;
+        if (loops && prompt) {
+          try {
+            recordPrompt(loops, key, session_id, prompt, `connector:${connectorLabel(c.client)}`);
+          } catch {
+            /* best-effort */
+          }
+        }
         const q = (prompt ?? '').slice(0, 4000).trim();
         if (q.length >= 12 && !lacks(authInfo, 'memory:read')) {
           try {
@@ -506,6 +530,8 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
         const turn = countTurn(key);
         const n = every ?? 6;
         const reply = (last_message ?? '').trim();
+        // Keep the last reply as context for the next correction the loops stage.
+        if (opts.loops?.(c.subject)) recordReply(key, reply);
         if (turn % n !== 0 || reply.length < 40) return text('{}');
         const label = `connector:${connectorLabel(c.client)}`;
         const quarantine = shouldQuarantine(authInfo);
@@ -529,6 +555,50 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
           );
         } catch {
           /* capture is best-effort */
+        }
+        return text('{}');
+      },
+    );
+
+    server.registerTool(
+      'hook_tool_event',
+      {
+        title: 'Hook: record a tool call for the self-improvement loops',
+        description:
+          'For Claude plugin hooks (PostToolUse, PostToolUseFailure). Records one tool call of a session for the self-improvement loops: skill use for skill scoring, and a retrospective every 15 calls. Returns an empty hook-output object. Not meant to be called by the model.',
+        inputSchema: {
+          session_id: z.string().max(200),
+          tool_name: z.string().max(200),
+          tool_use_id: z.string().max(200).optional(),
+          skill: z.string().max(200).optional(),
+          error: z.string().max(100_000).optional(),
+          failed: z.union([z.boolean(), z.string().max(10)]).optional(),
+        },
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      },
+      async ({ session_id, tool_name, tool_use_id, skill, error, failed }, extra) => {
+        const authInfo = extra.http?.authInfo;
+        if (lacks(authInfo, 'memory:write')) return text('{}');
+        const c = caller(authInfo);
+        const loops = opts.loops?.(c.subject) ?? null;
+        if (!loops) return text('{}');
+        // Hook substitution leaves an unset field as '' (or the literal placeholder).
+        const clean = (v?: string) => (v && !v.startsWith('${') ? v : undefined);
+        const err = clean(error);
+        const isFailed = failed === true || failed === 'true' || !!err;
+        try {
+          recordToolEvent(loops, {
+            sessionKey: `${c.subject ?? '-'}:${session_id}`,
+            sessionId: session_id,
+            toolName: tool_name,
+            toolUseId: clean(tool_use_id),
+            skill: clean(skill),
+            failed: isFailed,
+            error: err,
+            surface: `connector:${connectorLabel(c.client)}`,
+          });
+        } catch {
+          /* the loops are best-effort: never fail the hook */
         }
         return text('{}');
       },
