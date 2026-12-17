@@ -87,6 +87,8 @@ This repository is a plugin marketplace: Core at the root, each pack under `pack
 
 Installs belong to your account, so the iPhone app and Claude Code (signed in to the same account) get them too. The plugins carry no `version`, so installs follow the repository's commits. Uploading a zip of the root or a pack (*Add → Upload plugin*) still works, but an upload never updates itself.
 
+To make Tulvin yours (your voice, your rules, named seats) and keep these updates, build your own plugin from Tulvin plus a private layer of overlays: [templates/personal-plugin](../../templates/personal-plugin/README.md). Install that one instead of Tulvin's.
+
 ## 6. Doorbell instruction
 
 Because the MCP `instructions` field is not injected for remote servers on claude.ai, paste this into your Account preferences, Project instructions, or the system prompt wherever you can:

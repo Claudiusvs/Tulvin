@@ -1,0 +1,47 @@
+name: Build my Tulvin plugin
+
+# Rebuilds plugin/ (Tulvin + your layer) and commits it, so the Claude apps get it through
+# your marketplace with "Sync automatically". Runs when your layer changes, and once a day
+# moves the tulvin/ submodule to Tulvin's latest main so Tulvin's updates reach you too.
+# To choose Tulvin updates yourself instead, delete the schedule block.
+
+on:
+  push:
+    branches: [main]
+    paths: [tulvin, 'packs/**', .github/workflows/build-plugin.yml]
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-plugin
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: true
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Follow Tulvin's latest main (daily run only)
+        if: github.event_name == 'schedule'
+        run: git submodule update --remote tulvin
+
+      - name: Build plugin/
+        run: sh tulvin/scripts/personal-plugin/build.sh
+
+      - name: Commit if anything changed
+        run: |
+          if [ -z "$(git status --porcelain -- plugin tulvin)" ]; then echo "up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898799+github-actions[bot]@users.noreply.github.com"
+          git add -A plugin tulvin
+          git commit -m "chore: rebuild plugin (Tulvin $(git -C tulvin rev-parse --short HEAD))"
+          git push origin HEAD:main

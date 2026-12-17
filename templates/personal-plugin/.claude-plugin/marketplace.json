@@ -1,0 +1,8 @@
+{
+  "name": "my-tulvin",
+  "owner": { "name": "Your name" },
+  "metadata": { "description": "My private Tulvin marketplace: one plugin, Tulvin plus my own layer." },
+  "plugins": [
+    { "name": "tulvin", "source": "./plugin", "description": "Tulvin's Core and packs with my own layer on top." }
+  ]
+}

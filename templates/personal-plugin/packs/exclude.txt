@@ -1,0 +1,3 @@
+# Tulvin items to leave out of your plugin, one per line. Examples:
+# packs/engineering             # a whole pack you don't use
+# agents/communications.md      # a role one of your own agents replaces
