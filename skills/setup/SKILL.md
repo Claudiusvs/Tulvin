@@ -190,7 +190,8 @@ Full guide: `docs/setup/browser-assist.md`.
 bun run doctor        # or: bun scripts/doctor.ts
 ```
 
-Tell the user to share the output. Explain each red check and what to do —
+Tell the user to share the output. A `?` (not checked) is not a pass: say what
+stopped it from running and fix that first. Explain each red check and what to do —
 "server not reachable" means Step 5a did not complete; "soma files missing"
 means Stage 1 above needs to run from the terminal with `bun run soma:interview`.
 
@@ -201,7 +202,7 @@ call it after each terminal block to confirm the check passed before continuing.
 
 ## Finishing
 
-After doctor shows no red failures:
+After doctor shows no red failures and no `?` (not checked) lines:
 - Confirm which expansion packs are active and what else they need.
 - Remind the user: "Call `load_identity` at the start of any chat where you
   want your context, or install the session-start hook (see `packages/soma/`)."

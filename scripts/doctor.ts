@@ -6,8 +6,17 @@
  *   bun run doctor            # human-readable output with ✓ / ✗
  *   bun run doctor --json     # machine-readable: {"pass":true,"checks":[...]}
  *   bun run doctor --fail-fast  # exit on the first ✗
+ *   bun run doctor --strict     # also exit 1 when any check could not be measured
  *
- * Exit code: 0 if all checks pass, 1 if any fail.
+ * Exit code: 0 if no check fails, 1 if any fail. `--strict` also exits 1 when a
+ * check could not be measured.
+ *
+ * Every check ends in one of four states, and only `pass` means "verified working":
+ *   pass        the check ran and the capability works
+ *   fail        the check ran and the capability is broken (with a fix hint)
+ *   off         the capability is not set up, by choice or not yet (not an error)
+ *   unmeasured  the check could not run (server unreachable, CLI timed out, ...).
+ *               An unmeasured check is never counted as a pass.
  *
  * Environment (inherits from .env if loaded by Bun):
  *   CONNECTOME_MCP_HOST, CONNECTOME_MCP_PORT, CONNECTOME_MCP_TOKEN
@@ -21,7 +30,7 @@ import { join } from 'node:path';
 
 // ── types ────────────────────────────────────────────────────────────────────
 
-export type CheckStatus = 'pass' | 'fail' | 'skip';
+export type CheckStatus = 'pass' | 'fail' | 'off' | 'unmeasured';
 
 export interface CheckResult {
   id: string;
@@ -32,7 +41,12 @@ export interface CheckResult {
 }
 
 export interface DoctorReport {
+  /** True when no check failed. Unmeasured checks do not fail the report, but see `complete`. */
   pass: boolean;
+  /** True only when every check that is not `off` actually ran (no `unmeasured`). */
+  complete: boolean;
+  /** Ids of the checks that could not be measured. */
+  unmeasured: string[];
   checks: CheckResult[];
   durationMs: number;
 }
@@ -86,8 +100,13 @@ function pass(id: string, label: string, detail?: string): CheckResult {
 function fail(id: string, label: string, detail: string, hint: string): CheckResult {
   return { id, label, status: 'fail', detail, hint };
 }
-function skip(id: string, label: string, detail?: string): CheckResult {
-  return { id, label, status: 'skip', detail };
+/** The capability is not set up (declined, or not configured yet). Not an error. */
+function off(id: string, label: string, detail?: string): CheckResult {
+  return { id, label, status: 'off', detail };
+}
+/** The check could not run, so nothing is known. Never reads as a pass. */
+function unmeasured(id: string, label: string, detail: string, hint?: string): CheckResult {
+  return { id, label, status: 'unmeasured', detail, hint };
 }
 
 // ── checks ───────────────────────────────────────────────────────────────────
@@ -110,7 +129,7 @@ async function checkServerUp(): Promise<CheckResult> {
   const id = 'server_up';
   const label = `Server reachable at ${host}:${port}`;
   if (!token || token === 'change-me') {
-    return skip(id, label, 'token not configured');
+    return unmeasured(id, label, 'not checked: no usable bearer token (see "Bearer token set")');
   }
   try {
     const res = await fetchWithTimeout(`http://${host}:${port}/mcp`, {
@@ -137,7 +156,7 @@ async function checkIdentityLoads(): Promise<CheckResult> {
   const id = 'identity_loads';
   const label = 'Identity (load_identity) responds';
   if (!token || token === 'change-me') {
-    return skip(id, label, 'token not configured');
+    return unmeasured(id, label, 'not checked: no usable bearer token (see "Bearer token set")');
   }
   const payload = JSON.stringify({
     jsonrpc: '2.0',
@@ -152,7 +171,8 @@ async function checkIdentityLoads(): Promise<CheckResult> {
       body: payload,
     });
     if (res.status === 404 || res.status === 405) {
-      return pass(id, label, `HTTP ${res.status} — server up (tool call path may need 2026 era)`);
+      // The server answered, but the tool was never called: identity is not verified.
+      return unmeasured(id, label, `HTTP ${res.status} — the server did not accept the tool call, so identity was not verified`, 'Check the server version supports MCP tools/call on /mcp');
     }
     if (res.status >= 400) {
       return fail(id, label, `HTTP ${res.status}`, 'Check CONNECTOME_IDENTITY_SOMA_DIR points to a readable folder');
@@ -169,8 +189,9 @@ async function checkIdentityLoads(): Promise<CheckResult> {
       return fail(id, label, msg, 'Set CONNECTOME_IDENTITY_SOMA_DIR in .env and run bun run soma:interview');
     }
     return pass(id, label, 'tool responded');
-  } catch {
-    return skip(id, label, 'server not reachable — skipping');
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return unmeasured(id, label, `not checked: server not reachable (${msg})`, 'Fix "Server reachable" first');
   }
 }
 
@@ -199,7 +220,7 @@ async function checkClaudeCodeMCP(): Promise<CheckResult> {
   const label = 'Claude Code MCP registered';
   // Skip in test environments to avoid spawning the claude CLI
   if (process.env.DOCTOR_SKIP_CLI === '1') {
-    return skip(id, label, 'DOCTOR_SKIP_CLI set');
+    return off(id, label, 'DOCTOR_SKIP_CLI set: not checked on this run');
   }
   try {
     const proc = Bun.spawn(['claude', 'mcp', 'list'], { stdout: 'pipe', stderr: 'pipe' });
@@ -207,7 +228,7 @@ async function checkClaudeCodeMCP(): Promise<CheckResult> {
     const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000));
     const output = await Promise.race([new Response(proc.stdout).text(), timeout]);
     proc.kill();
-    if (!output) return skip(id, label, 'claude CLI timed out');
+    if (!output) return unmeasured(id, label, 'claude CLI timed out', 'Run `claude mcp list` by hand');
     const out = output.toLowerCase();
     if (out.includes('connectome')) {
       return pass(id, label, 'found in claude mcp list');
@@ -218,7 +239,7 @@ async function checkClaudeCodeMCP(): Promise<CheckResult> {
       `Run: claude mcp add --transport http connectome http://${host}:${port}/mcp --header "Authorization: Bearer $CONNECTOME_MCP_TOKEN"`,
     );
   } catch {
-    return skip(id, label, 'claude CLI not found — install Claude Code to use this check');
+    return unmeasured(id, label, 'claude CLI not found on this machine', 'Run `bun run doctor` on the machine with Claude Code');
   }
 }
 
@@ -226,14 +247,14 @@ async function checkPlugin(): Promise<CheckResult> {
   const id = 'plugin_installed';
   const label = 'Claude Code plugin installed';
   if (process.env.DOCTOR_SKIP_CLI === '1') {
-    return skip(id, label, 'DOCTOR_SKIP_CLI set');
+    return off(id, label, 'DOCTOR_SKIP_CLI set: not checked on this run');
   }
   try {
     const proc = Bun.spawn(['claude', 'plugin', 'list'], { stdout: 'pipe', stderr: 'pipe' });
     const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000));
     const output = await Promise.race([new Response(proc.stdout).text(), timeout]);
     proc.kill();
-    if (!output) return skip(id, label, 'claude CLI timed out');
+    if (!output) return unmeasured(id, label, 'claude CLI timed out', 'Run `claude plugin list` by hand');
     const out = output.toLowerCase();
     if (out.includes('tulvin') || out.includes('connectome')) {
       return pass(id, label, 'found in claude plugin list');
@@ -244,7 +265,7 @@ async function checkPlugin(): Promise<CheckResult> {
       'If this checkout ships the plugin (.claude-plugin/marketplace.json): claude plugin marketplace add ./ && claude plugin install tulvin@tulvin',
     );
   } catch {
-    return skip(id, label, 'claude CLI not found');
+    return unmeasured(id, label, 'claude CLI not found on this machine', 'Run `bun run doctor` on the machine with Claude Code');
   }
 }
 
@@ -253,7 +274,7 @@ async function checkOAuthListener(): Promise<CheckResult> {
   const id = 'oauth_listener';
   const label = 'Public OAuth listener reachable';
   if (!oauthEnabled) {
-    return skip(id, label, 'CONNECTOME_OAUTH_ENABLED not set to "on"');
+    return off(id, label, 'CONNECTOME_OAUTH_ENABLED not set to "on"');
   }
   if (!publicUrl) {
     return fail(id, label, 'CONNECTOME_PUBLIC_URL not set', 'Set CONNECTOME_PUBLIC_URL=https://your-host in .env');
@@ -280,7 +301,7 @@ async function checkTailnet(): Promise<CheckResult> {
   // Inside a container 0.0.0.0 is the container's own interface; the compose file
   // publishes the port on 127.0.0.1 only, which this check cannot see from inside.
   if (bindAll && existsSync('/.dockerenv')) {
-    return skip(id, label, `host=${host} inside a container: check the host's published port is 127.0.0.1-bound`);
+    return unmeasured(id, label, `host=${host} inside a container: the host's published port is not visible from here`, "Check on the host that the published port is 127.0.0.1-bound");
   }
   if (bindAll) {
     if (oauthEnabled) {
@@ -309,7 +330,7 @@ async function checkBackups(): Promise<CheckResult> {
     return pass(id, label, `found: ${found}`);
   }
   // A reminder, not a failure: a fresh install has nothing to back up yet.
-  return skip(id, label, 'No backup script found yet. Create scripts/backup.sh (or a cron job) to back up ./data/; see docs/setup/.');
+  return off(id, label, 'No backup script found yet. Create scripts/backup.sh (or a cron job) to back up ./data/; see docs/setup/.');
 }
 
 // ── runner ───────────────────────────────────────────────────────────────────
@@ -324,8 +345,8 @@ export async function runDoctor(opts: { failFast?: boolean; skipCli?: boolean } 
     checkSomaFiles,
     ...(opts.skipCli
       ? [
-          async () => skip('claude_code_mcp', 'Claude Code MCP registered', 'run `bun run doctor` on the machine with Claude Code'),
-          async () => skip('plugin_installed', 'Claude Code plugin installed', 'run `bun run doctor` on the machine with Claude Code'),
+          async () => off('claude_code_mcp', 'Claude Code MCP registered', 'checked on the machine with Claude Code, not here (`bun run doctor`)'),
+          async () => off('plugin_installed', 'Claude Code plugin installed', 'checked on the machine with Claude Code, not here (`bun run doctor`)'),
         ]
       : [checkClaudeCodeMCP, checkPlugin]),
     checkOAuthListener,
@@ -341,21 +362,39 @@ export async function runDoctor(opts: { failFast?: boolean; skipCli?: boolean } 
   }
 
   const allPass = checks.every((c) => c.status !== 'fail');
-  return { pass: allPass, checks, durationMs: Date.now() - start };
+  const unmeasuredIds = checks.filter((c) => c.status === 'unmeasured').map((c) => c.id);
+  return {
+    pass: allPass,
+    complete: unmeasuredIds.length === 0,
+    unmeasured: unmeasuredIds,
+    checks,
+    durationMs: Date.now() - start,
+  };
+}
+
+const STATUS_ICON: Record<CheckStatus, string> = { pass: '✓', fail: '✗', off: '·', unmeasured: '?' };
+
+/** One-line verdict. "All checks passed" only when nothing failed AND nothing went unmeasured. */
+export function summaryLine(report: DoctorReport): string {
+  const n = (s: CheckStatus) => report.checks.filter((c) => c.status === s).length;
+  const verdict =
+    n('fail') > 0 ? `${n('fail')} check(s) failed`
+    : n('unmeasured') > 0 ? `No failures, but ${n('unmeasured')} check(s) could not be checked`
+    : 'All checks passed';
+  return `${verdict} · ${n('pass')} passed · ${n('unmeasured')} not checked · ${n('off')} off`;
 }
 
 function printHuman(report: DoctorReport) {
   console.log('\n── tulvin doctor ──────────────────────────────────────────────────\n');
   for (const c of report.checks) {
-    const icon = c.status === 'pass' ? '✓' : c.status === 'fail' ? '✗' : '·';
-    const line = `${icon}  ${c.label}`;
+    const icon = STATUS_ICON[c.status];
+    const line = `${icon}  ${c.label}${c.status === 'off' ? '  (off)' : c.status === 'unmeasured' ? '  (not checked)' : ''}`;
     console.log(line);
     if (c.detail) console.log(`     ${c.detail}`);
     if (c.status === 'fail' && c.hint) console.log(`     → Fix: ${c.hint}`);
+    if (c.status === 'unmeasured' && c.hint) console.log(`     → To check: ${c.hint}`);
   }
-  const failCount = report.checks.filter((c) => c.status === 'fail').length;
-  const passCount = report.checks.filter((c) => c.status === 'pass').length;
-  console.log(`\n${failCount === 0 ? 'All checks passed' : `${failCount} check(s) failed`} · ${passCount} passed · ${report.durationMs}ms\n`);
+  console.log(`\n${summaryLine(report)} · ${report.durationMs}ms\n`);
 }
 
 // ── CLI entry ─────────────────────────────────────────────────────────────────
@@ -363,11 +402,12 @@ function printHuman(report: DoctorReport) {
 if (import.meta.main) {
   const jsonMode = process.argv.includes('--json');
   const failFast = process.argv.includes('--fail-fast');
+  const strict = process.argv.includes('--strict');
   const report = await runDoctor({ failFast });
   if (jsonMode) {
     console.log(JSON.stringify(report, null, 2));
   } else {
     printHuman(report);
   }
-  process.exit(report.pass ? 0 : 1);
+  process.exit(report.pass && (!strict || report.complete) ? 0 : 1);
 }

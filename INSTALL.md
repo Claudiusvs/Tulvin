@@ -218,10 +218,18 @@ bun run doctor
 check (`soma_files`) passes only after the interview in the next step, so a `✗` there is
 expected now; fix the others before continuing.
 
+Each check ends in one of four states. `✓` means it ran and works, `✗` means it ran and is
+broken, `·` (off) means the feature is not set up, which is fine if you chose not to use it,
+and `?` (not checked) means the check could not run, for example because the server was
+unreachable. A `?` is never counted as a pass: the last line says "All checks passed" only
+when nothing failed and nothing went unchecked.
+
 ```bash
 # Or with JSON output for automated checks:
 bun run doctor --json
-# Expected: {"pass": true, "checks": [...]}
+# Expected: {"pass": true, "complete": true, "unmeasured": [], "checks": [...]}
+# Exit 1 also when a check could not run:
+bun run doctor --strict
 ```
 
 ---
