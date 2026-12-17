@@ -33,6 +33,13 @@ import type { AuditSink } from './audit';
 
 export interface AuthServerDeps {
   config: OAuthConfig;
+  /**
+   * Further protected resources this server issues tokens for, each with its
+   * own scope profile (e.g. the Tulvin Ops endpoint at /ops/mcp). A token is
+   * bound to exactly one resource, so an Ops grant never works on /mcp and a
+   * standard grant never reaches /ops/mcp.
+   */
+  extraResources?: OAuthConfig[];
   store: OAuthStore;
   audit: AuditSink;
   /** Injected for tests; default global fetch. */
@@ -48,6 +55,7 @@ const MAX_JSON_BODY = 64 * 1024;
 
 export class AuthorizationServer {
   private config: OAuthConfig;
+  private resources: OAuthConfig[];
   private store: OAuthStore;
   private audit: AuditSink;
   private fetchImpl: typeof fetch;
@@ -57,6 +65,7 @@ export class AuthorizationServer {
 
   constructor(deps: AuthServerDeps) {
     this.config = deps.config;
+    this.resources = [deps.config, ...(deps.extraResources ?? [])];
     this.store = deps.store;
     this.audit = deps.audit;
     this.fetchImpl = deps.fetchImpl ?? fetch;
@@ -297,12 +306,17 @@ export class AuthorizationServer {
 
   // ─── Authorization endpoint and the sign-in page ──────────────────────
 
-  /** Bind `resource` (RFC 8707) to this server's resource; null if foreign. */
+  /** Bind `resource` (RFC 8707) to one of this server's resources; null if foreign. */
   private normalizeResource(raw: string | null): string | null {
-    if (!raw) return this.config.resource;
+    return this.profileFor(raw)?.resource ?? null;
+  }
+
+  /** The scope profile of the requested resource; no `resource` means the standard one. */
+  private profileFor(raw: string | null): OAuthConfig | null {
+    if (!raw) return this.config;
     const r = raw.replace(/\/+$/, '');
-    if (r === this.config.resource || r === this.config.issuer) return this.config.resource;
-    return null;
+    if (r === this.config.issuer) return this.config;
+    return this.resources.find((c) => c.resource === r) ?? null;
   }
 
   private async authorize(url: URL, ip: string): Promise<Response> {
@@ -333,10 +347,11 @@ export class AuthorizationServer {
     const challenge = q.get('code_challenge');
     if (!challenge || !/^[A-Za-z0-9_-]{43}$/.test(challenge)) return fail('invalid_request', 'a S256 code_challenge is required');
     if (q.get('code_challenge_method') !== 'S256') return fail('invalid_request', 'code_challenge_method must be S256');
-    const resource = this.normalizeResource(q.get('resource'));
-    if (!resource) return fail('invalid_target', 'the requested resource is not served here');
-    const requested = q.has('scope') ? parseScopes(q.get('scope')) : this.config.defaultScopes;
-    const scopes = requested.filter((s) => this.config.grantableScopes.includes(s));
+    const profile = this.profileFor(q.get('resource'));
+    if (!profile) return fail('invalid_target', 'the requested resource is not served here');
+    const resource = profile.resource;
+    const requested = q.has('scope') ? parseScopes(q.get('scope')) : profile.defaultScopes;
+    const scopes = requested.filter((s) => profile.grantableScopes.includes(s));
     if (scopes.length === 0) return fail('invalid_scope', 'none of the requested scopes can be granted here');
 
     const flowId = this.store.createFlow({
@@ -539,7 +554,8 @@ export class AuthorizationServer {
     }
     if (rec.expires_at <= this.now()) return deny('refresh token expired', rec.subject);
     if (!this.config.subjects.some((s) => s.id === rec.subject)) return deny('subject no longer configured', rec.subject);
-    let scopes = rec.scopes.filter((s) => (this.config.grantableScopes as string[]).includes(s));
+    const grantable = (this.resources.find((c) => c.resource === rec.resource)?.grantableScopes ?? []) as string[];
+    let scopes = rec.scopes.filter((s) => grantable.includes(s));
     if (form.has('scope')) {
       const asked = parseScopes(form.get('scope')) as string[];
       if (asked.some((s) => !scopes.includes(s))) return oauthError(400, 'invalid_scope', 'a refresh cannot widen the grant');

@@ -89,7 +89,7 @@ beforeAll(async () => {
     ...base,
     resource: OPS_RESOURCE,
     grantableScopes: SCOPE_PROFILE['tulvin-ops'],
-    defaultScopes: SCOPE_PROFILE['tulvin-ops'].filter((s) => s !== 'admin'),
+    defaultScopes: SCOPE_PROFILE['tulvin-ops'],
     connectorProfile: 'tulvin-ops',
   };
   store = new OAuthStore(':memory:');

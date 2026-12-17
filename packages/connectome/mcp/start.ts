@@ -354,7 +354,9 @@ async function main(): Promise<void> {
         ...oauth,
         resource: `${oauth.issuer}/ops/mcp`,
         grantableScopes: SCOPE_PROFILE['tulvin-ops'],
-        defaultScopes: SCOPE_PROFILE['tulvin-ops'].filter((s) => s !== 'admin'),
+        // The Ops endpoint exists for admin work; every state-changing admin
+        // call still asks through the YES prompt (confirm.ts).
+        defaultScopes: SCOPE_PROFILE['tulvin-ops'],
         connectorProfile: 'tulvin-ops',
       };
       log('connectome.ops_endpoint_enabled', { resource: opsConfig.resource });
