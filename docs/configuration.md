@@ -92,7 +92,7 @@ The public listener is **off by default**. Enable it to reach Connectome from Cl
 | `CONNECTOME_OAUTH_AUTH_RATE_LIMIT` | `30` | Sign-in, token and registration requests per address per minute. |
 | `CONNECTOME_OAUTH_AUDIT_LOG` | *(none)* | JSON-lines audit log path. When not set, events go to the process log. |
 | `CONNECTOME_OAUTH_TRUST_PROXY` | `off` | Set to `on` behind a reverse proxy that appends `X-Forwarded-For`. |
-| `CONNECTOME_OAUTH_OPS_ENABLED` | `off` | Set to `on` to also expose `/ops/mcp` with the `tulvin-ops` scope profile (all scopes, writes not quarantined). Requires `CONNECTOME_OAUTH_ENABLED=on`. |
+| `CONNECTOME_OAUTH_OPS_ENABLED` | `off` | Set to `on` to also expose `/ops/mcp` with the `tulvin-ops` scope profile (all scopes including `admin`, writes not quarantined). Add it in Claude as its own custom connector with the `/ops/mcp` URL; the sign-in issues tokens bound to that endpoint only. Every state-changing admin or delegate call asks for confirmation first (see SECURITY.md). Requires `CONNECTOME_OAUTH_ENABLED=on`. |
 
 ## Gateway tools (Phase 5, all off by default)
 

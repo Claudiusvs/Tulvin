@@ -15,10 +15,11 @@
  *     Tulvin-profile token that somehow has 'admin' scope is still denied.
  *   - User interaction required: destructive tools carry
  *     _meta["anthropic/requiresUserInteraction"]: true (annotation hint to clients).
- *   - Server-side confirmation (MCP elicitation): before executing any destructive
- *     Ops tool, the server sends an `input_required` MRTR to request confirmation.
- *     If the client does not support elicitation (or the pending response does not
- *     arrive), the tool FAILS CLOSED — it returns an error rather than proceeding.
+ *   - Server-side confirmation (MCP elicitation, ./confirm.ts): before executing any
+ *     Ops tool, the server returns an `input_required` result asking the person to
+ *     confirm, and runs only when the repeated call carries a yes sealed to that
+ *     exact call. If the client cannot ask, declines, or the answer does not match,
+ *     the tool FAILS CLOSED — it returns an error rather than proceeding.
  *     This is the fail-closed guarantee required by the red-team report (C2).
  *   - Taint tracking: when a taint flag is set on the session token's extra
  *     (connectorTainted=true, set by the upstream proxy on untrusted-content reads),
@@ -44,13 +45,14 @@ import {
   statSync,
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { AuthInfo } from '@modelcontextprotocol/server';
 import type { ToolProvider } from '../plugin';
 import type { Connectome } from '../engram';
 import { containPath } from './gateway-reads';
+import { confirmGate } from './confirm';
 
 export interface GatewayOpsConfig {
   vaultRoot: string;
@@ -97,66 +99,10 @@ const text = (t: string, isError = false) => ({
 });
 
 /**
- * Server-side confirmation via MCP elicitation (MRTR input_required).
- *
- * Returns `{ confirmed: true }` when the client confirms, or throws/returns
- * `{ confirmed: false, reason }` when the client does not support elicitation or
- * declines. The caller MUST fail closed when confirmed===false.
- *
- * In practice the SDK v2 elicitation model is:
- *   - server.elicit(schema) → awaits the client's response
- *   - if the client does not support it, the SDK throws or returns a rejected result
- *
- * This helper is a slim wrapper that normalises both outcomes to the same type.
+ * Server-side confirmation lives in ./confirm.ts (the YES prompt). Every Ops
+ * tool below asks through it before it changes anything and fails closed.
  */
-type ElicitFn = (schema: unknown) => Promise<{ action: string; content?: unknown }>;
-interface ConfirmationContext {
-  /** Test seam and legacy shape: called with the requested JSON schema. */
-  elicit?: ElicitFn;
-  /** The SDK v2 handler context: `ctx.mcpReq.elicitInput` (2025-era requests). */
-  mcpReq?: unknown;
-}
-
-export async function requestConfirmation(
-  extra: ConfirmationContext,
-  prompt: string,
-  details: Record<string, unknown>,
-): Promise<{ confirmed: boolean; reason?: string }> {
-  const schema = {
-    type: 'object',
-    title: 'Confirm ops action',
-    description: prompt,
-    properties: {
-      confirmed: {
-        type: 'boolean',
-        title: 'Confirm',
-        description: `Type YES to confirm: ${JSON.stringify(details)}`,
-      },
-    },
-    required: ['confirmed'],
-  };
-  const req = extra.mcpReq as
-    | { elicitInput?: (params: unknown) => Promise<{ action: string; content?: unknown }> }
-    | undefined;
-  const elicitInput = req?.elicitInput;
-  const elicit: ElicitFn | undefined =
-    extra.elicit ??
-    (typeof elicitInput === 'function'
-      ? (s) => elicitInput.call(req, { mode: 'form', message: prompt, requestedSchema: s })
-      : undefined);
-  if (!elicit) {
-    // Client does not expose elicitation — fail closed.
-    return { confirmed: false, reason: 'client_does_not_support_elicitation' };
-  }
-  try {
-    const result = await elicit(schema);
-    if (result.action !== 'accept') return { confirmed: false, reason: result.action === 'cancel' ? 'user_cancelled' : 'user_declined' };
-    const c = (result.content as Record<string, unknown> | undefined)?.confirmed;
-    return c === true ? { confirmed: true } : { confirmed: false, reason: 'user_declined' };
-  } catch (err) {
-    return { confirmed: false, reason: `elicitation_failed: ${(err as Error).message}` };
-  }
-}
+export { confirmGate };
 
 function writeAudit(logPath: string | undefined, entry: Record<string, unknown>): void {
   const line = JSON.stringify({ ts: Date.now(), ...entry });
@@ -208,13 +154,15 @@ export function createGatewayOpsProvider(cfg: GatewayOpsConfig): ToolProvider {
         // Require confirmation for all ops writes, and always when tainted.
         const needsConfirm = true;
         if (needsConfirm || isTainted(authInfo)) {
-          const { confirmed, reason: why } = await requestConfirmation(
-            extra as Parameters<typeof requestConfirmation>[0],
-            `Confirm vault_write to "${userPath}" (${content.length} bytes)`,
-            { path: userPath, content_length: content.length, reason: reason ?? null },
+          const gate = confirmGate(
+            extra,
+            'vault_write',
+            `Write ${content.length} bytes to the vault file "${userPath}"?`,
+            { path: userPath, content_sha256: createHash('sha256').update(content).digest('hex'), content_length: content.length, reason: reason ?? null },
           );
-          if (!confirmed) {
-            return text(`Vault write refused: ${why ?? 'confirmation_required'}. Provide explicit confirmation via the confirmation prompt.`, true);
+          if (gate.kind === 'ask') return gate.result as any;
+          if (gate.kind === 'refused') {
+            return text(`Vault write refused: ${gate.reason}. It runs only after you confirm it in the prompt.`, true);
           }
         }
 
@@ -277,13 +225,15 @@ export function createGatewayOpsProvider(cfg: GatewayOpsConfig): ToolProvider {
 
         // Elicitation check FIRST (fail-closed), before revealing whether the
         // source file exists (avoids leaking filesystem state to unconfirmed callers).
-        const { confirmed, reason: why } = await requestConfirmation(
-          extra as Parameters<typeof requestConfirmation>[0],
-          `Confirm vault_move: "${userSrc}" → "${userDst}"`,
+        const gate = confirmGate(
+          extra,
+          'vault_move',
+          `Move "${userSrc}" to "${userDst}" in the vault?`,
           { src: userSrc, dst: userDst, reason: reason ?? null },
         );
-        if (!confirmed) {
-          return text(`Vault move refused: ${why ?? 'confirmation_required'}. Provide explicit confirmation via the confirmation prompt.`, true);
+        if (gate.kind === 'ask') return gate.result as any;
+        if (gate.kind === 'refused') {
+          return text(`Vault move refused: ${gate.reason}. It runs only after you confirm it in the prompt.`, true);
         }
 
         try {
@@ -335,13 +285,15 @@ export function createGatewayOpsProvider(cfg: GatewayOpsConfig): ToolProvider {
         if (!isOpsProfile(authInfo)) return text('This tool is only available on the tulvin-ops connector profile.', true);
 
         // Always confirm before queuing a job.
-        const { confirmed, reason: why } = await requestConfirmation(
-          extra as Parameters<typeof requestConfirmation>[0],
-          `Confirm ops_run: "${task.slice(0, 100)}${task.length > 100 ? '…' : ''}"`,
-          { task: task.slice(0, 200), priority, tainted: isTainted(authInfo) },
+        const gate = confirmGate(
+          extra,
+          'ops_run',
+          `Queue this job for the server: "${task.slice(0, 100)}${task.length > 100 ? '…' : ''}"?`,
+          { task, context: context ?? null, priority, tainted: isTainted(authInfo) },
         );
-        if (!confirmed) {
-          return text(`ops_run refused: ${why ?? 'confirmation_required'}. Provide explicit confirmation via the confirmation prompt.`, true);
+        if (gate.kind === 'ask') return gate.result as any;
+        if (gate.kind === 'refused') {
+          return text(`ops_run refused: ${gate.reason}. It runs only after you confirm it in the prompt.`, true);
         }
 
         try {
