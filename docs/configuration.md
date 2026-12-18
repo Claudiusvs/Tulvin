@@ -101,6 +101,7 @@ The public listener is **off by default**. Enable it to reach Connectome from Cl
 | `CONNECTOME_VAULT_ROOT` | *(none)* | Vault root path. Required for gateway reads and ops. |
 | `CONNECTOME_FINDINGS_DIR` | `$CONNECTOME_VAULT_ROOT/findings` | Findings directory of the autonomous harness. |
 | `CONNECTOME_GATEWAY_OPS` | `off` | Set to `on` to enable `vault_write`, `vault_move` (scope `vault:write`) and `ops_run` (scope `admin`, private network only). |
+| `CONNECTOME_VAULT_STAGING` | *(none)* | Folder outside the vault. For 30 minutes after a connector session used a proxied tool marked `returnsTaint`, `vault_write` stages there instead of writing: `promoteStaged()` (`mcp/vault-staging.ts`, run it on a schedule) moves new notes into the vault and holds replacements of existing notes for you. Unset: such writes are refused. `vault_move` is refused while tainted either way. |
 | `CONNECTOME_VAULT_SNAPSHOTS` | `<vault parent>/.vault-snapshots` | Where `vault_write` keeps the previous version of a file it overwrites. Keep it outside the vault. |
 | `CONNECTOME_JOBS_DIR` | *(none)* | Directory where `ops_run` writes job requests for the autonomous harness. Required when ops tools are on. |
 | `CONNECTOME_OPS_AUDIT_LOG` | *(none)* | JSON-lines audit log for ops writes. |

@@ -18,8 +18,12 @@
  *     which the public listener never grants (oauth/config.ts).
  *   - Left to the app: anything marked destructiveHint stays guarded by the
  *     client's own per-tool approvals (claude.ai: Needs approval / Blocked).
- *   - Tainted sessions (connectorTainted, set after a read of untrusted
- *     content) cannot write at all.
+ *   - Tainted sessions: for TAINT_TTL_MS after a connector session used a tool
+ *     that returns open-web content (gateway-proxy.ts `returnsTaint`), or when
+ *     the token carries connectorTainted, vault_write does not touch the vault.
+ *     With CONNECTOME_VAULT_STAGING set it stages the write (vault-staging.ts):
+ *     new notes are promoted by a scheduled job, replacements are held for the
+ *     operator. Without it, and for vault_move and ops_run, the call is refused.
  *   - Path containment: same canonicalization as gateway-reads.ts.
  *   - Audit: every write, move and job is one JSON line in the ops audit log,
  *     with client, subject, time and snapshot path.
@@ -30,6 +34,7 @@
  *   CONNECTOME_VAULT_SNAPSHOTS         Where overwritten versions go (default <vault parent>/.vault-snapshots, outside the vault)
  *   CONNECTOME_JOBS_DIR                Dir the autonomous harness polls for job requests (default $CONNECTOME_VAULT_ROOT/jobs)
  *   CONNECTOME_OPS_AUDIT_LOG           JSON-lines audit file for ops writes (default none → process log)
+ *   CONNECTOME_VAULT_STAGING           Where a tainted session's vault writes wait for promotion (outside the vault)
  */
 
 import {
@@ -49,6 +54,7 @@ import type { AuthInfo } from '@modelcontextprotocol/server';
 import type { ToolProvider } from '../plugin';
 import type { Connectome } from '../engram';
 import { containPath } from './gateway-reads';
+import { stageWrite, stagingDirFromEnv } from './vault-staging';
 
 export interface GatewayOpsConfig {
   vaultRoot: string;
@@ -57,6 +63,8 @@ export interface GatewayOpsConfig {
   /** Where vault_write keeps the previous version of a file it overwrites. Outside the vault. */
   snapshotDir?: string;
   auditLogPath?: string;
+  /** Where a tainted session's vault writes are staged (vault-staging.ts). Unset: refused. */
+  stagingDir?: string;
 }
 
 export function gatewayOpsConfigFromEnv(): GatewayOpsConfig | null {
@@ -70,6 +78,7 @@ export function gatewayOpsConfigFromEnv(): GatewayOpsConfig | null {
     jobsDir: process.env.CONNECTOME_JOBS_DIR ?? process.env.CONNECTOME_BATCAVE_REQUESTS_DIR ?? join(vault, 'jobs'),
     snapshotDir: process.env.CONNECTOME_VAULT_SNAPSHOTS,
     auditLogPath: process.env.CONNECTOME_OPS_AUDIT_LOG,
+    stagingDir: stagingDirFromEnv(),
   };
 }
 
@@ -84,14 +93,27 @@ function lacks(authInfo: AuthInfo | undefined, scope: string): boolean {
   return !!authInfo && !authInfo.scopes.includes(scope);
 }
 
-/** True when the session is tainted (arrived via untrusted-content read in this token family). */
-function isTainted(authInfo: AuthInfo | undefined): boolean {
-  if (!authInfo) return false;
+/**
+ * Why the caller is tainted, or null. Tainted = the token says so
+ * (connectorTainted), or this client + subject used a tool that returns open-web
+ * content within TAINT_TTL_MS (setTaint, called by gateway-proxy.ts).
+ * Callers without authInfo (the private network listener) are never tainted.
+ */
+function taintReason(authInfo: AuthInfo | undefined): string | null {
+  if (!authInfo) return null;
   const extra = (authInfo.extra ?? {}) as Record<string, unknown>;
-  return extra.connectorTainted === true;
+  if (extra.connectorTainted === true) return 'token';
+  const subject = typeof extra.subject === 'string' ? extra.subject : 'unknown';
+  const entry = checkTaint(authInfo.clientId ?? 'unknown', subject);
+  return entry ? entry.reason : null;
 }
 
-const TAINTED = 'This session read untrusted content, so it cannot change the vault. Start a new conversation to write.';
+function isTainted(authInfo: AuthInfo | undefined): boolean {
+  return taintReason(authInfo) !== null;
+}
+
+const TAINTED =
+  'This connector returned content from the open web in the last 30 minutes, so it cannot change the vault now. Try again after that, or from Claude Code.';
 
 const text = (t: string, isError = false) => ({
   content: [{ type: 'text' as const, text: t }],
@@ -146,11 +168,35 @@ export function createGatewayOpsProvider(cfg: GatewayOpsConfig): ToolProvider {
       async ({ path: userPath, content, reason }, extra) => {
         const authInfo = extra.http?.authInfo;
         if (lacks(authInfo, 'vault:write')) return text('This tool requires the vault:write scope.', true);
-        if (isTainted(authInfo)) return text(TAINTED, true);
+        const tainted = taintReason(authInfo);
+        if (tainted && !cfg.stagingDir) return text(TAINTED, true);
 
         let absPath: string;
         try { absPath = containPath(cfg.vaultRoot, userPath); } catch (e) {
           return text((e as Error).message, true);
+        }
+
+        // Tainted: stage the write instead of touching the vault (vault-staging.ts).
+        if (tainted && cfg.stagingDir) {
+          const exists = existsSync(absPath);
+          if (exists && !statSync(absPath).isFile()) return text(`"${userPath}" is a folder, not a file.`, true);
+          let meta;
+          try {
+            meta = stageWrite(cfg.stagingDir, {
+              target: userPath, content, kind: exists ? 'overwrite' : 'create',
+              ...caller(authInfo), reason: reason ?? null, taint_reason: tainted,
+            });
+          } catch (e) {
+            return text(`Failed to stage the write: ${(e as Error).message}`, true);
+          }
+          writeAudit(cfg.auditLogPath, {
+            op: 'vault_write_staged', path: userPath, staged_id: meta.id, kind: meta.kind,
+            content_bytes: meta.bytes, taint_reason: tainted, reason: reason ?? null, ...caller(authInfo),
+          });
+          const note = exists
+            ? 'This chat used open-web content in the last 30 minutes, so the existing note was NOT changed. The new version is saved for review; the owner applies it.'
+            : 'This chat used open-web content in the last 30 minutes, so the note is saved for review and appears at its path after the next automatic check (usually within 15 minutes).';
+          return text(JSON.stringify({ written: false, staged: true, path: userPath, kind: meta.kind, staged_id: meta.id, note }));
         }
 
         let snapshotPath: string | null = null;
