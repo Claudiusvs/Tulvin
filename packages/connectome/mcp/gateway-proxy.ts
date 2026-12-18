@@ -17,6 +17,11 @@
  *     { readOnlyHint: false, destructiveHint: true, openWorldHint: true }.
  *   - Taint: when a proxied tool returns and the tool is marked `returnsTaint`
  *     in its config, the session is flagged tainted (ops tools require re-confirmation).
+ *   - Scopes: every proxied tool needs `tools` unless its upstream or the tool
+ *     names another scope; the scope is registered with the OAuth layer, which
+ *     refuses `<upstream>__<tool>` names it never saw (they fall to admin).
+ *   - Sessions: the SDK client keeps one MCP session per upstream and re-opens
+ *     it once when the upstream has forgotten it (a restart).
  *   - Default config is empty: nothing is proxied unless the operator configures it.
  *
  * Config (env):
@@ -32,8 +37,8 @@
  *         "token": "...",
  *         "allowlist": [],
  *         "tools": {
- *           "browser_navigate": { "returnsTaint": true, "scope": "memory:read" },
- *           "browser_snapshot": { "returnsTaint": true, "scope": "memory:read" }
+ *           "browser_navigate": { "returnsTaint": true },
+ *           "browser_snapshot": { "returnsTaint": true }
  *         }
  *       }
  *     ]
@@ -42,12 +47,12 @@
 
 import { z } from 'zod';
 import { readFileSync, existsSync } from 'node:fs';
-import { createConnection } from 'node:net';
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { AuthInfo } from '@modelcontextprotocol/server';
 import type { ToolProvider } from '../plugin';
 import type { Connectome } from '../engram';
 import { setTaint } from './gateway-ops';
+import { isScope, registerProxyToolScope } from './oauth/scopes';
 
 // ─── SSRF guard ───────────────────────────────────────────────────────────────
 
@@ -210,6 +215,16 @@ export interface UpstreamConfig {
   allowlist?: string[];
   /** Per-tool config overrides. Tools not listed get default safe annotations. */
   tools?: Record<string, ProxyToolConfig>;
+  /** Scope every tool of this upstream needs unless the tool names its own (default `tools`). */
+  scope?: string;
+  /** Mark every tool of this upstream as returning untrusted content. */
+  returnsTaint?: boolean;
+  /** Annotations for every tool of this upstream (a tool's own win). */
+  annotations?: ProxyToolConfig['annotations'];
+  /** Only re-export these upstream tools. */
+  include?: string[];
+  /** Never re-export these upstream tools. */
+  exclude?: string[];
 }
 
 export interface ProxyConfig {
@@ -250,7 +265,7 @@ export function loadProxyConfig(envValue?: string): ProxyConfig | null {
   }
 }
 
-// ─── MCP client (minimal; calls upstream tools/list + tools/call) ─────────────
+// ─── MCP client (SDK; one connection per upstream, re-opened on failure) ─────
 
 interface McpToolDef {
   name: string;
@@ -258,71 +273,94 @@ interface McpToolDef {
   inputSchema?: unknown;
 }
 
-async function fetchUpstreamTools(upstreamUrl: string, token?: string, allowlist?: string[]): Promise<McpToolDef[]> {
-  const ssrfErr = checkSsrf(upstreamUrl, allowlist);
-  if (ssrfErr) throw new Error(ssrfErr);
+type SdkClient = import('@modelcontextprotocol/client').Client;
 
-  const headers: Record<string, string> = {
-    'content-type': 'application/json',
-    accept: 'application/json, text/event-stream',
-  };
-  if (token) headers.authorization = `Bearer ${token}`;
+const UPSTREAM_TIMEOUT_MS = Number(process.env.CONNECTOME_PROXY_TIMEOUT_MS ?? 120_000);
 
-  // Try stateless (2026-07-28) first: no session header needed.
-  const listRes = await fetch(upstreamUrl, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
-  });
-  if (!listRes.ok) throw new Error(`upstream tools/list failed: ${listRes.status}`);
-  const ct = listRes.headers.get('content-type') ?? '';
-  let body: string;
-  if (ct.includes('text/event-stream')) {
-    // SSE stream: collect the first data line.
-    const text = await listRes.text();
-    const match = text.match(/^data:\s*(.+)$/m);
-    body = match ? match[1] : '{}';
-  } else {
-    body = await listRes.text();
+/**
+ * A live MCP session with one upstream. Uses the SDK's Streamable HTTP client,
+ * so upstreams that need `initialize` and an `Mcp-Session-Id` header work, as do
+ * stateless ones. The SSRF guard runs inside the fetch, before every request.
+ */
+export class UpstreamSession {
+  private client: SdkClient | null = null;
+  private connecting: Promise<SdkClient> | null = null;
+
+  constructor(private readonly up: UpstreamConfig) {}
+
+  private guardedFetch(): typeof fetch {
+    const { token, allowlist } = this.up;
+    return ((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : (input as Request).url;
+      const ssrfErr = checkSsrf(url, allowlist);
+      if (ssrfErr) return Promise.reject(new Error(ssrfErr));
+      const headers = new Headers(init?.headers);
+      if (token) headers.set('authorization', `Bearer ${token}`);
+      return fetch(input as RequestInfo, { ...(init ?? {}), headers, signal: init?.signal ?? AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
+    }) as unknown as typeof fetch;
   }
-  const rpc = JSON.parse(body) as { result?: { tools?: McpToolDef[] } };
-  return rpc.result?.tools ?? [];
+
+  private async connect(): Promise<SdkClient> {
+    if (this.client) return this.client;
+    if (!this.connecting) {
+      this.connecting = (async () => {
+        const ssrfErr = checkSsrf(this.up.url, this.up.allowlist);
+        if (ssrfErr) throw new Error(ssrfErr);
+        const { Client, StreamableHTTPClientTransport } = await import('@modelcontextprotocol/client');
+        const transport = new StreamableHTTPClientTransport(new URL(this.up.url), { fetch: this.guardedFetch() });
+        const client = new Client({ name: `connectome-proxy-${this.up.name}`, version: '1.0.0' });
+        await client.connect(transport);
+        this.client = client;
+        return client;
+      })().finally(() => {
+        this.connecting = null;
+      });
+    }
+    return this.connecting;
+  }
+
+  /** Drop the session so the next call opens a fresh one. */
+  async reset(): Promise<void> {
+    const c = this.client;
+    this.client = null;
+    if (c) await c.close().catch(() => {});
+  }
+
+  private async withRetry<T>(fn: (c: SdkClient) => Promise<T>): Promise<T> {
+    try {
+      return await fn(await this.connect());
+    } catch (err) {
+      // A restarted upstream forgets our session: reconnect once and retry.
+      await this.reset();
+      if (checkSsrf(this.up.url, this.up.allowlist)) throw err;
+      return fn(await this.connect());
+    }
+  }
+
+  async listTools(): Promise<McpToolDef[]> {
+    return this.withRetry(async (c) => {
+      const tools: McpToolDef[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await c.listTools(cursor ? { cursor } : {});
+        tools.push(...(page.tools as McpToolDef[]));
+        cursor = page.nextCursor;
+      } while (cursor);
+      return tools;
+    });
+  }
+
+  async callTool(name: string, args: Record<string, unknown>): Promise<unknown> {
+    return this.withRetry((c) => c.callTool({ name, arguments: args }, { timeout: UPSTREAM_TIMEOUT_MS }));
+  }
 }
 
-async function callUpstreamTool(
-  upstreamUrl: string,
-  toolName: string,
-  args: unknown,
-  token?: string,
-  allowlist?: string[],
-): Promise<unknown> {
-  const ssrfErr = checkSsrf(upstreamUrl, allowlist);
-  if (ssrfErr) throw new Error(ssrfErr);
-
-  const headers: Record<string, string> = {
-    'content-type': 'application/json',
-    accept: 'application/json, text/event-stream',
-  };
-  if (token) headers.authorization = `Bearer ${token}`;
-
-  const callRes = await fetch(upstreamUrl, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: toolName, arguments: args } }),
-  });
-  if (!callRes.ok) throw new Error(`upstream tools/call failed: ${callRes.status}`);
-  const ct = callRes.headers.get('content-type') ?? '';
-  let body: string;
-  if (ct.includes('text/event-stream')) {
-    const rawText = await callRes.text();
-    const match = rawText.match(/^data:\s*(.+)$/m);
-    body = match ? match[1] : '{}';
-  } else {
-    body = await callRes.text();
-  }
-  const rpc = JSON.parse(body) as { result?: unknown; error?: { message: string } };
-  if (rpc.error) throw new Error(`upstream tool error: ${rpc.error.message}`);
-  return rpc.result;
+/**
+ * The name a proxied tool gets: `<upstream>__<tool>`, with characters Claude does
+ * not accept in tool names replaced and the whole cut to 64 characters.
+ */
+export function proxyToolName(upstream: string, tool: string): string {
+  return `${upstream}__${tool.replace(/[^A-Za-z0-9_-]/g, '_')}`.slice(0, 64);
 }
 
 // ─── Tool provider ────────────────────────────────────────────────────────────
@@ -332,6 +370,15 @@ const text = (t: string, isError = false) => ({
   ...(isError ? { isError: true } : {}),
 });
 
+/** Describe a proxied tool, including the upstream's argument schema (cut to fit). */
+function describeTool(upName: string, tool: McpToolDef): string {
+  const head = tool.description ? `[${upName}] ${tool.description}` : `[${upName}]`;
+  if (!tool.inputSchema) return head;
+  const schema = JSON.stringify(tool.inputSchema);
+  const cut = schema.length > 1500 ? `${schema.slice(0, 1500)}…` : schema;
+  return `${head}\n\nPass the tool's arguments inside "args". Their JSON schema: ${cut}`;
+}
+
 /**
  * Create a ToolProvider that proxies tools from the configured upstream servers.
  * Tool names are `<upstream.name>__<tool_name>`.
@@ -340,30 +387,42 @@ const text = (t: string, isError = false) => ({
  * live fetch), this provider is `async` — it must be awaited before the server
  * starts accepting connections. The server startup code in start.ts must await
  * `createGatewayProxyProviders()`.
+ *
+ * Each proxied tool needs the scope its config names (tool, then upstream),
+ * else `tools`; the scope is registered with the OAuth layer here.
  */
 export async function createGatewayProxyProviders(cfg: ProxyConfig): Promise<ToolProvider[]> {
   const providers: ToolProvider[] = [];
 
   for (const upstream of cfg.upstreams) {
+    const session = new UpstreamSession(upstream);
     // Fetch tool list at startup. Failure is non-fatal: log and skip this upstream.
     let upstreamTools: McpToolDef[];
     try {
-      upstreamTools = await fetchUpstreamTools(upstream.url, upstream.token, upstream.allowlist);
+      upstreamTools = await session.listTools();
     } catch (err) {
       console.warn(`[gateway-proxy] upstream "${upstream.name}" tool discovery failed: ${(err as Error).message}. Skipping.`);
       continue;
     }
 
-    // Capture upstream in closure.
     const up = upstream;
-    const tools = upstreamTools;
+    const only = up.include ? new Set(up.include) : null;
+    const tools = upstreamTools.filter((t) => (!only || only.has(t.name)) && !(up.exclude ?? []).includes(t.name));
+
+    for (const tool of tools) {
+      const toolCfg = up.tools?.[tool.name] ?? {};
+      const scope = toolCfg.scope ?? up.scope ?? 'tools';
+      if (!isScope(scope)) throw new Error(`CONNECTOME_PROXY_CONFIG: unknown scope "${scope}" for ${up.name}/${tool.name}`);
+      registerProxyToolScope(proxyToolName(up.name, tool.name), scope);
+    }
 
     providers.push((server: McpServer, _connectome: Connectome) => {
       for (const tool of tools) {
-        const proxyName = `${up.name}__${tool.name}`;
+        const proxyName = proxyToolName(up.name, tool.name);
         const toolCfg = up.tools?.[tool.name] ?? {};
         const annotations = {
           ...DEFAULT_PROXY_ANNOTATIONS,
+          ...up.annotations,
           ...toolCfg.annotations,
         };
 
@@ -371,9 +430,7 @@ export async function createGatewayProxyProviders(cfg: ProxyConfig): Promise<Too
           proxyName,
           {
             title: `[${up.name}] ${tool.name}`,
-            description: tool.description
-              ? `[Proxied from ${up.name}] ${tool.description}`
-              : `[Proxied from ${up.name}]`,
+            description: describeTool(up.name, tool),
             inputSchema: { args: z.record(z.string(), z.unknown()).optional().describe('Arguments forwarded to the upstream tool') },
             annotations,
           },
@@ -385,13 +442,13 @@ export async function createGatewayProxyProviders(cfg: ProxyConfig): Promise<Too
             // Forward to upstream with the upstream's own token.
             let result: unknown;
             try {
-              result = await callUpstreamTool(up.url, tool.name, args, up.token, up.allowlist);
+              result = await session.callTool(tool.name, args);
             } catch (err) {
               return text(`Upstream tool "${proxyName}" failed: ${(err as Error).message}`, true);
             }
 
             // Taint tracking: if this tool is marked as returning untrusted content.
-            if (toolCfg.returnsTaint) {
+            if (toolCfg.returnsTaint ?? up.returnsTaint) {
               const authInfo = extra.http?.authInfo as AuthInfo | undefined;
               if (authInfo) {
                 const extraInfo = (authInfo.extra ?? {}) as Record<string, unknown>;
@@ -401,6 +458,11 @@ export async function createGatewayProxyProviders(cfg: ProxyConfig): Promise<Too
               }
             }
 
+            // Pass the upstream's content blocks through as they are.
+            const r = result as { content?: unknown[]; isError?: boolean; structuredContent?: unknown } | undefined;
+            if (r && Array.isArray(r.content)) {
+              return { content: r.content, ...(r.isError ? { isError: true } : {}) } as ReturnType<typeof text>;
+            }
             return text(JSON.stringify({ upstream: up.name, tool: tool.name, result }));
           },
         );

@@ -8,6 +8,9 @@
  *   vault:write     create, overwrite and move vault notes (vault_write, vault_move); every
  *                   overwrite is snapshotted first and every write is audited
  *   findings:read   sub-scope for findings-directory reads; both vault:read and findings:read required
+ *   tools           call the outside tools this server connects to (gateway proxy, phase 5.2b);
+ *                   each proxied tool is `<upstream>__<tool>`, and the proxy may set a
+ *                   stricter scope for an upstream or a single tool
  *   delegate        dispatch jobs to the delegate harness (gateway delegate, phase 5.3)
  *   admin           maintenance: decay, backfills, purges, re-indexing, library management,
  *                   ops_run. Never granted over the public listener (see config.ts).
@@ -16,7 +19,7 @@
  * to app connectors until someone decides which scope it belongs to.
  */
 
-export const SCOPES = ['identity:read', 'memory:read', 'memory:write', 'vault:read', 'vault:write', 'findings:read', 'delegate', 'admin'] as const;
+export const SCOPES = ['identity:read', 'memory:read', 'memory:write', 'vault:read', 'vault:write', 'findings:read', 'tools', 'delegate', 'admin'] as const;
 export type Scope = (typeof SCOPES)[number];
 
 export function isScope(s: string): s is Scope {
@@ -38,6 +41,7 @@ export const SCOPE_DESCRIPTIONS: Record<Scope, string> = {
   'vault:read': 'Read vault files and autonomous-harness findings (read-only; confined to your vault root)',
   'vault:write': 'Create, edit and move notes in your vault (overwrites are snapshotted first; every write is logged)',
   'findings:read': 'Read autonomous-harness findings (requires vault:read; confined to the findings directory)',
+  tools: 'Use the outside tools this server connects to (for example research tools it runs privately)',
   delegate: 'Dispatch jobs to the delegate harness (creates async tasks)',
   admin: 'Run maintenance on your memory (decay, backfills, purges, library management, job queue). Local network only',
 };
@@ -88,8 +92,9 @@ const RULES: Array<[RegExp, Scope]> = [
   // The job queue stays admin, which the public listener never grants.
   [/^ops_run$/, 'admin'],
 
-  // Gateway upstream proxy (phase 5.2b) — unknown upstreams treated as admin
-  // The proxy enforces its own tool-level scope; unknown ones default to admin below.
+  // Gateway upstream proxy (phase 5.2b): proxied tools are registered at start-up
+  // through registerProxyToolScope(); a `<upstream>__<tool>` name it never
+  // registered falls through to admin below.
 
   // Reads
   [
@@ -113,8 +118,28 @@ function delegatePrefix(): string {
   return raw.toLowerCase().replace(/[^a-z0-9_]/g, '') || 'delegate';
 }
 
+/** Scopes of the tools the gateway proxy re-exports, by their `<upstream>__<tool>` name. */
+const PROXY_TOOL_SCOPES = new Map<string, Scope>();
+
+/**
+ * Record the scope a proxied tool needs (gateway-proxy.ts calls this for every
+ * tool it registers). Only `<upstream>__<tool>` names are accepted, so a proxy
+ * config can never re-scope one of Connectome's own tools.
+ */
+export function registerProxyToolScope(name: string, scope: Scope): void {
+  if (!/^[a-z0-9_-]+__[A-Za-z0-9_-]+$/.test(name)) throw new Error(`not a proxied tool name: "${name}"`);
+  PROXY_TOOL_SCOPES.set(name, scope);
+}
+
+/** Test helper: forget every registered proxied tool. */
+export function clearProxyToolScopes(): void {
+  PROXY_TOOL_SCOPES.clear();
+}
+
 /** The scope a tool call needs. Unknown tools need `admin`. */
 export function scopeForTool(name: string): Scope {
+  const proxied = PROXY_TOOL_SCOPES.get(name);
+  if (proxied) return proxied;
   for (const [re, scope] of RULES) if (re.test(name)) return scope;
   const prefix = delegatePrefix();
   if (name === `${prefix}_start` || name === `${prefix}_status` || name === `${prefix}_result`) return 'delegate';
