@@ -60,7 +60,33 @@ export interface IdentityToolOptions {
    * `undefined` or `null` → the loops are off for that caller.
    */
   loops?: (subject: string | undefined) => LoopsConfig | null;
+  /**
+   * Extra context for hook_context, added after the identity bundle and before
+   * the related memories: an instance's own start-of-session and per-prompt
+   * hooks, run on the server so the Claude apps get what a terminal session's
+   * local hooks give. `first` is true on the session's first prompt. Return
+   * null for none. Bounded by the hook's character cap and a time limit.
+   */
+  hookExtras?: (a: HookTurn & { first: boolean }) => Promise<string | null | undefined>;
+  /**
+   * Called with each turn the hook tools see (the person's prompt from
+   * hook_context, the assistant's reply from hook_capture), so an instance can
+   * keep the conversation and run its session-end work on it. Best-effort.
+   */
+  onChatTurn?: (a: HookTurn & { role: 'user' | 'assistant' }) => void;
 }
+
+/** One turn as the hook tools see it. `cwd` is the hook's working folder, when the plugin passes it. */
+export interface HookTurn {
+  subject: string | undefined;
+  sessionId: string;
+  text: string;
+  cwd?: string;
+  client: string;
+}
+
+/** Longest time hook_context waits for hookExtras. */
+const hookExtrasTimeoutMs = () => Number(process.env.CONNECTOME_HOOK_EXTRAS_TIMEOUT_MS) || 12_000;
 
 /**
  * Derive a URL/slug-safe identifier from a persona name.
@@ -76,6 +102,7 @@ export function personaSlug(name?: string): string {
 // ── Session bookkeeping for the hook tools (in memory, bounded) ─────────────
 const SESSION_CAP = 2000;
 const sessionsSeen = new Map<string, number>();
+const extrasSeen = new Map<string, number>();
 const sessionTurns = new Map<string, number>();
 function bounded(m: Map<string, number>) {
   while (m.size > SESSION_CAP) m.delete(m.keys().next().value as string);
@@ -102,6 +129,11 @@ export function engramGist(e: { content?: unknown }): string {
     if (typeof c[k] === 'string' && (c[k] as string).trim()) return (c[k] as string).replace(/\s+/g, ' ').trim();
   }
   return JSON.stringify(c).slice(0, 300);
+}
+
+/** A hook's working folder, or undefined when the placeholder was left unfilled. */
+export function cleanCwd(cwd?: string): string | undefined {
+  return cwd && !cwd.startsWith('${') ? cwd : undefined;
 }
 
 const text = (t: string, isError = false) => ({ content: [{ type: 'text' as const, text: t }], ...(isError ? { isError: true } : {}) });
@@ -451,44 +483,73 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
       {
         title: 'Hook: context for a prompt',
         description:
-          'For Claude plugin hooks (UserPromptSubmit). Returns a hook-output JSON object whose additionalContext holds the identity bundle on the first prompt of a session, then the memories most related to each prompt. Not meant to be called by the model.',
+          'For Claude plugin hooks (UserPromptSubmit). Returns a hook-output JSON object whose additionalContext holds the identity bundle on the first prompt of a session, then the memories most related to each prompt. part "extras" returns only the instance\'s own start-of-session and per-prompt context, so a second hook can carry it within its own 10,000-character limit; part "core" leaves it out. Not meant to be called by the model.',
         inputSchema: {
           session_id: z.string().max(200),
           prompt: z.string().max(1_000_000).optional(),
           max_chars: z.number().int().min(1000).max(20000).optional(),
+          cwd: z.string().max(2000).optional(),
+          part: z.enum(['all', 'core', 'extras']).optional(),
         },
         annotations: { readOnlyHint: true, openWorldHint: false },
       },
-      async ({ session_id, prompt, max_chars }, extra) => {
+      async ({ session_id, prompt, max_chars, cwd, part }, extra) => {
         const authInfo = extra.http?.authInfo;
         if (lacks(authInfo, 'identity:read')) return text('{}');
         const c = caller(authInfo);
         const cap = max_chars ?? CLAUDE_CODE_STARTUP_MAX_CHARS;
+        const which = part ?? 'all';
         const parts: string[] = [];
         const key = `${c.subject ?? '-'}:${session_id}`;
-        if (!seenSession(key)) {
-          const src = opts.resolve(c.subject);
-          if (src) {
-            const bundle = composeIdentity(src);
-            if (bundle.text) {
-              let body = framing(src) + bundle.text;
-              if (body.length > cap * 0.75) body = body.slice(0, Math.floor(cap * 0.75)).trimEnd() + '\n…[cut; call load_identity with section= for any part in full]';
-              parts.push(`<identity source="hook_context">\n${body}\n</identity>`);
+        const turn: HookTurn = { subject: c.subject, sessionId: session_id, text: prompt ?? '', cwd: cleanCwd(cwd), client: c.client };
+        if (which !== 'extras') {
+          if (!seenSession(key)) {
+            const src = opts.resolve(c.subject);
+            if (src) {
+              const bundle = composeIdentity(src);
+              if (bundle.text) {
+                let body = framing(src) + bundle.text;
+                if (body.length > cap * 0.75) body = body.slice(0, Math.floor(cap * 0.75)).trimEnd() + '\n…[cut; call load_identity with section= for any part in full]';
+                parts.push(`<identity source="hook_context">\n${body}\n</identity>`);
+              }
+            }
+          }
+          // Self-improvement loops: a prompt that corrects the assistant is staged
+          // in the mistakes ledger (best-effort; never fails the hook).
+          const loops = lacks(authInfo, 'memory:write') ? null : opts.loops?.(c.subject) ?? null;
+          if (loops && prompt) {
+            try {
+              recordPrompt(loops, key, session_id, prompt, `connector:${connectorLabel(c.client)}`);
+            } catch {
+              /* best-effort */
+            }
+          }
+          if (opts.onChatTurn && prompt && !lacks(authInfo, 'memory:write')) {
+            try {
+              opts.onChatTurn({ ...turn, role: 'user' });
+            } catch {
+              /* best-effort */
             }
           }
         }
-        // Self-improvement loops: a prompt that corrects the assistant is staged
-        // in the mistakes ledger (best-effort; never fails the hook).
-        const loops = lacks(authInfo, 'memory:write') ? null : opts.loops?.(c.subject) ?? null;
-        if (loops && prompt) {
+        // The two hooks of one prompt run side by side, so the extras keep
+        // their own record of which sessions they have opened.
+        if (which !== 'core' && opts.hookExtras && !lacks(authInfo, 'memory:read')) {
+          const first = !extrasSeen.has(key);
+          extrasSeen.set(key, Date.now());
+          bounded(extrasSeen);
           try {
-            recordPrompt(loops, key, session_id, prompt, `connector:${connectorLabel(c.client)}`);
+            const more = await Promise.race([
+              opts.hookExtras({ ...turn, first }),
+              new Promise<null>((r) => setTimeout(() => r(null), hookExtrasTimeoutMs())),
+            ]);
+            if (more && more.trim()) parts.push(more.trim());
           } catch {
-            /* best-effort */
+            /* extra context is best-effort: never fail the hook */
           }
         }
         const q = (prompt ?? '').slice(0, 4000).trim();
-        if (q.length >= 12 && !lacks(authInfo, 'memory:read')) {
+        if (which !== 'extras' && q.length >= 12 && !lacks(authInfo, 'memory:read')) {
           try {
             const hits = await connectome.retrieve({ text: q.slice(0, 2000), limit: 6, group_id: c.groupId, namespace: c.namespace } as any);
             const lines = hits
@@ -517,10 +578,11 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
           session_id: z.string().max(200),
           last_message: z.string().max(1_000_000).optional(),
           every: z.number().int().min(1).max(100).optional(),
+          cwd: z.string().max(2000).optional(),
         },
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
       },
-      async ({ session_id, last_message, every }, extra) => {
+      async ({ session_id, last_message, every, cwd }, extra) => {
         const authInfo = extra.http?.authInfo;
         if (lacks(authInfo, 'memory:write')) return text('{}');
         const c = caller(authInfo);
@@ -528,6 +590,13 @@ export function createIdentityToolProvider(opts: IdentityToolOptions): ToolProvi
         const turn = countTurn(key);
         const n = every ?? 6;
         const reply = (last_message ?? '').trim();
+        if (opts.onChatTurn && reply) {
+          try {
+            opts.onChatTurn({ subject: c.subject, sessionId: session_id, text: reply, cwd: cleanCwd(cwd), client: c.client, role: 'assistant' });
+          } catch {
+            /* best-effort */
+          }
+        }
         // Keep the last reply as context for the next correction the loops stage.
         if (opts.loops?.(c.subject)) recordReply(key, reply);
         if (turn % n !== 0 || reply.length < 40) return text('{}');
