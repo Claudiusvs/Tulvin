@@ -16,7 +16,6 @@ standard Node.js built-ins and the `@modelcontextprotocol/client` package
 | `tool-output-cap.ts` | `PostToolUse` | Cap oversized tool output; spill full payload to disk |
 | `session-to-connectome.ts` | `SessionEnd` / `PreCompact` / `PostCompact` / `Stop` | Ingest session transcript into Connectome |
 | `detect-editing-request.ts` | `UserPromptSubmit` | Detect text-editing intent; suggest or auto-invoke writing skill |
-| `detect-workflow-optimization.ts` | `UserPromptSubmit` | Detect workflow-optimization intent; suggest skill |
 | `suggest-research-skill.ts` | `UserPromptSubmit` | Detect multi-source research intent; suggest research skill |
 | `proactive-warnings.ts` | `PreToolUse` | Warn before destructive commands, sensitive-dir commits, production cloud ops |
 
@@ -47,10 +46,6 @@ standard Node.js built-ins and the `@modelcontextprotocol/client` package
           {
             "type": "command",
             "command": "bun /path/to/packages/hooks/detect-editing-request.ts"
-          },
-          {
-            "type": "command",
-            "command": "bun /path/to/packages/hooks/detect-workflow-optimization.ts"
           },
           {
             "type": "command",
@@ -181,21 +176,6 @@ No environment variables. No external dependencies.
 
 ---
 
-### `detect-workflow-optimization.ts`
-
-**Event:** `UserPromptSubmit`
-
-Scores workflow-optimization signals using keyword matching and phrase
-detection. Fires when confidence ≥ 75%.
-
-The confidence score is penalized by ambiguity indicators ("how do I",
-"explain", "what is") and boosted by imperative-mood verbs at the start
-of the prompt.
-
-No environment variables. No external dependencies.
-
----
-
 ### `suggest-research-skill.ts`
 
 **Event:** `UserPromptSubmit`
@@ -251,7 +231,6 @@ multiple test files share a process):
 bun test packages/hooks/__tests__/tool-output-cap.test.ts
 bun test packages/hooks/__tests__/session-to-connectome.test.ts
 bun test packages/hooks/__tests__/detect-editing-request.test.ts
-bun test packages/hooks/__tests__/detect-workflow-optimization.test.ts
 bun test packages/hooks/__tests__/suggest-research-skill.test.ts
 bun test packages/hooks/__tests__/proactive-warnings.test.ts
 ```

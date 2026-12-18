@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Removed
+- **skills: `global-economics`, `workflow-optimizer` and `patterns` leave public Tulvin**, with the `detect-workflow-optimization` hook that pointed to `workflow-optimizer`. `global-economics` was an adaptation of a third-party pack whose code was never published here, so it could not run; the other two read event logs from a layout Tulvin does not have. Public Tulvin keeps only work that is its own (see CONTRIBUTING, "What belongs in Tulvin"). The `writing` skill loses its leftover references to that layout, and NOTICE its entry for the removed skill.
+
 ### Added
 - **notes: AI note drafts for a Zettelkasten vault** (`packages/notes`). A SessionEnd hook queues a session (`enqueueSession`); the `note-drafts` station (`registerNoteDraftsStation`, every 15 minutes, model call injected) writes at most three one-idea fleeting drafts to `zettelkasten/_inbox/`, with tags, provenance and candidate links that each give a reason, and moves drafts left for 30 days to `4-archives/zettelkasten-inbox/`. Names in the prompt and frontmatter come from a `DraftProfile`.
 - **hooks: chat parity** (`packages/hooks/chat-parity.ts`). Runs an instance's own start-of-session and per-prompt hooks for Claude app chats through `hookExtras`, records chat turns through `onChatTurn`, and finds idle chats for a harness to run session-end hooks on (`pendingChats`, `markChatDone`, `skippedForChats`). Configured by `CHAT_HOOKS_CONFIG`.

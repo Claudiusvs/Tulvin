@@ -14,6 +14,15 @@ bun run test        # every test file runs in its own process; all must pass
 - **New memory behaviour** should come with tests in `packages/connectome/__tests__/`.
 - **Keep it vanilla.** Nothing personal belongs in this repository: no names, no private paths, no identity content. Identity lives in each user's own copy of `templates/soma/`.
 
+## What belongs in Tulvin
+
+Tulvin holds only work that is its own: written for Tulvin, or an idea consciously rebuilt
+into Tulvin's own design as a clear improvement. A copy, port or fork of someone else's
+project (skills, prompt packs, agent definitions, tools) does not go into this repository,
+however permissive its licence; people who want it install it alongside Tulvin themselves.
+Common methods (first-principles reasoning, red-teaming, Zettelkasten) are not anyone's
+property; writing our own version of one is fine. When in doubt, leave it out and ask.
+
 ## Packs
 
 Tulvin is **Core** (the repository root: memory, identity, the shared roles, the

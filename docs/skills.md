@@ -16,13 +16,11 @@ Thirty-three skills ship with Tulvin: the Core ones in [`skills/`](../skills), t
 | `document-session` | Core | Capture a structured digest of the current session (achievements, decisions with rationale and rejected alternatives, problems solved,… |
 | `first-principles` | Core | Reason from first principles: break a problem into its fundamental parts, sort every stated constraint into hard (physics, law,… |
 | `flashcards` | Learning | Turn material worth mastering (a paper, notes, a conversation, a document) into high-quality retrieval-practice flashcards: one concept… |
-| `global-economics` | Research & Academic | Global economic indicators with trend analysis and cross-metric correlation. |
 | `harden` | Research & Academic | Defense-proofing / integrity phase of the research lifecycle. |
 | `handoff-to-background` | Autonomous | Hand slow, high-volume or non-urgent work from the conversation to the autonomous harness through its inbox folder. |
 | `ideate` | Research & Academic | Ideation phase of the research lifecycle — the FRONT of an empirical study. |
 | `manuscript-pipeline` | Research & Academic | Orchestrates the authoring→publication arc of a research output — takes work from draft to published paper. |
 | `notes` | Core | Keep a Zettelkasten (slip-box) of plain markdown notes: capture fleeting notes, write literature notes from sources in your own words,… |
-| `patterns` | Core | Identify patterns and solutions across projects to apply proven approaches. |
 | `prereg` | Research & Academic | Freeze the hypotheses, study design, and analysis plan into a registry-ready PRE-REGISTRATION document (OSF / AsPredicted / Registered… |
 | `recall` | Core | Retrieve what the system already knows from Connectome long-term memory and return a ranked, deduplicated answer with a source for every… |
 | `red-team` | Core | Stress-test an argument, plan, design or draft adversarially: break it into atomic claims, attack each from several hostile expert… |
@@ -34,6 +32,5 @@ Thirty-three skills ship with Tulvin: the Core ones in [`skills/`](../skills), t
 | `study-pipeline` | Research & Academic | Orchestrates the FULL empirical research arc — from a research question all the way to defense. |
 | `submit` | Research & Academic | Package a hardened manuscript for a specific publication venue — the one-time, venue-specific PUBLICATION-PACKAGING phase of the… |
 | `thinking` | Core | Structured thinking modes for hard or open questions: multi-lens analysis (look at one problem through several distinct frames), council… |
-| `workflow-optimizer` | Core | Analyzes workflow patterns and suggests optimizations based on usage data. |
 | `workspace` | Core | Create or change a workspace (its own vault, Round Table, theme, harness settings, memory namespace and packs) by a short interview, writing into your own folders. See [workspaces.md](workspaces.md). |
 | `writing` | Research & Academic | Professional academic and technical writing workflows with integrated editing and peer review. |
