@@ -394,16 +394,34 @@ function describeTool(upName: string, tool: McpToolDef): string {
 export async function createGatewayProxyProviders(cfg: ProxyConfig): Promise<ToolProvider[]> {
   const providers: ToolProvider[] = [];
 
-  for (const upstream of cfg.upstreams) {
-    const session = new UpstreamSession(upstream);
-    // Fetch tool list at startup. Failure is non-fatal: log and skip this upstream.
-    let upstreamTools: McpToolDef[];
-    try {
-      upstreamTools = await session.listTools();
-    } catch (err) {
-      console.warn(`[gateway-proxy] upstream "${upstream.name}" tool discovery failed: ${(err as Error).message}. Skipping.`);
-      continue;
-    }
+  // Discover every upstream at once; an upstream that is still starting gets a
+  // few more tries (CONNECTOME_PROXY_DISCOVERY_ATTEMPTS, spaced by _RETRY_MS).
+  const attempts = Math.max(1, Number(process.env.CONNECTOME_PROXY_DISCOVERY_ATTEMPTS ?? 1));
+  const retryMs = Math.max(0, Number(process.env.CONNECTOME_PROXY_DISCOVERY_RETRY_MS ?? 10_000));
+  const discovered = await Promise.all(
+    cfg.upstreams.map(async (upstream) => {
+      const session = new UpstreamSession(upstream);
+      for (let i = 1; ; i++) {
+        try {
+          return { upstream, session, tools: await session.listTools() };
+        } catch (err) {
+          await session.reset();
+          const blocked = checkSsrf(upstream.url, upstream.allowlist) !== null;
+          if (blocked || i >= attempts) {
+            // Non-fatal: log and skip this upstream.
+            console.warn(`[gateway-proxy] upstream "${upstream.name}" tool discovery failed: ${(err as Error).message}. Skipping.`);
+            return null;
+          }
+          await new Promise((r) => setTimeout(r, retryMs));
+        }
+      }
+    }),
+  );
+
+  for (const found of discovered) {
+    if (!found) continue;
+    const { upstream, session } = found;
+    const upstreamTools = found.tools;
 
     const up = upstream;
     const only = up.include ? new Set(up.include) : null;

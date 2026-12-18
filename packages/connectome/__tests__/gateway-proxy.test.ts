@@ -167,3 +167,23 @@ describe('proxy names and scope registry', () => {
     expect(scopeForTool('vault_write')).toBe('vault:write');
   });
 });
+
+describe('discovery retries', () => {
+  test('an upstream that comes up late is found on a later try', async () => {
+    let up = false;
+    const late = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: (r) => (up ? handle(r) : new Response('starting', { status: 503 })) });
+    setTimeout(() => (up = true), 150);
+    process.env.CONNECTOME_PROXY_DISCOVERY_ATTEMPTS = '5';
+    process.env.CONNECTOME_PROXY_DISCOVERY_RETRY_MS = '100';
+    try {
+      const providers = await createGatewayProxyProviders({
+        upstreams: [{ name: 'late', url: `http://127.0.0.1:${late.port}/mcp`, allowlist: ['127.0.0.1'] }],
+      });
+      expect(providers).toHaveLength(1);
+    } finally {
+      delete process.env.CONNECTOME_PROXY_DISCOVERY_ATTEMPTS;
+      delete process.env.CONNECTOME_PROXY_DISCOVERY_RETRY_MS;
+      late.stop(true);
+    }
+  });
+});
