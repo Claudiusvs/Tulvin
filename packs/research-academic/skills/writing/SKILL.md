@@ -292,7 +292,7 @@ User: "Create a complete research manuscript on climate change impacts"
 → Returns: Publication-ready manuscript with peer assessment
 ```
 
-## Integration with PAI
+## How it fits
 
 ### Agents Used
 - **writer** - Content creation, domain expertise, APA citations, Elements of Style
@@ -355,7 +355,7 @@ APA-compliant statistical reporting
 
 ### Progressive Disclosure
 
-Following PAI's progressive disclosure pattern:
+Progressive disclosure keeps the always-loaded part small:
 - **Tier 1 (Always On)**: SKILL.md (~200 tokens) - routing and quick reference
 - **Tier 2 (On Demand)**: Workflows load when specific writing need identified (~1,500 tokens each)
 - **Tier 3 (Templates)**: Templates in assets/ for reference (~500 tokens each)
@@ -368,9 +368,9 @@ Workflows contain detailed procedures, agent coordination steps, and quality che
 - **Quality gates** - Validation checkpoints between stages
 - **Agent orchestration** - Task tool manages agent sequence and handoffs
 
-### PAI Ecosystem Position
+### Place in the research workflow
 
-The writing skill occupies the **"polish and finalize"** position in PAI's academic workflow:
+The writing skill occupies the **"polish and finalize"** position in the research workflow:
 
 ```
 Literature Discovery (Cortex via Connectome / research)
@@ -526,7 +526,7 @@ Publication Submission
 
 ## Progressive Disclosure
 
-This skill follows PAI's progressive disclosure pattern:
+This skill loads in tiers:
 - **Tier 1 (Always On)**: This file (~200 tokens) - overview and routing
 - **Tier 2 (On Demand)**: Workflows load when specific writing need identified
 

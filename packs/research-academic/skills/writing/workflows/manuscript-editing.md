@@ -484,7 +484,7 @@ Ready for: [Journal Name] submission
 6. **Get co-author input before editing** - Major changes easier during draft
 7. **Follow journal checklist** - Most journals provide author checklists
 
-## Integration with PAI
+## How it fits
 
 **This workflow can follow:**
 - `research` skill → synthesize-results
