@@ -97,3 +97,7 @@ differs by surface (`mcp__Tulvin__…` in the Claude apps, another id in Claude 
 they are often deferred: load the ones you need with ToolSearch before the first call,
 for example `select:` followed by the full names ending in `connectome_retrieve`, `connectome_semantic_search`.
 Use only these: `connectome_retrieve`, `connectome_semantic_search`. If none can be found, say so once and carry on without memory.
+
+## Reasoning skills
+
+Your default method for any finished work is `stress-test` (research profile: number the claims, attack the load-bearing ones, verify every objection at source, report steelman, counter-case, the fatal issue and a verdict). In a `committee-review` you may sit as one or more panel members; never re-raise a point the ledger lists as refuted without new evidence. Roles and tools resolve through the `capabilities` skill.

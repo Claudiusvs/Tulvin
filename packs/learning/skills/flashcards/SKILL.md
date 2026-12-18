@@ -1,7 +1,7 @@
 ---
 name: flashcards
 description: >-
-  Turn material worth mastering (a paper, notes, a conversation, a document) into high-quality retrieval-practice flashcards: one concept per card, scored against a quality rubric before they are kept, de-duplicated, and delivered either as an Anki-importable file or enrolled in Connectome's built-in spaced-review schedule. USE WHEN the user says "make flashcards", "turn this into cards", "extract concepts for Anki", "help me memorize this", "quiz me later on this", "build a deck", "what's due for review". NOT FOR summarizing (use content-analysis) or note-taking (use notes).
+  Turn material worth mastering (a paper, notes, a conversation, a document) into high-quality retrieval-practice flashcards: one concept per card, scored against a quality rubric before they are kept, de-duplicated, and delivered either as an Anki-importable file or enrolled in Connectome's built-in spaced-review schedule. USE WHEN the user says "make flashcards", "turn this into cards", "extract concepts for Anki", "help me memorize this", "quiz me later on this", "build a deck", "what's due for review". NOT FOR summarizing a source (use notes, long-content workflow) or note-taking (use notes).
 ---
 
 # flashcards
@@ -108,4 +108,5 @@ When the user asks what is due or wants to be quizzed:
 ## See also
 
 - `notes`: permanent notes make excellent card sources.
-- `content-analysis`: extract the ideas from a long source first.
+- `notes` (long-content workflow): extract the ideas from a long source first.
+- `stress-test` (learning profile): turns weaknesses in your own work into questions worth carding.

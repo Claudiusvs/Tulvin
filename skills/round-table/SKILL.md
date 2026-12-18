@@ -54,6 +54,14 @@ For each seat:
 2. Fill `persona-soma.md` with the interview answers.
 3. Write `roster.yaml` last, from `roster.example.yaml`.
 
+4. If the seats live in a personal plugin, also write
+   `skill-overlays/capabilities.md` in the same pack: a short body headed
+   "## Your Round Table" with a table mapping each role in the `capabilities`
+   skill to the seat (and its specialists) that now holds it, so
+   `thinking`, `stress-test` and `committee-review` call the user's own
+   seats. Add any of the user's own tools they named (for example a
+   literature connector) to the capability they serve.
+
 Show the list of files and paths before writing anything, and write only after the
 user says yes. If a file already exists, show a diff and ask before replacing it.
 

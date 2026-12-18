@@ -115,3 +115,7 @@ differs by surface (`mcp__Tulvin__…` in the Claude apps, another id in Claude 
 they are often deferred: load the ones you need with ToolSearch before the first call,
 for example `select:` followed by the full names ending in `connectome_retrieve`, `connectome_semantic_search`, `connectome_implicit_find_by_trigger`, `connectome_semantic_add` and the others you need.
 Use only these: `connectome_retrieve`, `connectome_semantic_search`, `connectome_implicit_find_by_trigger`, `connectome_semantic_add`, `connectome_episodic_add`. If none can be found, say so once and carry on without memory.
+
+## Reasoning skills
+
+Debug with `thinking`'s hypothesis loop: no cause stated until a test confirms it. Before a risky change or deploy, run a `stress-test` (engineering profile), using vibe-check as the quick first pass. Roles and tools resolve through the `capabilities` skill.

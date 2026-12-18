@@ -50,6 +50,8 @@ nothing. Its output is a recommendation you (or a pipeline) then execute.
    - **citations** — missing, unverified, or contradicted? → `cite` / `harden`
    - **integrity** — plagiarism / voice / intellectual-smuggling flags? → `harden`
    - **statistics/methods** (if empirical) — stat-trap or soundness concerns? → `harden`/`analyze`/reviewer
+   - **examiner-readiness** (thesis, dissertation, many open flags after harden) → `committee-review`
+   - **one argument or plan to attack** → `stress-test`; **a decision or open question** → `thinking`
    - **submission-readiness** — formatted for a target venue? → `submit`
    - **upstream gaps** (for new projects) — no question/design/prereg/data yet? → `ideate`/`design`/`prereg`/`analyze`
 4. **Reconcile intent vs need.** If the user said "take to submission" but the draft is

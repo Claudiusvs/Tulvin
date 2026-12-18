@@ -32,6 +32,7 @@ re-implement any phase; it sequences the standalone phase-skills and passes
 - **revise** → the `revise` skill: prose improvement → `manuscript-revised.md`.
 - **harden** → the `harden` skill: citation-verify + adversarial peer-review + integrity
   + stat-trap audit → `manuscript-final.md` + reports. (May loop back to `revise`.)
+  For a thesis or dissertation, harden's Step 4 offers `committee-review` (rounds until two clean ones).
 - **submit** → the `submit` skill: package for the target venue → `submission-package/`.
 - **defend** → the `defend` skill: mastery/learning (anticipated Qs + Anki decks). Trains
   the author; ships nothing. Often run after acceptance / before a talk — also standalone.

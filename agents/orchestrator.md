@@ -157,3 +157,7 @@ differs by surface (`mcp__Tulvin__…` in the Claude apps, another id in Claude 
 they are often deferred: load the ones you need with ToolSearch before the first call,
 for example `select:` followed by the full names ending in `connectome_retrieve`, `connectome_semantic_search`, `connectome_episodic_search`, `connectome_episodic_recent` and the others you need.
 Use only these: `connectome_retrieve`, `connectome_semantic_search`, `connectome_episodic_search`, `connectome_episodic_recent`, `connectome_episodic_add`, `connectome_semantic_add`, `connectome_prospective_add`, `connectome_prospective_surface`. If none can be found, say so once and carry on without memory.
+
+## Reasoning skills
+
+When a request is a decision or an open question, use `thinking` (council: the voices are the roles the choice touches, resolved through `capabilities`); when it is a finished plan or argument to check, `stress-test`; for a thesis or dissertation before submission or defence, `committee-review`. Route the attacking and checking roles to the agents `capabilities` names rather than doing them yourself. Roles and tools resolve through the `capabilities` skill.
