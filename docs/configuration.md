@@ -108,6 +108,10 @@ The public listener is **off by default**. Enable it to reach Connectome from Cl
 | `CONNECTOME_PROXY_CONFIG` | *(none)* | Path to or inline JSON for the upstream proxy config (phase 5.2b): `{"upstreams":[{"name","url","token","allowlist","scope","include","exclude","returnsTaint","annotations","tools":{...}}]}`. Each upstream's tools appear as `<name>__<tool>` and need scope `tools` (add it to `CONNECTOME_OAUTH_SCOPES`) unless the upstream or tool names another. Upstreams in private ranges need their host in `allowlist`; sessions and restarts are handled. |
 | `CONNECTOME_PROXY_TIMEOUT_MS` | `120000` | Time limit for one proxied call. |
 | `CONNECTOME_HOOK_EXTRAS_TIMEOUT_MS` | `12000` | How long `hook_context` waits for an instance's extra context (`hookExtras`) before answering without it. |
+| `CHAT_HOOKS_CONFIG` | unset | JSON file naming the hooks `packages/hooks/chat-parity.ts` runs for Claude app chats (`firstPrompt`, `everyPrompt`, `sessionEndSkip`, `idleMinutes`, `hookTimeoutMs`, `maxChars`). Unset: chat parity off. |
+| `CHAT_HOOKS_DIR` | unset | Folder holding those hook files. |
+| `CHAT_TRANSCRIPTS_DIR` | unset | Where chat parity keeps each chat's turns, for the session-end hooks. |
+| `NOTE_DRAFTS` | on | `off` stops the note-drafts station (`packages/notes`). |
 | `CONNECTOME_PROXY_DISCOVERY_ATTEMPTS` / `_RETRY_MS` | 1 / 10000 | Tries to list an upstream's tools at start-up, and the wait between them, for upstreams that start after Connectome. An upstream that never answers is skipped until the next restart. |
 | `CONNECTOME_DELEGATE` | `off` | Set to `on` to enable the delegate job-dispatch tools (`delegate_start`, `delegate_status`, `delegate_result`; scope `delegate`). |
 | `CONNECTOME_DELEGATE_URL` | *(none)* | Dispatch URL (docker-network only). Required when delegate is enabled. |
