@@ -44,7 +44,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.81.0",
-    "@ast-grep/napi": "^0.43.0",
+    "@ast-grep/napi": "^0.51.4",
     "@modelcontextprotocol/client": "2.5.0",
     "@modelcontextprotocol/server": "2.5.0",
     "@simplewebauthn/server": "^14.2.0",
