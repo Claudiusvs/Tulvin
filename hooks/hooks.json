@@ -31,7 +31,8 @@
             "tool": "hook_capture",
             "input": {
               "session_id": "${session_id}",
-              "last_message": "${last_assistant_message}"
+              "last_message": "${last_assistant_message}",
+              "cwd": "${cwd}"
             },
             "timeout": 20
           }
@@ -58,7 +59,25 @@
             "tool": "hook_context",
             "input": {
               "session_id": "${session_id}",
-              "prompt": "${prompt}"
+              "prompt": "${prompt}",
+              "cwd": "${cwd}",
+              "part": "core"
+            },
+            "timeout": 20
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "Tulvin",
+            "tool": "hook_context",
+            "input": {
+              "session_id": "${session_id}",
+              "prompt": "${prompt}",
+              "cwd": "${cwd}",
+              "part": "extras"
             },
             "timeout": 20
           }
