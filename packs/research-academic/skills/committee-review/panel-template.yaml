@@ -1,0 +1,24 @@
+# committee.yaml — the review panel for one manuscript (copy next to it).
+# Roles resolve through the `capabilities` skill to your own agents.
+# Describe what each member cares about, not who they are; keep real names
+# and personal details in your private setup only.
+manuscript: manuscript.md        # the assembled text every round reviews
+standard: "doctoral thesis, empirical, psychology"   # what the work is held to
+members:
+  - id: supervisor
+    role: peer-review
+    focus: "the through-line of the thesis; whether each chapter earns its place"
+  - id: second-examiner
+    role: methodology
+    focus: "design choices, confounds, what the paradigm can and cannot show"
+  - id: external-examiner
+    role: peer-review
+    focus: "contribution to the field; overclaiming; fit with the literature"
+  - id: statistician
+    role: statistics
+    focus: "models, corrections, effect sizes, exploratory versus confirmatory"
+  - id: citations
+    role: citation-check
+    focus: "every load-bearing citation exists, says what is claimed, still stands"
+lenses: default                   # or a list replacing the six default lenses
+canaries_per_round: 4

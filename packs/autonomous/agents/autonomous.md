@@ -112,3 +112,7 @@ differs by surface (`mcp__Tulvin__…` in the Claude apps, another id in Claude 
 they are often deferred: load the ones you need with ToolSearch before the first call,
 for example `select:` followed by the full names ending in `connectome_retrieve`, `connectome_episodic_add`, `connectome_semantic_add`, `connectome_prospective_surface`.
 Use only these: `connectome_retrieve`, `connectome_episodic_add`, `connectome_semantic_add`, `connectome_prospective_surface`. If none can be found, say so once and carry on without memory.
+
+## Reasoning skills
+
+Long `committee-review` rounds and overnight `stress-test` passes may be handed to you. Report findings for the person to decide; never apply a fix or close a finding yourself. Roles and tools resolve through the `capabilities` skill.

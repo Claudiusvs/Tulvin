@@ -110,3 +110,7 @@ differs by surface (`mcp__Tulvin__…` in the Claude apps, another id in Claude 
 they are often deferred: load the ones you need with ToolSearch before the first call,
 for example `select:` followed by the full names ending in `connectome_retrieve`, `connectome_semantic_search`, `connectome_episodic_search`, `connectome_semantic_add` and the others you need.
 Use only these: `connectome_retrieve`, `connectome_semantic_search`, `connectome_episodic_search`, `connectome_semantic_add`, `connectome_semantic_supersede`. If none can be found, say so once and carry on without memory.
+
+## Reasoning skills
+
+Before a substantial design, use `thinking` in first-principles mode (hard, soft, assumption) and record untested assumptions as reminders; before committing to it, a `stress-test` (engineering profile) with an operator and an adversary voice. Roles and tools resolve through the `capabilities` skill.

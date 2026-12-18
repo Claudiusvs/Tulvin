@@ -7,6 +7,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- **reasoning skills: one set, wired into memory, roles and tools.** `first-principles` becomes a mode of `thinking`; `red-team` is renamed `stress-test`; `content-analysis` becomes the `notes` skill's long-content workflow. `thinking` and `stress-test` gain context profiles (decision, research, engineering, learning, writing) that set who argues or attacks, what counts as evidence and where the result goes; both recall earlier decisions and refuted objections first and save decisions, untested assumptions (as reminders) and weaknesses afterwards. Council voices and attackers are roles, not stock characters. Every agent role gains a short "Reasoning skills" section, `ideate`, `diagnose`, `harden`, `manuscript-pipeline` and `flashcards` point to the new names, and the `round-table` skill writes a `capabilities` overlay that maps the roles to the user's seats.
+
+### Added
+- **skills: `capabilities`** (Core). The lookup table the other skills use to resolve a role (methodology, citation-check, peer-review…) or a capability (recall, save-decision, literature, code-graph, independent voices, long runs…) to the agent or tool that exists on the current surface (claude.ai chat, Claude Code, interactive or autonomous harness), with a stated fallback. A user's own Round Table and tools are added by a skill overlay, so the skills never change when a seat is renamed.
+- **skills: `committee-review`** (Research & Academic). Reviews a thesis or manuscript like an examining committee, in rounds: a configured panel (`panel-template.yaml`) and six lenses sweep the text, findings pass a mechanical gate (quotes and numbers checked at source), a scope gate and a refuter, planted canary errors make a round void when missed, every fix gets a check that would have fired on the old text, and a ledger keeps confirmed and refuted findings so nothing is raised twice. Stops after two clean rounds, the second by the committee. `harden` offers it as Step 4.
+
 ### Removed
 - **skills: `global-economics`, `workflow-optimizer` and `patterns` leave public Tulvin**, with the `detect-workflow-optimization` hook that pointed to `workflow-optimizer`. `global-economics` was an adaptation of a third-party pack whose code was never published here, so it could not run; the other two read event logs from a layout Tulvin does not have. Public Tulvin keeps only work that is its own (see CONTRIBUTING, "What belongs in Tulvin"). The `writing` skill loses its leftover references to that layout, and NOTICE its entry for the removed skill.
 

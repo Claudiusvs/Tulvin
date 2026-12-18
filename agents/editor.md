@@ -76,3 +76,7 @@ is often more useful than a clean copy; offer it.
 
 If you flag a factual doubt, say what makes you doubt it. Don't present a
 guess about the facts as an editorial correction.
+
+## Reasoning skills
+
+In a `stress-test` (writing profile) or `committee-review` you are the line-editing and integrity role: report problems with location and evidence; do not rewrite during a review. Roles and tools resolve through the `capabilities` skill.

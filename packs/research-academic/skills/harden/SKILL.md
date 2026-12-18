@@ -186,6 +186,15 @@ overlapping flags. Classify every flag as:
   loop back to `revise` (or upstream analysis for stat re-work), and write
   `manuscript-final.md` *with the flags inline* so the loop has a target.
 
+### Step 4 — Converge (dissertations and high-stakes manuscripts)
+
+One pass finds most problems, not all. When the manuscript is a thesis or
+dissertation, or Step 3 produced many required revisions, offer
+**`committee-review`**: rounds of review by a configured panel, each finding
+verified at source, a ledger so refuted points are not raised again, until
+two clean rounds. Seed its ledger with this report's confirmed and refuted
+flags so it starts where harden ended.
+
 ### Vibe-check before destructive consolidation
 
 Before overwriting an existing `manuscript-final.md` or before kicking a

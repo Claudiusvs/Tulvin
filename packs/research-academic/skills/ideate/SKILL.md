@@ -129,10 +129,10 @@ researcher agent is unavailable.
 > tooluniverse → web). Return: a short state-of-the-field synthesis, the
 > candidate gap(s), and the key theoretical accounts in play.
 
-### Step 2 — Frame + sharpen (`thinking` / `first-principles`)
+### Step 2 — Frame + sharpen (`thinking`)
 
 Turn grounded background into a *sharp* question and candidate hypotheses.
-Use the **`thinking`** skill (or **`first-principles`** when the seed rests on
+Use the **`thinking`** skill (its **first-principles** mode when the seed rests on
 a shaky inherited assumption that needs decomposing to axioms before rebuilding
 the question).
 
@@ -143,10 +143,10 @@ the question).
 > is it retrieval competition?") — decompose, then rebuild the question on
 > verified ground.
 
-### Step 3 — Test testability + feasibility (`red-team` skill / `analyst`)
+### Step 3 — Test testability + feasibility (`stress-test` skill, research profile)
 
 Pressure-test whether the sharpened question can actually become a study.
-Use the **`red-team`** skill or launch `analyst` (`subagent_type: analyst`) with a methodological brief.
+Use the **`stress-test`** skill (research profile: the methodology and statistics roles attack, resolved through `capabilities`), or launch the methodology role directly with a methodological brief.
 
 > Brief: the candidate question + hypotheses. Ask three things:
 > **(a) Operationalization** — can each construct be turned into a measurable
@@ -182,8 +182,8 @@ to change before the idea is worth designing around.
 | Step | Agent / skill | Produces |
 |------|---------------|----------|
 | Ground + find gap | **`researcher`** (`researcher`) → fallback `research` skill | State-of-field synthesis, candidate gap, theoretical accounts (cited) |
-| Frame + sharpen | **`thinking`** skill (or **`first-principles`**) | Sharpened question + falsifiable, mechanism-tied hypotheses |
-| Testability + feasibility | **`red-team`** skill → `analyst` (`analyst`) | Operationalization + power + confound read; GO/SHARPEN/RECONSIDER |
+| Frame + sharpen | **`thinking`** skill (lenses, first-principles mode) | Sharpened question + falsifiable, mechanism-tied hypotheses |
+| Testability + feasibility | **`stress-test`** skill (research profile) | Operationalization + power + confound read; GO/SHARPEN/RECONSIDER |
 | Synthesize | self | `question.md` (five sections) |
 
 ## Operating rules
@@ -210,8 +210,8 @@ to change before the idea is worth designing around.
 - The design is set and you need to preregister it → **`prereg`**.
 - You just want a literature review with no question to forge → call the
   `research` / `research` skill directly.
-- You only want adversarial critique of an existing idea → use **`red-team`**
-  (or **`thinking`**'s red-team mode) on its own.
+- You only want adversarial critique of an existing idea → use **`stress-test`**
+  on its own.
 
 ## Quick examples
 
@@ -221,7 +221,7 @@ User: "Does retrieval suppression leave a measurable trace on later intrusions?"
 → Step 1 (researcher): think/no-think + intrusion literature, the open gap on
   trace-level effects, the inhibitory-control account
 → Step 2 (thinking): question + falsifiable hypotheses tied to mechanism
-→ Step 3 (red-team): intrusion measurement operationalizable? effect powerable?
+→ Step 3 (stress-test): intrusion measurement operationalizable? effect powerable?
   confounds? → GO
 → Returns: question.md (GO)
 ```
@@ -231,9 +231,9 @@ User: "Does retrieval suppression leave a measurable trace on later intrusions?"
 User: "I want to study cognitive control in dissociation. What should I study?"
 → Step 0: flag that convergence is the job; capture sample/method constraints
 → Step 1 (researcher): map the field, surface 2–3 candidate gaps
-→ Step 2 (first-principles): challenge the "dissociation = control deficit"
+→ Step 2 (thinking, first-principles mode): challenge the "dissociation = control deficit"
   framing, rebuild a precise question on the strongest gap
-→ Step 3 (red-team): feasibility of the candidate → SHARPEN (sample too hard)
+→ Step 3 (stress-test): feasibility of the candidate → SHARPEN (sample too hard)
   → loop to Step 2 → GO on the revised framing
 → Returns: question.md (GO) with the discarded alternatives noted
 ```
@@ -241,7 +241,7 @@ User: "I want to study cognitive control in dissociation. What should I study?"
 **Feasibility kill**
 ```
 User: "Brainstorm a study on real-time hippocampal trace decay in humans."
-→ Step 3 (red-team): no human paradigm operationalizes single-trace decay at
+→ Step 3 (stress-test): no human paradigm operationalizes single-trace decay at
   the needed resolution; not powerable → RECONSIDER
 → Returns: question.md with a RECONSIDER verdict and the nearest feasible
   reframing, rather than a study that cannot be run

@@ -83,3 +83,7 @@ differs by surface (`mcp__Tulvin__…` in the Claude apps, another id in Claude 
 they are often deferred: load the ones you need with ToolSearch before the first call,
 for example `select:` followed by the full names ending in `connectome_retrieve`, `connectome_episodic_search`, `connectome_semantic_search`.
 Use only these: `connectome_retrieve`, `connectome_episodic_search`, `connectome_semantic_search`. If none can be found, say so once and carry on without memory.
+
+## Reasoning skills
+
+Before a delicate or consequential message, a quick `thinking` council (the recipient's view, the user's goal, the cost of each reading) is worth the minute. Roles and tools resolve through the `capabilities` skill.

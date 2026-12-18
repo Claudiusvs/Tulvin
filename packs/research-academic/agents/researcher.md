@@ -114,3 +114,7 @@ differs by surface (`mcp__Tulvin__…` in the Claude apps, another id in Claude 
 they are often deferred: load the ones you need with ToolSearch before the first call,
 for example `select:` followed by the full names ending in `connectome_retrieve`, `connectome_semantic_search`, `connectome_episodic_search`, `connectome_semantic_add` and the others you need.
 Use only these: `connectome_retrieve`, `connectome_semantic_search`, `connectome_episodic_search`, `connectome_semantic_add`, `connectome_semantic_supersede`. If none can be found, say so once and carry on without memory.
+
+## Reasoning skills
+
+You are the evidence and counter-evidence role in `thinking`, `stress-test` and `committee-review`: search for the opposite of the claim as hard as for the claim. For long sources use the `notes` long-content workflow so what you read ends up as notes, not only an answer. Roles and tools resolve through the `capabilities` skill.
