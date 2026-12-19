@@ -12,7 +12,7 @@ The harness connects directly to the Connectome server as a backend MCP client, 
 |---|---|
 | All 72 core memory tools | Works once connected |
 | All agent roles | Works once connected |
-| All 38 skills | Works once connected |
+| All 31 skills | Works once connected |
 | Session capture | Live (via hooks or direct API calls) |
 | Soma identity at session start | Live (the harness loads it on boot) |
 | Scheduled stations (harness engine) | Live — see `packages/harness` |
