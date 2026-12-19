@@ -55,7 +55,7 @@ It gives Claude Code, the Claude apps and any MCP client one long-term memory an
 <summary><b>What's in the repository</b></summary>
 <br>
 
-- **Core:** [Connectome](packages/connectome), the memory engine · [Soma](packages/soma), the identity layer · Claude Code [hooks](packages/hooks/docs/hooks.md) · a station [scheduler](packages/harness) · [self-improvement loops](docs/self-improvement.md), off by default · 11 [agent roles](agents) · 38 [skills](docs/skills.md)
+- **Core:** [Connectome](packages/connectome), the memory engine · [Soma](packages/soma), the identity layer · Claude Code [hooks](packages/hooks/docs/hooks.md) · a station [scheduler](packages/harness) · [self-improvement loops](docs/self-improvement.md), off by default · 11 [agent roles](agents) · 31 [skills](docs/skills.md)
 - **Packs:** Core plus four packs you add as needed: [Research & Academic](packs/research-academic), [Learning](packs/learning), [Engineering](packs/engineering) and [Autonomous](packs/autonomous). No pack depends on another without saying so ([how](CONTRIBUTING.md#packs)).
 - **Add-ons, off by default:** [Cortex](packages/cortex/README.md) (`CORTEX_ENABLED`) brings a Zotero library into memory · Myelin (`MYELIN_ENABLED`) turns memories into Anki cards · Code graph (`CONNECTOME_CODE_ENABLED`) indexes repositories into the same graph · Gateway (`CONNECTOME_GATEWAY_*`) adds notes, findings, delegated jobs and a guarded MCP proxy
 - **Next:** host packs for each platform, a public benchmark
@@ -202,7 +202,7 @@ Connectome stores whatever your agents remember, so it starts closed. Full polic
 - **Local by default.** The server binds to `127.0.0.1`; storage, embeddings and consolidation stay on your machine.
 - **Passkeys, not passwords.** The public listener is opt-in and signs you in with Face ID, Touch ID or a security key.
 - **A review queue for the apps.** Memories stored from the Claude apps wait in quarantine until you approve them (`connectome_quarantine_promote`).
-- **Two connector profiles.** The standard one cannot reach the operations tools; the Ops profile stays off unless you turn it on.
+- **One connector, admin kept local.** When the apps change a note, the earlier version is kept as a snapshot; purge, decay and other admin tools answer only on the local network, never over the internet.
 - **A guarded proxy.** When the gateway proxies other MCP servers, it uses its own credentials and refuses private and loopback addresses.
 
 ## FAQ
