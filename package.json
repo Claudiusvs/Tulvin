@@ -43,7 +43,7 @@
     "tulvin": "scripts/doctor.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.81.0",
+    "@anthropic-ai/sdk": "^1.22.0",
     "@ast-grep/napi": "^0.51.4",
     "@modelcontextprotocol/client": "2.5.0",
     "@modelcontextprotocol/server": "2.5.0",
