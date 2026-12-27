@@ -524,24 +524,27 @@ export class GraphSchemaRegistry {
    * (`_extraction_run_id`, `_confidence`, `_source_engram_ids`) so that
    * `KuzuAdapter.upsertTypedNode` can SET them without a Binder exception.
    *
-   * Returns a `CREATE NODE TABLE` statement (without `IF NOT EXISTS`; Kuzu
-   * does not support that clause — callers apply idempotently via existence
-   * checks, just as the core schema does).
+   * Returns a `CREATE NODE TABLE` statement (without `IF NOT EXISTS`; callers
+   * apply it idempotently, just as the core schema does), then an
+   * `ALTER TABLE … ADD IF NOT EXISTS <column>` per column. The CREATE is
+   * refused when the table exists, so without the ALTERs a table made earlier
+   * with fewer columns never gains the new ones and every write that sets one
+   * fails ("Cannot find property role for n").
    */
   entityToDDL(kind: string): string | undefined {
     const d = this.entities.get(kind);
     if (!d) return undefined;
+    const table = this.tableFor(d.kind);
     const cols = [
-      'id STRING',
-      ...d.properties.map((p) => {
-        const kuzuType = propTypeToKuzu(p.type);
-        return `${p.name} ${kuzuType}`;
-      }),
+      ...d.properties.map((p) => `${p.name} ${propTypeToKuzu(p.type)}`),
       // Provenance columns — stamped by the extraction pipeline at write time
       ...GraphSchemaRegistry.PROVENANCE_COLS,
-      'PRIMARY KEY (id)',
-    ].join(',\n  ');
-    return `CREATE NODE TABLE ${this.tableFor(d.kind)} (\n  ${cols}\n);`;
+    ];
+    const body = ['id STRING', ...cols, 'PRIMARY KEY (id)'].join(',\n  ');
+    return [
+      `CREATE NODE TABLE ${table} (\n  ${body}\n);`,
+      ...cols.map((c) => `ALTER TABLE ${table} ADD IF NOT EXISTS ${c};`),
+    ].join('\n');
   }
 
   /**

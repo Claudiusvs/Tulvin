@@ -105,6 +105,10 @@ describe('extraction with a clashing Paper table', () => {
     conn.querySync('CREATE NODE TABLE BrainRegion(id STRING, name STRING, abbreviation STRING, _extraction_run_id STRING, _confidence DOUBLE, _source_engram_ids STRING, PRIMARY KEY(id))');
     conn.querySync('CREATE NODE TABLE Construct(id STRING, name STRING, domain STRING, definition STRING, _extraction_run_id STRING, _confidence DOUBLE, _source_engram_ids STRING, PRIMARY KEY(id))');
     conn.querySync('CREATE REL TABLE PART_OF(FROM Construct TO Construct, _extraction_run_id STRING, _confidence DOUBLE, _source_engram_ids STRING, valid_from INT64, valid_to INT64)');
+    // Older tables keyed on id, so extraction uses them, but missing newer columns.
+    conn.querySync('CREATE NODE TABLE Person(id STRING, name STRING, PRIMARY KEY(id))');
+    conn.querySync("CREATE (:Person {id: 'person_old', name: 'Already here'})");
+    conn.querySync('CREATE NODE TABLE Method(id STRING, name STRING, PRIMARY KEY(id))');
 
     // Startup path, as in mcp/start.ts.
     registerResearchSchema(connectome.schemaRegistry);
@@ -155,6 +159,20 @@ describe('extraction with a clashing Paper table', () => {
     expect(purged).toBeGreaterThanOrEqual(5);
     expect(count(connectome, 'MATCH (p:ExtractedPaper) RETURN count(p) AS n')).toBe(0);
     expect(count(connectome, 'MATCH (p:Paper) RETURN count(p) AS n')).toBe(1);
+  });
+
+  test('an older table gains the columns it lacks, and keeps its rows', () => {
+    const { kuzu } = connectome.storage;
+    const provenance = { _extraction_run_id: 'run_cols', _confidence: 0.9, _source_engram_ids: ['e1'] };
+    kuzu.upsertTypedNode({ kind: 'Person', id: 'person_anderson', properties: { name: 'M. Anderson', role: 'author', ...provenance } });
+    kuzu.upsertTypedNode({ kind: 'Method', id: 'method_tnt', properties: { name: 'Think/No-Think', paradigm: 'retrieval suppression', ...provenance } });
+    expect(count(connectome, "MATCH (p:Person) WHERE p.role = 'author' RETURN count(p) AS n")).toBe(1);
+    expect(count(connectome, "MATCH (m:Method) WHERE m.paradigm = 'retrieval suppression' RETURN count(m) AS n")).toBe(1);
+    expect(count(connectome, "MATCH (p:Person {id: 'person_old'}) WHERE p.name = 'Already here' RETURN count(p) AS n")).toBe(1);
+
+    // Applying the same DDL on the next start changes nothing.
+    kuzu.applySchema(connectome.schemaRegistry.toDDL());
+    expect(count(connectome, 'MATCH (p:Person) RETURN count(p) AS n')).toBe(2);
   });
 
   test('a second start keeps the same table and needs no new move', () => {
