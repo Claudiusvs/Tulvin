@@ -21,6 +21,7 @@ import {
   qualifyNeighbors,
   seedNeighbors,
   runEdgeBootstrap,
+  MAX_BLOCK_MS,
   type EdgeBootstrapTaskState,
   type RunEdgeBootstrapOptions,
 } from '../integration/semantic-edge-bootstrap';
@@ -389,6 +390,30 @@ describe('runEdgeBootstrap — runner over fakes', () => {
     expect(state.status).toBe('completed');
     expect(state.seedsProcessed).toBe(2);
     expect(state.errors.length).toBe(0);
+  });
+
+  test('slow seeds: the event loop gets a turn between seeds, not only between chunks', async () => {
+    const vectors: Record<string, number[]> = {};
+    const knnOrder: Record<string, string[]> = {};
+    for (let i = 0; i < 6; i++) {
+      vectors[`s${i}`] = [1, i / 100];
+      knnOrder[`s${i}`] = [`s${i}`];
+    }
+    const deps = makeFakeDeps({ vectors, knnOrder });
+    const knn = deps.knn;
+    deps.knn = (vec, k) => {
+      const until = performance.now() + MAX_BLOCK_MS + 10; // one seed blocks, like a brute-force scan
+      while (performance.now() < until) { /* busy */ }
+      return knn(vec, k);
+    };
+    const state = makeTaskState(); // all 6 seeds fit in one chunk
+    const seenAt: number[] = [];
+    const timer = setInterval(() => seenAt.push(state.seedsProcessed), 1);
+    await runEdgeBootstrap(deps, state, baseOpts);
+    clearInterval(timer);
+    expect(state.seedsProcessed).toBe(6);
+    // Other work ran while seeds were still being processed.
+    expect(seenAt.filter((n) => n > 0 && n < 6).length).toBeGreaterThanOrEqual(3);
   });
 
   test('idempotent in-run dedup — mutual neighbors in one shortlist MERGE once per direction', async () => {

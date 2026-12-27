@@ -21,9 +21,12 @@
  *     — NOT a second Kuzu process. Kuzu 0.11.3 is single-writer; opening a 2nd
  *     connection against the live DB fails with "Could not set lock on file".
  *   - querySync ONLY (Bun + Kuzu async path segfaults — see kuzu.ts:5-8).
+ *   - Yields by time: after any seed that ends more than MAX_BLOCK_MS after the last
+ *     yield, control goes back to the event loop so the HTTP handler can answer.
+ *     A chunk count alone is not enough: on a large store one seed's brute-force
+ *     kNN takes close to a second, so 200 seeds blocked the daemon for minutes.
  *   - Chunked: processes CHUNK_SIZE seeds per iteration (default 200), then
- *     `await`s a throttle delay so Bun's HTTP handler can service recall
- *     requests while the bootstrap runs (event-loop-yield rule).
+ *     `await`s a throttle delay to leave idle time for other work.
  *   - Throttled: CONNECTOME_EDGE_BOOTSTRAP_THROTTLE_MS → CONNECTOME_ENRICH_THROTTLE_MS → 200ms.
  *   - Idempotent / resumable: RELATED edges are MERGE'd (re-running creates no
  *     duplicates); seeds are processed in a stable order; an optional
@@ -84,6 +87,9 @@ export function readThrottleMs(): number {
   }
   return 200;
 }
+
+/** Longest run of seeds (ms) before the loop yields; one slow seed can exceed it. */
+export const MAX_BLOCK_MS = 50;
 
 /** Slice an array into chunks of `size`. The last chunk may be smaller. */
 export function chunkArray<T>(arr: T[], size: number): T[][] {
@@ -320,9 +326,16 @@ export async function runEdgeBootstrap(
     taskState.seedsTotal = sliced.length;
 
     const chunks = chunkArray(sliced, taskState.chunkSize);
+    let lastYield = performance.now();
 
     for (const chunk of chunks) {
       for (const seedId of chunk) {
+        // Checked before each seed, so the early `continue`s below cannot skip it.
+        if (performance.now() - lastYield >= MAX_BLOCK_MS) {
+          await new Promise<void>((r) => setTimeout(r, 0));
+          lastYield = performance.now();
+        }
+
         let seedVec: Float32Array | null;
         try {
           seedVec = deps.getEmbedding(seedId);
@@ -385,8 +398,9 @@ export async function runEdgeBootstrap(
         taskState.seedsProcessed++;
       }
 
-      // Yield the event loop between chunks so recall stays responsive.
+      // Rest between chunks so other work gets idle time, not just a turn.
       await new Promise<void>((r) => setTimeout(r, taskState.throttleMs));
+      lastYield = performance.now();
     }
 
     taskState.status = 'completed';
